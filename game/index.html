@@ -311,6 +311,7 @@ for(const n in HERO_KEYS)HERO_KEYS[n].forEach(k=>{const g=GENS[k];g.nation=n;g.c
  g.recruit=START_KEYS.includes(k)?{type:'start'}:RECRUIT[k]||{type:'none'}});
 GENS.zhangjiao.bossTwin=true; // 월드 보스 장각과 같은 인물. 장각 토벌전에는 출전할 수 없다
 const ORDER=Object.values(HERO_KEYS).flat();
+const MAX_PARTY=5; // 한 번 출진에 데려가는 장수 수 (편성 rev1: 4 → 5)
 const defaultR=k=>({lv:GENS[k].lv0,exp:0,owned:GENS[k].recruit.type==='start'});
 const recruitText=k=>{const r=GENS[k].recruit;return r.type==='boss'?'월드 보스 장각 토벌 시 합류':r.type==='city'?'대도시를 점령하면 등용':'영입 조건 미정'};
 const CLS={cav:{n:'기병',f:3,hl:3},inf:{n:'보병',f:2,hl:2},str:{n:'책사',f:2,hl:2},heal:{n:'의원',f:2,hl:2},arc:{n:'궁병',f:2,hl:2}};
@@ -817,16 +818,16 @@ async function sortie(tid,fromId,wander){
  const org=wander?[]:originsFor(tid);if(!wander&&!org.length)return;
  let from=fromId!=null&&org.some(o=>o.id===fromId)?fromId:(org.length?org.sort((a,b)=>b.troops-a.troops)[0].id:null);
  const pool=()=>wander?W.wander.troops:Math.max(0,W.cities[from].troops-W.cities[from].training-200);
- const gens=ORDER.filter(k=>R[k].owned&&!(T.owner===BOSS&&GENS[k].bossTwin));let chosen=gens.filter(k=>!W.injured[k]&&!W.used[k]).sort((a,b)=>R[b].lv-R[a].lv).slice(0,4);let amt=Math.min(pool(),4800);
+ const gens=ORDER.filter(k=>R[k].owned&&!(T.owner===BOSS&&GENS[k].bossTwin));let chosen=gens.filter(k=>!W.injured[k]&&!W.used[k]).sort((a,b)=>R[b].lv-R[a].lv).slice(0,MAX_PARTY);let amt=Math.min(pool(),4800);
  const known=T.scout>=W.t||ADJ[tid].some(n=>W.cities[n].owner===0)||wander;
  const body=()=>`${wander?'':`<p>출발 <select id="sFrom">${org.map(o=>`<option value="${o.id}" ${o.id===from?'selected':''}>${o.name} (출진 가능 ${fmt(Math.max(0,o.troops-o.training-200))})</option>`).join('')}</select></p>`}
   <p>대상 <b>${T.name}</b> · ${oName(T.owner)} · 수비 ${known?fmt(T.troops):'?'} · 성벽 Lv${T.b.wall}${T.wallDmg?` (손상 ${Math.round(T.wallDmg*100)}%)`:''}</p>
-  <p style="margin-bottom:2px">장수 선택 (최대 4명)</p><div class="chips" id="sGen">${gens.map(k=>{const st=W.injured[k]?`부상 ${W.injured[k]}h`:W.used[k]?'출진함':'';const gc=govOf(k);return`<span class="gchip ${chosen.includes(k)?'on':''} ${st?'off':''}" data-k="${k}">${medal(k)}<span>${GENS[k].name} <small>Lv${R[k].lv} ${CLS[GENS[k].cls].n}${st?' · '+st:''}${gc?' · '+gc.name+' 태수':''}</small></span></span>`}).join('')}</div>
+  <p style="margin-bottom:2px">장수 선택 (최대 ${MAX_PARTY}명)</p><div class="chips" id="sGen">${gens.map(k=>{const st=W.injured[k]?`부상 ${W.injured[k]}h`:W.used[k]?'출진함':'';const gc=govOf(k);return`<span class="gchip ${chosen.includes(k)?'on':''} ${st?'off':''}" data-k="${k}">${medal(k)}<span>${GENS[k].name} <small>Lv${R[k].lv} ${CLS[GENS[k].cls].n}${st?' · '+st:''}${gc?' · '+gc.name+' 태수':''}</small></span></span>`}).join('')}</div>
   <p style="margin-bottom:2px">병력 <b id="sAmt">${fmt(amt)}</b> <small class="sub" id="sPer"></small></p><input type="range" id="sRng" min="0" max="${pool()}" step="100" value="${amt}">
   <p class="sub" id="sCost"></p>`;
  const upd=b=>{const per=chosen.length?Math.floor(amt/chosen.length):0;b.querySelector('#sAmt').textContent=fmt(amt);b.querySelector('#sPer').textContent=chosen.length?`장수당 ${fmt(per)}`:'장수를 고르세요';
   const govs=chosen.map(govOf).filter(Boolean);b.querySelector('#sCost').innerHTML=`식량 ${fmt(amt*.15)} 소모 · 전쟁 피로도 +6${W.fatigue+6>40?' <span class="bad">(민심 하락 구간)</span>':''}${govs.length?`<br><span class="bad">${govs.map(c=>c.name).join('·')} 태수가 출진해 이번 시간 내정이 멈춥니다</span>`:''}`};
- const wire=b=>{b.querySelectorAll('.gchip').forEach(ch=>ch.onclick=()=>{const k=ch.dataset.k;if(ch.classList.contains('off'))return;if(chosen.includes(k))chosen=chosen.filter(x=>x!==k);else if(chosen.length<4)chosen.push(k);ch.classList.toggle('on',chosen.includes(k));upd(b)});
+ const wire=b=>{b.querySelectorAll('.gchip').forEach(ch=>ch.onclick=()=>{const k=ch.dataset.k;if(ch.classList.contains('off'))return;if(chosen.includes(k))chosen=chosen.filter(x=>x!==k);else if(chosen.length<MAX_PARTY)chosen.push(k);ch.classList.toggle('on',chosen.includes(k));upd(b)});
   const r=b.querySelector('#sRng');r.oninput=()=>{amt=+r.value;upd(b)};
   const f=b.querySelector('#sFrom');if(f)f.onchange=()=>{from=+f.value;b.querySelector('.mbody').innerHTML=body();amt=Math.min(pool(),amt);wire(b)};upd(b)};
  const i=await modal(T.owner===BOSS?'장각 토벌':'출진',body(),['직접 지휘','자동 전투','취소'],{onOpen:wire,validate:i=>i===2||(chosen.length>0&&amt>=200)});
@@ -1904,7 +1905,7 @@ function start(data){
  showTitle();requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({W,R}));
-window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
+window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,MAX_PARTY,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

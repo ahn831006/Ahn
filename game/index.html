@@ -303,7 +303,7 @@ function moraleStep(ev){
   c.morale=clamp(c.morale+d,0,100);
   if(c.morale<30&&!c.warned){c.warned=true;log(`반란 조짐 · ${c.name} 민심 ${Math.round(c.morale)}${why.length?' ('+why.join(', ')+')':''}. 구휼하거나 출진을 쉬세요.`,'w')}
   if(c.morale>=40)c.warned=false;
-  if(c.rebel>0){c.rebel--;if(c.rebel===0){c.owner=REBEL;c.troops=900+Math.round(c.troops*.4);c.morale=40;log(`${c.name}에서 반란군이 성을 차지했습니다!`,'w');continue}}
+  if(c.rebel>0){c.rebel--;if(c.rebel===0){loseCity(c,REBEL,900+Math.round(c.troops*.4),`${c.name}에서 반란군이 성을 차지했습니다!`);c.morale=40;continue}}
   if(c.morale<15&&c.rebel===0){c.rebel=3;ev.push(()=>rebellion(c))}
  }
 }

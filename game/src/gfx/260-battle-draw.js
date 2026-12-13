@@ -100,10 +100,7 @@ function ground(kind,variant,flip){
  groundCache.set(key,tile);return tile;
 }
 function drawTile(c,x,y,t,st){
- const [sx,sy]=iso(x,y,st?t.h:0);
- if(!st){
-  diamond(c,sx,sy);c.fillStyle=c.strokeStyle='#182933';c.lineWidth=.8;c.fill();c.stroke();return;
- }
+ const [sx,sy]=iso(x,y,t.h);
  const flip=t.t==='bridge'?Number(T(x-1,y)?.t!=='road'):x===8&&y===8?2:Number(y===8);
  const img=ground(t.t,Math.floor(t.v*6),flip);
  c.drawImage(img,sx-34,sy-21,68,64);
@@ -218,8 +215,13 @@ function badge(c,u,r){
  c.restore();c.beginPath();c.arc(0,-21,r,0,Math.PI*2);c.strokeStyle=unitColor(u);c.lineWidth=1.55;c.stroke();
 }
 // 바라보는 방향을 발밑 바깥쪽의 작은 화살촉으로 표시한다 (방향 rev1). 그림이 들어오면 교체 대상
-function drawFacing(c,u){if(u.fdx==null)return;const ux=(u.fdx-u.fdy)*TW/2,uy=(u.fdx+u.fdy)*TH/2,bx=ux*.78,by=uy*.78+6,px=-uy*.32,py=ux*.32;
- c.save();c.globalAlpha=1;c.beginPath();c.moveTo(bx+ux*.3,by+uy*.3);c.lineTo(bx+px,by+py);c.lineTo(bx-px,by-py);c.closePath();c.fillStyle='#ffe594';c.fill();c.strokeStyle='rgba(20,15,7,.9)';c.lineWidth=1.2;c.stroke();c.restore()}
+function drawFacing(c,u){
+ if(u.fdx==null)return;
+ const [dx,dy]=iso(u.fdx,u.fdy,0);
+ c.save();c.globalAlpha=1;c.translate(dx*.68,dy*.68);c.rotate(Math.atan2(dy,dx));
+ c.beginPath();c.moveTo(7,0);c.lineTo(-4,-4);c.lineTo(-2,0);c.lineTo(-4,4);c.closePath();
+ c.fillStyle='#ffe594';c.fill();c.strokeStyle='rgba(20,15,7,.9)';c.lineWidth=1.2;c.stroke();c.restore();
+}
 function drawUnit(c,u){
  if(!figures.naturalWidth)return basicUnit(c,u);
  const [x,y]=unitPoint(u),active=B.selU===u,enemy=u.side==='e';
@@ -339,14 +341,16 @@ function drawFx(c){
 }
 const HLC={m:['rgba(17,162,173,.28)','rgba(159,255,239,.68)'],a:['rgba(235,70,55,.38)','rgba(255,140,120,.9)'],h:['rgba(80,220,140,.35)','rgba(150,255,190,.9)'],t:['rgba(243,217,143,.22)','rgba(243,217,143,.7)'],s:['rgba(255,170,50,.5)','rgba(255,210,120,.95)']};
 function drawBattle(){
- const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#182933';c.fillRect(0,0,VW,VH);
+ const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);const fog=c.createRadialGradient(VW*.5,VH*.51,0,VW*.5,VH*.51,Math.max(VW,VH)*.58);
+ fog.addColorStop(0,'#354849');fog.addColorStop(.65,'#192e32');fog.addColorStop(1,'#0e191d');
+ c.fillStyle=fog;c.fillRect(0,0,VW,VH);
  const z=camB.z;c.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-camB.x*z),DPR*(VH/2-camB.y*z));
  const N=B.N,tiles=[],river=[];
  // Paint diagonals back to front. Unknown tiles never supply scenery or elevation.
  for(let d=0;d<2*N-1;d++){
   for(let x=Math.max(0,d-N+1);x<=Math.min(d,N-1);x++){
    const y=d-x,t=T(x,y),st=B.vis[y*N+x]?2:t.ex?1:0;
-   if(!st){drawTile(c,x,y,t,0);continue}
+   if(!st)continue;
    tiles.push([x,y,t,st]);
    if(t.t==='water'||t.t==='bridge')river.push([x,y,st]);
    if(!t.h&&t.t!=='bridge')drawTile(c,x,y,t,st);
@@ -366,6 +370,15 @@ function drawBattle(){
   if(B.selU&&B.selU.x===x&&B.selU.y===y){
    const [sx,sy]=iso(x,y,t.h);
    diamond(c,sx,sy);c.strokeStyle='#f3d98f';c.lineWidth=2.5+Math.sin(now()/160);c.stroke();
+  }
+ }
+ if(portrait()&&B.phase==='p'&&B.state==='move'&&B.selU&&!B.anim){
+  const step=forwardTile(B.selU);
+  if(step){
+   const [x,y]=step,[sx,sy]=iso(x,y,T(x,y).h);
+   c.save();c.translate(sx,sy);diamond(c,0,0);c.strokeStyle='#ffdc80';c.lineWidth=2;c.stroke();
+   c.scale(1,defending()?-1:1);c.beginPath();c.moveTo(-7,3);c.lineTo(0,-3);c.lineTo(7,3);
+   c.strokeStyle='#39250b';c.lineWidth=5;c.stroke();c.strokeStyle='#ffe093';c.lineWidth=3;c.stroke();c.restore();
   }
  }
  const units=B.units.filter(u=>!u.dead&&unitVisible(u)).sort((a,b)=>unitPoint(a)[1]-unitPoint(b)[1]);

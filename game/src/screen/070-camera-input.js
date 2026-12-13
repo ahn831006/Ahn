@@ -15,7 +15,7 @@ cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
 cv.addEventListener('wheel',e=>{e.preventDefault();const c=cam();const z0=c.z;c.z=clamp(c.z*(e.deltaY<0?1.12:1/1.12),zMin(),2.4);
  const wx=(e.clientX-VW/2)/z0+c.x,wy=(e.clientY-VH/2)/z0+c.y;c.x=wx-(e.clientX-VW/2)/c.z;c.y=wy-(e.clientY-VH/2)/c.z;clampCam()},{passive:false});
 function zMin(){return scene==='battle'?0.45:Math.max(0.5,Math.min(VW/1050,VH/760))}
-function clampCam(){const c=cam();if(scene==='world'){c.x=clamp(c.x,0,1000);c.y=clamp(c.y,0,720)}else if(B.N){const w=B.N*TW/2;c.x=clamp(c.x,-w,w);c.y=clamp(c.y,-40,B.N*TH)}}
+function clampCam(){const c=cam();if(scene==='world'){c.x=clamp(c.x,0,1000);c.y=clamp(c.y,0,portrait()?720+VH/(3*c.z):720)}else if(B.N){const w=B.N*TW/2;c.x=clamp(c.x,-w,w);c.y=clamp(c.y,portrait()?-VH/(4*c.z):-40,B.N*TH)}}
 const toWorld=(sx,sy)=>{const c=cam();return[(sx-VW/2)/c.z+c.x,(sy-VH/2)/c.z+c.y]};
 
 /* ================= WORLD ================= */

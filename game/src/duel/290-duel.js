@@ -6,7 +6,7 @@
  let hand,enemy,round,scores,charged,logbook,timeout,animation,aiMove,phase;
  const random=n=>Math.floor(Math.random()*n);
  const board=$('#duelBoard'), pen=board.getContext('2d');
- const foe=[5,2], hero=[1,4];
+ const foe=[2,1],startCell=[5,4],hero=startCell.slice();
  let paths,step,walk,token=0,contactMode='offer',focus=0,origin,zoom;
  const land=(x,y)=>{
   if(x+y===10)return x===5?'bridge':'water';
@@ -33,7 +33,7 @@
   result.delete(hero.join());return result;
  }
  function setup(mode='offer'){
-  watch=false;exchange=null;token++;resetDuel();contactMode=mode;step=1;hero.splice(0,2,1,4);
+  watch=false;exchange=null;token++;resetDuel();contactMode=mode;step=1;hero.splice(0,2,...startCell);
   walk=null;focus=0;movePrompt();
  }
  function movePrompt(){
@@ -237,7 +237,8 @@
   if(focus&&[green,red,pass].every(a=>a.naturalWidth)){
    mounted(c,w,h,d,t);return;
   }
-  const fac=focus?Math.min(3.3,w/175,h/99):Math.min(w/(Math.abs(hero[0]-hero[1]-3)*32+130),h/(Math.abs(hero[0]+hero[1]-7)*16+126),2.4);
+  const from=iso(...hero,0),to=iso(...foe,0);
+  const fac=focus?Math.min(3.3,w/175,h/99):Math.min(w/(Math.abs(from[0]-to[0])+220),h/(Math.abs(from[1]-to[1])+126),2.4);
   zoom=fac;
   const center=iso((hero[0]+foe[0])/2,(hero[1]+foe[1])/2,0);
   origin=[w/2-center[0]*fac,h*.57-center[1]*fac];

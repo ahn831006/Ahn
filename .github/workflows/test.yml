@@ -1,4 +1,4 @@
-# rev1: PR과 main 푸시마다 game/tests 의 자동 테스트를 모두 실행한다.
+# rev2: PR과 main 푸시마다 빌드한 뒤 game/tests 의 자동 테스트를 모두 실행한다.
 name: 게임 자동 테스트
 on:
   pull_request:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,12 +19,12 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: 테스트 실행
-        run: |
-          fail=0
-          for t in game/tests/*.test.cjs; do
-            echo "::group::$t"
-            if node "$t"; then echo "통과: $t"; else echo "::error::실패: $t"; fail=1; fi
-            echo "::endgroup::"
-          done
-          exit $fail
+      - name: 빌드와 테스트
+        run: node tools/test.cjs
+      - name: 단일 파일 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cheonha-index-html
+          path: game/index.html
+          if-no-files-found: ignore

@@ -29,7 +29,9 @@ const path = require('node:path');
       for(const {id,x,y} of labels) {
         await page.touchscreen.tap(x,y);
         assert.equal(await page.evaluate(()=>__game.B.selU?.id),id);
-        assert.ok(await page.isVisible('#ucard .face'));
+        // 초상화가 아직 없는 임시 장수(draft)는 한자 표식으로 나온다. 출진이 5명이 되면서 유비가 기본 편성에 들어온다.
+        if(await page.evaluate(()=>!__game.GENS[__game.B.selU.key]?.draft)) assert.ok(await page.isVisible('#ucard .face'));
+        else assert.ok(await page.isVisible('#ucard'));
         await page.click('#aC');
       }
     }

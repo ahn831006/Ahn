@@ -6,8 +6,64 @@ function diamond(c,x,y){c.beginPath();c.moveTo(x,y-TH/2);c.lineTo(x+TW/2,y);c.li
 const scenery=new Image();
 scenery.src='asset:battle-scenery.webp';
 const groundCache=new Map();
+// 전장에 쓰는 크기로 줄인 3열 WebP 두 장. 그림이 늦게 도착하면 임시 타일을 다시 굽는다.
+const terrainGround=new Image(),terrainTrees=new Image();
+terrainGround.onload=()=>groundCache.clear();
+terrainGround.src='asset:terrain-ground.webp';
+terrainTrees.src='asset:terrain-trees.webp';
+function terrainCell(c,image,i,x,y,w,h){
+ const size=image.naturalWidth/3;
+ c.drawImage(image,(i%3)*size,Math.floor(i/3)*size,size,size,x,y,w,h);
+}
+// 북·동·남·서가 각각 1·2·4·8. 안개 안의 미탐색 지형은 연결에 쓰지 않는다.
+function knownRoute(x,y){
+ if(!inB(x,y)||!(B.vis[y*B.N+x]||T(x,y).ex))return false;
+ const kind=T(x,y).t;
+ return kind==='road'||kind==='bridge'||kind==='gate';
+}
+function roadMask(x,y){
+ // 토벌전은 길이 대각선으로만 이어지는 고정 배치다.
+ if(B.cfg.kind==='boss')return 16;
+ return (knownRoute(x,y-1)?1:0)|(knownRoute(x+1,y)?2:0)|
+        (knownRoute(x,y+1)?4:0)|(knownRoute(x-1,y)?8:0);
+}
+expose({roadMask});
+function terrainSurface(c,kind,variant,mask){
+ c.save();c.transform(1,.5,-1,.5,0,0);
+ // 같은 흙바닥 위에 다른 질감을 섞어 타일 경계를 줄인다.
+ const cell=kind==='forest'?2:kind==='hill'?1:variant%3;
+ c.rotate((variant%4)*Math.PI/2);
+ terrainCell(c,terrainGround,0,-16,-16,32,32);
+ if(cell){
+  c.globalAlpha=kind==='plain' ? .48 : .83;
+  terrainCell(c,terrainGround,cell,-16,-16,32,32);
+  c.globalAlpha=1;
+ }
+ c.restore();
+ if(kind!=='road')return;
+ c.save();c.transform(1,.5,-1,.5,0,0);
+ const turn=[6,12,9,3].indexOf(mask);
+ if(mask===16){
+  c.rotate(-Math.PI/4);
+  terrainCell(c,terrainGround,3,-23,-23,46,46);
+ }else if(turn>=0){
+  c.rotate(turn*Math.PI/2);
+  terrainCell(c,terrainGround,4,-16,-16,32,32);
+ }else if(mask===15||[7,11,13,14].includes(mask)){
+  // 세 갈래는 없는 쪽의 길 끝을 가린다.
+  if(mask!==15){
+   c.rotate([14,13,11,7].indexOf(mask)*Math.PI/2);
+   c.beginPath();c.rect(-16,-7,32,23);c.clip();
+  }
+  terrainCell(c,terrainGround,5,-16,-16,32,32);
+ }else{
+  if(mask&10)c.rotate(Math.PI/2);
+  terrainCell(c,terrainGround,3,-16,-16,32,32);
+ }
+ c.restore();
+}
 function ground(kind,variant,flip){
- const key=kind+variant+flip;
+ const key=kind+':'+variant+':'+flip;
  if(groundCache.has(key))return groundCache.get(key);
  const tile=document.createElement('canvas');tile.width=136;tile.height=128;
  const c=tile.getContext('2d');
@@ -16,7 +72,8 @@ function ground(kind,variant,flip){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const stone=kind==='wall'||kind==='gate',hill=kind==='hill';
  const river=kind==='water'||kind==='bridge',grass=['plain','forest','hill'].includes(kind);
- const base=river?'#397f86':kind==='road'?'#bb995f':TCOL[kind][variant%2];
+ const textured=terrainGround.naturalWidth&&(grass||kind==='road');
+ const base=textured?'#867452':river?'#397f86':kind==='road'?'#bb995f':TCOL[kind][variant%2];
  if(stone||hill){
   for(const d of [-1,1]){
    c.save();c.transform(d,-.5,0,1,0,16);
@@ -38,6 +95,43 @@ function ground(kind,variant,flip){
  }
  diamond(c,0,0);c.fillStyle=base;c.strokeStyle=base;c.lineWidth=.85;c.stroke();c.fill();
  c.save();c.clip();
+ if(textured){
+  terrainSurface(c,kind,variant,flip);
+  c.fillStyle=kind==='forest'?'#1a291c52':kind==='road'?'#ffda922c':'#ffedb915';
+  c.fillRect(-32,-16,64,32);
+ }else{
+  paintBaseTile(c,kind,river,grass,rand);
+ }
+ c.restore();
+ if(kind==='bridge'){
+  c.save();c.transform(flip?-1:1,.5,-(flip?-1:1),.5,0,0);
+  c.fillStyle='#49321f';c.fillRect(-16,-11,32,22);
+  for(let i=-16;i<16;i+=4){
+   c.fillStyle=shade('#c0894d',.9+rand()*.25);c.fillRect(i,-11,3.5,22);
+   c.fillStyle='#ffe4ab';c.fillRect(i,-11,.45,22);
+  }
+  c.restore();
+  for(const d of [-1,1]){
+   c.save();c.transform(flip?-1:1,.5,0,1,(flip?1:-1)*d*11,d*5.5);
+   c.fillStyle='#60341b';
+   for(let i=-15;i<=15;i+=10)c.fillRect(i-1,-6,2,7);
+   c.fillRect(-16,-5,32,2);c.fillStyle='#ffc277';c.fillRect(-16,-5,32,.6);c.restore();
+  }
+ }
+ if(kind==='wall'){
+  for(const d of (flip===2?[-1,1]:[flip?-1:1])){
+   c.save();c.transform(d,-.5,0,1,0,16);
+   for(let i=1;i<32;i+=8){
+    c.fillStyle='#585444';c.fillRect(i,-5,5,5);
+    c.fillStyle='#c7bb9b';c.fillRect(i,-5,5,1.5);
+    c.fillStyle='#958b72';c.fillRect(i,-4,1.5,4);
+   }
+   c.restore();
+  }
+ }
+ groundCache.set(key,tile);return tile;
+}
+function paintBaseTile(c,kind,river,grass,rand){
  const light=c.createLinearGradient(-9,-14,9,15);
  light.addColorStop(0,river?'#0e3848aa':'#fff49b40');
  light.addColorStop(.55,river?'#0f758700':'#a9a34414');
@@ -70,38 +164,13 @@ function ground(kind,variant,flip){
    c.fillRect(x,y-1,.65,1.4);c.fillRect(x+1,y-.6,.5,.7);
   }
  }
- c.restore();
- if(kind==='bridge'){
-  c.save();c.transform(flip?-1:1,.5,-(flip?-1:1),.5,0,0);
-  c.fillStyle='#49321f';c.fillRect(-16,-11,32,22);
-  for(let i=-16;i<16;i+=4){
-   c.fillStyle=shade('#c0894d',.9+rand()*.25);c.fillRect(i,-11,3.5,22);
-   c.fillStyle='#ffe4ab';c.fillRect(i,-11,.45,22);
-  }
-  c.restore();
-  for(const d of [-1,1]){
-   c.save();c.transform(flip?-1:1,.5,0,1,(flip?1:-1)*d*11,d*5.5);
-   c.fillStyle='#60341b';
-   for(let i=-15;i<=15;i+=10)c.fillRect(i-1,-6,2,7);
-   c.fillRect(-16,-5,32,2);c.fillStyle='#ffc277';c.fillRect(-16,-5,32,.6);c.restore();
-  }
- }
- if(kind==='wall'){
-  for(const d of (flip===2?[-1,1]:[flip?-1:1])){
-   c.save();c.transform(d,-.5,0,1,0,16);
-   for(let i=1;i<32;i+=8){
-    c.fillStyle='#585444';c.fillRect(i,-5,5,5);
-    c.fillStyle='#c7bb9b';c.fillRect(i,-5,5,1.5);
-    c.fillStyle='#958b72';c.fillRect(i,-4,1.5,4);
-   }
-   c.restore();
-  }
- }
- groundCache.set(key,tile);return tile;
 }
 function drawTile(c,x,y,t,st){
  const [sx,sy]=iso(x,y,t.h);
- const flip=t.t==='bridge'?Number(T(x-1,y)?.t!=='road'):x===8&&y===8?2:Number(y===8);
+ let flip=0;
+ if(t.t==='road')flip=roadMask(x,y);
+ else if(t.t==='bridge')flip=Number(!knownRoute(x-1,y)&&!knownRoute(x+1,y));
+ else if(t.t==='wall')flip=x===8&&y===8?2:Number(y===8);
  const img=ground(t.t,Math.floor(t.v*6),flip);
  c.drawImage(img,sx-34,sy-21,68,64);
  if(st===1){
@@ -141,9 +210,10 @@ function riverStrip(c,x,y,st,seen){
 function drawObj(c,x,y,t,st){
  if(!st)return;
  const [sx,sy]=iso(x,y,t.h);
+ const tree=t.t==='forest'&&terrainTrees.naturalWidth>0;
  const prop={forest:t.v<.54?0:1,hill:2,house:3,office:4,gate:5}[t.t];
- if(prop!==undefined&&scenery.naturalWidth){
-  const w=[49,48,31,49,69,70][prop],h=[43,41,27,40,61,66][prop];
+ if(tree||(prop!==undefined&&scenery.naturalWidth)){
+  const w=tree?58:[49,48,31,49,69,70][prop],h=tree?53:[43,41,27,40,61,66][prop];
   const dx=prop===2?-10:0,dy=prop===5?37:prop===2?0:10;
   c.save();c.translate(sx+dx,sy+dy);
   if(prop===5?y===8:t.v>.5)c.scale(-1,1);
@@ -152,7 +222,8 @@ function drawObj(c,x,y,t,st){
   if(B.hl.has(x+','+y)&&!['gate','house'].includes(t.t))c.globalAlpha*=.56;
   const cell=scenery.naturalWidth/3;
   const top=prop<3?0:prop===5? .925:1;
-  c.drawImage(scenery,prop%3*cell,top*cell,cell,cell*(prop<3?.92:2-top),-w/2,-h,w,h);
+  if(tree)terrainCell(c,terrainTrees,Math.floor(t.v*5),-w/2,-h,w,h);
+  else c.drawImage(scenery,prop%3*cell,top*cell,cell,cell*(prop<3?.92:2-top),-w/2,-h,w,h);
   c.restore();
   if(prop===5){
    const gate=gateAt(x,y);

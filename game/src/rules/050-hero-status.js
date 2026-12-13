@@ -5,7 +5,7 @@ const DEF_PARTY=3;
 const FAT={sortie:25,defend:15,rest:10,govRest:5,tired:60,max:90,mul:.9};
 const hs=k=>{W.hs=W.hs||{};return W.hs[k]||(W.hs[k]={fat:0,def:0})};
 const fatMul=k=>W&&hs(k).fat>=FAT.tired?FAT.mul:1;
-const addFat=(k,n)=>{const h=hs(k);h.fat=clamp(Math.round(h.fat+n),0,100)};
+const addFat=(k,n)=>{const h=hs(k);if(n>0)n*=growOf(k,'fat');h.fat=clamp(Math.round(h.fat+n),0,100)}; // 체력이 높으면 피로가 덜 쌓인다
 function inBattle(k){return scene==='battle'&&!!B.units&&!B.done&&B.units.some(u=>u.side==='p'&&u.key===k)}
 // 한 장수의 현재 상태. sortie: 출진 가능, defend: 방어전 참전 가능
 function heroStatus(k){
@@ -40,5 +40,4 @@ function commitTroops(from,wander,amt){
 const SPARE_GENS={1:[['조인','인'],['서황','황'],['악진','악'],['우금','금']],2:[['주태','태'],['정보','정'],['한당','한'],['능통','통']],3:[['순우경','순'],['국의','국'],['심배','심'],['봉기','봉']]};
 function lordGens(o){const mine=new Set(ORDER.filter(k=>R[k].owned).map(k=>GENS[k].name));const spare=SPARE_GENS[o].filter(g=>!mine.has(g[0]));let i=0;
  return LORDS[o].gens.map(g=>mine.has(g[0])&&spare[i]?spare[i++]:g)}
-function gainExp(k,n){const r=R[k];if(!r)return false;r.exp+=n;let up=false;while(r.exp>=r.lv*120){r.exp-=r.lv*120;r.lv++;up=true}return up}
 

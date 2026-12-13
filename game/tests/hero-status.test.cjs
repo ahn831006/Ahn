@@ -162,7 +162,7 @@ async function openSortie(p) {
   // 10. 피로한 장수는 전투 능력치가 줄어든다
   const m = await p.evaluate(() => {
     const g = __game, r = {};
-    g.B.units.filter(x => x.side === 'p').forEach(u => { r[u.key] = u.atk / (g.GENS[u.key].atk * (1 + 0.03 * (g.R[u.key].lv - 1))); });
+    g.B.units.filter(x => x.side === 'p').forEach(u => { r[u.key] = u.atk / (g.GENS[u.key].atk * g.lvMul(u.key) * g.growOf(u.key, 'atk')); /* 성장 rev1: 레벨·능력치 배율을 뺀 값 */ });
     return r;
   });
   for (const k of d.keys) assert.ok(Math.abs(m[k] - (k === 'zhangfei' ? FAT.mul : 1)) < 1e-6, k + ' 능력치 배율');

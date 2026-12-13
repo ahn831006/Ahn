@@ -99,10 +99,10 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save-duel-
   await p.waitForTimeout(400);
   const old = JSON.parse(OLD.campaign);
   let r = await p.evaluate(() => ({ g: __game.R.guanyu, lubu: __game.R.lubu.owned, n: Object.keys(__game.R).length, liubei: __game.R.liubei, resume: !document.querySelector('#resumeBtn').hidden }));
-  assert.deepEqual(r.g, { lv: 9, exp: 77, owned: true }, '관우 레벨과 경험치 유지');
+  assert.deepEqual({ lv: r.g.lv, exp: r.g.exp, owned: r.g.owned }, { lv: 9, exp: 77, owned: true }, '관우 레벨과 경험치 유지'); /* 성장 rev1: 능력치 칸이 더해져 세 값만 비교 */
   assert.ok(r.lubu, '영입한 여포 유지');
   assert.equal(r.n, 30);
-  assert.deepEqual(r.liubei, { lv: 3, exp: 0, owned: true });
+  assert.deepEqual({ lv: r.liubei.lv, exp: r.liubei.exp, owned: r.liubei.owned, free: r.liubei.free }, { lv: 3, exp: 0, owned: true, free: 6 }); /* 성장 rev1: 시작 레벨만큼 자유 능력치 */
   assert.ok(r.resume, '예전 시즌 저장으로 이어하기 버튼이 보여야 한다');
   await p.click('#resumeBtn');
   await p.waitForTimeout(400);

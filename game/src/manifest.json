@@ -11,6 +11,7 @@
   "data/030-heroes.js",
   "data/035-lines.js",
   "rules/040-roster-save.js",
+  "rules/045-growth.js",
   "rules/050-hero-status.js",
   "screen/060-ui-helpers.js",
   "screen/070-camera-input.js",

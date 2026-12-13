@@ -13,8 +13,9 @@ function angleOf(d,ax,ay){if(d.fdx==null)return'front';const vx=ax-d.x,vy=ay-d.y
 // 전술 보정. mul: 피해 배율, noCounter: 반격 없음, label: 화면에 띄울 말
 function tac(a,d,ax=a.x,ay=a.y){
  const sur=!!a.hid&&!d.defend,ang=angleOf(d,ax,ay);let mul=1;const tags=[];
- if(sur){mul+=a.hidF?TAC.ambush:TAC.surprise;tags.push(a.hidF?'매복':'기습')}
- if(ang==='rear'){mul+=TAC.rear;tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank;tags.push('측면')}
+ const gt=a.grow?.tac||1; // 민첩: 기습·측면·후방의 추가 피해를 키운다
+ if(sur){mul+=(a.hidF?TAC.ambush:TAC.surprise)*gt;tags.push(a.hidF?'매복':'기습')}
+ if(ang==='rear'){mul+=TAC.rear*gt;tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank*gt;tags.push('측면')}
  return{mul,noCounter:sur||ang==='rear',label:tags.join('·'),sur,ang}}
 function dmgCalc(a,d,mul=1){
  const ta=T(a.x,a.y),td=T(d.x,d.y);let atk=a.atk*(ta.h>td.h?1.12:1)*morMul(a);let def=d.def*(1+tdef(td))*(d.defend?1.4:1)*bastionMul(d)*morMul(d);

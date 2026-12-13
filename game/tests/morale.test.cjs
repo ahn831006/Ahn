@@ -16,16 +16,12 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   await p.waitForTimeout(400);
   await p.click('#goBtn');
   await p.waitForTimeout(300);
-  await p.evaluate(async () => {
+  // 세계가 무작위라 적 부대 수가 달라지지 않도록, 부대 구성을 정해서 전투를 직접 연다 (아군 3, 적 3)
+  await p.evaluate(() => {
     const g = __game;
-    for (const c of g.W.cities) {
-      if (c.owner === 0) continue;
-      g.sortie(c.id);
-      await new Promise(r => setTimeout(r, 60));
-      if (!document.querySelector('#modal').hidden && document.querySelector('#sGen')) break;
-    }
+    const eUnits = [['수비장', '守'], ['부장', '副'], ['궁병장', '弓']].map(n => g.enemyGen(n, 900, -1, false));
+    g.runBattle({ kind: 'siege', title: '사기 시험', pUnits: ['guanyu', 'zhangfei', 'zhaoyun'].map(k => ({ key: k, troops: 800 })), eUnits, wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
   });
-  await p.click('.mbtns button >> nth=0');
   await p.waitForTimeout(1200);
   const M = await p.evaluate(() => __game.MORALE);
 
@@ -36,9 +32,9 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
     for (let y = 10; y <= 20; y++) for (let x = 10; x <= 21; x++) { B.m[y][x].t = 'plain'; B.m[y][x].h = 0; }
     const P = B.units.filter(u => u.side === 'p'), E = B.units.filter(u => u.side === 'e');
     window.X = { P, E, place: (u, x, y) => { u.x = u.fx = x; u.y = u.fy = y; u.dead = false; u.routed = false; u.stun = 0; u.defend = false; u.morDrop = 0; u.troops = u.max = 2000; u.hid = false; u.rng = 1; }, reset: () => { B.units.forEach(u => { u.mor = g.MORALE.start; u.morDrop = 0; }); window.__ev.length = 0; B.fled = { p: 0, e: 0 }; } };
-    return { start: B.units.every(u => u.mor === g.MORALE.start), leader: [B.leader.p === P[0].id, B.leader.e === E[0].id], nP: P.length, nE: E.length };
+    return { start: E.every(u => u.mor === g.MORALE.start) && P.every(u => u.mor === g.MORALE.start + (u.grow ? u.grow.mor : 0)), leader: [B.leader.p === P[0].id, B.leader.e === E[0].id], nP: P.length, nE: E.length };
   });
-  assert.ok(s0.start, '모든 부대가 기본 사기로 시작한다');
+  assert.ok(s0.start, '적은 기본 사기, 아군 장수는 통솔만큼 더해서 시작한다');
   assert.deepEqual(s0.leader, [true, true], '첫 부대가 대장이다');
   assert.ok(s0.nP >= 3 && s0.nE >= 3);
 

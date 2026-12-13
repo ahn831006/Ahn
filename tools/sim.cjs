@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+// rev3: 성장 비교 묶음(growth) 추가, 규칙 설정을 판마다 다시 적용, 장수 레벨을 판마다 되돌림
+//       (rev2 까지는 시뮬레이션 전투의 경험치로 장수 레벨이 계속 올라, 뒤에 돌린 묶음일수록 아군이 강했다)
 // rev2: 밸런스 시뮬레이션. (rev2: 비교 묶음 선택, 어려운 방어전, 붕괴·대장 격파 열 추가)
 // rev1: 밸런스 시뮬레이션. 양쪽을 모두 AI 로 돌려 전투를 여러 번 끝까지 진행하고 결과를 표로 낸다.
-// 사용: node tools/sim.cjs [판 수=20] [시나리오 이름 일부 또는 -] [비교 묶음=morale | chain]
+// 사용: node tools/sim.cjs [판 수=20] [시나리오 이름 일부 또는 -] [비교 묶음=morale | chain | growth]
 //  - 같은 판 번호는 같은 난수 씨앗으로 시작한다. 규칙을 켜고 끈 두 묶음을 같은 씨앗으로 비교한다.
 //  - 결과는 표준 출력에 마크다운 표로 나온다. 실제 플레이어가 아니라 AI 끼리의 결과라는 한계가 있다.
 const { chromium } = require('playwright');
@@ -31,6 +33,16 @@ const SETS = {
     { name: '사기 켬', apply: 'g.MORALE.on=true' },
   ],
 };
+// 성장: 아군 장수 전원의 레벨을 맞추고 능력치를 자동 배분한 상태로 비교한다 (판마다 다시 맞춘다)
+const lvSet = (lv, auto) => `for(const k in g.R){const r=g.R[k];r.lv=${lv};r.exp=0;for(const s of g.STAT_KEYS)r.pts[s]=0;r.free=(${lv}-1)*g.GROW.perLv;${auto ? 'g.autoAlloc(k);' : ''}}`;
+SETS.growth = [
+  { name: 'Lv1', apply: lvSet(1, true) },
+  { name: 'Lv5 미배분', apply: lvSet(5, false) },
+  { name: 'Lv5 자동 배분', apply: lvSet(5, true) },
+  { name: 'Lv30 자동 배분', apply: lvSet(30, true) },
+  { name: 'Lv60 자동 배분', apply: lvSet(60, true) },
+  { name: 'Lv100 자동 배분', apply: lvSet(100, true) },
+];
 const VARIANTS = SETS[setName];
 if (!VARIANTS) { console.error('비교 묶음은 ' + Object.keys(SETS).join(', ') + ' 중 하나'); process.exit(1); }
 
@@ -55,14 +67,20 @@ if (!VARIANTS) { console.error('비교 묶음은 ' + Object.keys(SETS).join(', '
     for (const v of VARIANTS) {
       const res = await page.evaluate(async ({ sc, v, N }) => {
         const g = __game; const out = [];
-        new Function('g', v.apply)(g);
+        const keep = localStorage.getItem('cheonha.v1');
+        const R0 = JSON.stringify(g.R);
+        const restore = () => { const r0 = JSON.parse(R0); for (const k in r0) Object.assign(g.R[k], r0[k]); };
         for (let i = 0; i < N; i++) {
+          restore(); // rev3: 전투 경험치로 오른 레벨을 판마다 되돌린다
+          new Function('g', v.apply)(g); // rev3: 판마다 다시 맞춘다 (전투 경험치로 레벨이 변하지 않게)
           g.SIM.seed = 1000 + i * 7919;
           g.simSeed(g.SIM.seed); // rev2: 적 부대 생성도 같은 씨앗에서 시작
           const eUnits = sc.enemy.map((t, j) => g.enemyGen([['수비장', '守'], ['부장', '副'], ['궁병장', '弓']][j % 3], t, -1, false));
           out.push(await g.autoBattle({ kind: sc.kind, title: 'sim', pUnits: sc.heroes.map(k => ({ key: k, troops: sc.per })), eUnits, wall: sc.wall, wallDmg: 0, maxRound: sc.kind === 'defense' ? 15 : 20, size: 'm', forts: { tower: 0, bastion: 0 } }));
         }
         g.SIM.seed = 0;
+        restore();
+        if (keep) localStorage.setItem('cheonha.v1', keep);
         return out;
       }, { sc, v, N });
       const avg = f => res.reduce((a, r) => a + f(r), 0) / res.length;

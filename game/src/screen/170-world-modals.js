@@ -14,9 +14,20 @@ async function diplomacy(){
  await p;renderWorldUI();
 }
 function rosterModal(){
- const rows=ORDER.map(k=>{const g=GENS[k],r=R[k];return`<div class="brow" style="grid-template-columns:auto 1fr;${r.owned?'':'opacity:.45'}">${medal(k)}<div><b>${g.name}</b> <small class="sub">${r.owned?`Lv${r.lv} · ${CLS[g.cls].n} · 공 ${Math.round(g.atk*lvMul(k))} 방 ${Math.round(g.def*lvMul(k))} 이동 ${g.mv}`:'미보유 · '+recruitText(k)}${g.officer?' · 태수 시 '+g.officer.desc.replace('문관 · ',''):''}${W&&r.owned&&heroStatus(k).label?` · <span class="bad">${heroStatus(k).label}</span>`:''}${W&&r.owned&&hs(k).fat&&heroStatus(k).code!=='tired'&&heroStatus(k).code!=='spent'?` · 피로 ${hs(k).fat}`:''}</small><br><small><b style="color:var(--gold2)">${g.sk.name}</b> ${g.sk.desc}</small>${r.owned?`<div class="bar" style="height:4px"><i style="width:${r.exp/(r.lv*1.2)}%;background:var(--gold)"></i></div>`:''}</div></div>`}).join('');
+ const rows=ORDER.map(k=>{const g=GENS[k],r=R[k];return`<div class="brow" style="grid-template-columns:auto 1fr;${r.owned?'':'opacity:.45'}">${medal(k)}<div><b>${g.name}</b> <small class="sub">${r.owned?`Lv${r.lv} · ${CLS[g.cls].n} · 공 ${Math.round(g.atk*lvMul(k)*growOf(k,'atk'))} 방 ${Math.round(g.def*lvMul(k)*growOf(k,'def'))} 이동 ${g.mv}`:'미보유 · '+recruitText(k)}${g.officer?' · 태수 시 '+g.officer.desc.replace('문관 · ',''):''}${W&&r.owned&&heroStatus(k).label?` · <span class="bad">${heroStatus(k).label}</span>`:''}${W&&r.owned&&hs(k).fat&&heroStatus(k).code!=='tired'&&heroStatus(k).code!=='spent'?` · 피로 ${hs(k).fat}`:''}</small><br><small><b style="color:var(--gold2)">${g.sk.name}</b> ${g.sk.desc}</small>${r.owned?`<div class="bar" style="height:4px"><i style="width:${r.lv>=GROW.maxLv?100:r.exp/(r.lv*1.2)}%;background:var(--gold)"></i></div><button data-grow="${k}" style="margin-top:4px">성장${r.free?` · 미배분 ${r.free}점`:''}</button>`:''}</div></div>`}).join('');
  const civ=Object.keys(OFFICERS).filter(k=>!GENS[k]).map(k=>{const at=W&&govOf(k);return`<div class="brow" style="grid-template-columns:auto 1fr">${govMedal(k)}<div><b>${govName(k)}</b> <small class="sub">${OFFICERS[k].desc}</small><br><small class="sub">${at?`${at.name} 태수`:'대기 · 성 화면에서 태수로 임명'}</small></div></div>`}).join('');
- modal('개인 영지 · 장수',`<p class="sub">장수 레벨과 영입한 장수는 시즌이 끝나도 남습니다. 패배해도 장수를 잃지 않고 3시간 동안 부상으로 쉽니다.</p>${rows}<h3 style="margin:12px 0 4px">문관 (태수 전용)</h3>${civ}`,['닫기']);
+ modal('개인 영지 · 장수',`<p class="sub">장수 레벨과 영입한 장수는 시즌이 끝나도 남습니다. 패배해도 장수를 잃지 않고 3시간 동안 부상으로 쉽니다.</p>${rows}<h3 style="margin:12px 0 4px">문관 (태수 전용)</h3>${civ}`,['닫기'],{onOpen:b=>b.querySelectorAll('[data-grow]').forEach(x=>x.onclick=()=>growModal(x.dataset.grow))});
+}
+// 장수 성장 rev1: 능력치 배분 화면 (글자와 버튼만. 화면 디자인은 GPT 담당)
+function growModal(k){
+ const g=GENS[k],r=R[k];
+ const body=()=>`<p class="sub">Lv${r.lv}${r.lv>=GROW.maxLv?' (최대)':` · 다음 레벨까지 ${expNeed(r.lv)-r.exp}`} · 공 ${Math.round(g.atk*lvMul(k)*growOf(k,'atk'))} 방 ${Math.round(g.def*lvMul(k)*growOf(k,'def'))}</p><p>남은 능력치 <b id="gFree">${r.free}</b>점 <button id="gAuto" ${r.free?'':'disabled'}>자동 배분</button></p>`+
+  STAT_KEYS.map(s=>`<div class="brow" style="grid-template-columns:1fr auto auto"><div><b>${STAT_NAME[s]} ${statRaw(k,s)}</b> <small class="sub">${statText(k,s)}</small><br><small class="sub">${STAT_DESC[s]}</small></div><button data-st="${s}" data-n="1" ${r.free?'':'disabled'}>+1</button><button data-st="${s}" data-n="5" ${r.free>=5?'':'disabled'}>+5</button></div>`).join('')+
+  `<p class="sub">한 능력치에 50점을 넘게 찍으면 효율이 줄어듭니다 (70% → 45% → 25%).</p><p class="sub">다시 배분하려면 능력치 초기화권이 필요합니다. 보유 ${resetTix()}장 <button id="gReset" ${resetTix()&&STAT_KEYS.some(s=>r.pts[s])?'':'disabled'}>초기화</button></p>`;
+ const bind=b=>{const mb=b.querySelector('.mbody');mb.innerHTML=body();
+  mb.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{allocStat(k,x.dataset.st,+x.dataset.n);bind(b)});
+  mb.querySelector('#gAuto').onclick=()=>{autoAlloc(k);bind(b)};mb.querySelector('#gReset').onclick=()=>{resetStats(k);bind(b)}};
+ modal(`${g.name} · 성장`,'',['돌아가기'],{onOpen:bind}).then(rosterModal);
 }
 
 /* ================= BATTLE ================= */

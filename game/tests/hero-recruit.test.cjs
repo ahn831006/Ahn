@@ -104,7 +104,7 @@ async function clickThrough(p, n = 14) {
   p2.on('pageerror', e => errors.push(e.message));
   await p2.goto(PAGE);
   await p2.waitForTimeout(400);
-  assert.deepEqual(await p2.evaluate(() => __game.R.pangtong), { lv: 7, exp: 33, owned: true });
+  assert.deepEqual(await p2.evaluate(() => { const r = __game.R.pangtong; return { lv: r.lv, exp: r.exp, owned: r.owned }; }), { lv: 7, exp: 33, owned: true }); /* 성장 rev1: 세 값만 비교 */
   assert.match(await p2.innerText('#troster'), /방통/, '타이틀 보유 장수 목록에 표시');
 
   assert.deepEqual(errors, [], '페이지 오류가 없어야 한다: ' + errors.join(' | '));

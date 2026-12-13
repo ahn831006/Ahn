@@ -51,5 +51,5 @@ function roundMorale(){
 function initMorale(cfg){
  B.fled={p:0,e:0};const pu=B.units.filter(u=>u.side==='p'),eu=B.units.filter(u=>u.side==='e');
  B.leader={p:(pu.find(u=>u.key)||pu[0]||{}).id,e:(eu.find(u=>u.boss)||eu[0]||{}).id};
- B.units.forEach(u=>{u.mor=MORALE.start-(cfg.lowFood&&u.side==='p'?MORALE.lowFood:0);u.morDrop=0})}
+ B.units.forEach(u=>{u.mor=MORALE.start+(u.grow?.mor||0)-(cfg.lowFood&&u.side==='p'?MORALE.lowFood:0);u.morDrop=0})}
 expose({MORALE,addMor,morMul,morState,roundMorale,routUnit,onUnitLost});

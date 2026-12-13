@@ -36,7 +36,7 @@ function readCheckpoint(){
 $('#resumeBtn').onclick=async()=>{
  const d=pending;if(!d)return;
  pending=null;
- W=d.W;R=d.R;STATS=d.STATS;sel=d.sel;seed=d.seed;
+ W=d.W;R=d.R;ORDER.forEach(k=>normR(k));STATS=d.STATS;sel=d.sel;seed=d.seed;
  Object.assign(camW,d.camW);Object.assign(camB,d.camB);
  $('#title').hidden=true;
  const b=d.battle;

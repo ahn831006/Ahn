@@ -31,7 +31,7 @@ async function doAttack(a,tg){
  await lunge(a,tg.x,tg.y);
  if(tg.g){hitGate(tg.g,a);return}
  const d=tg.u;
- if(a.cls==='heal'){const n=Math.round(d.max*.15);d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
+ if(a.cls==='heal'){const n=Math.round(d.max*.15*(a.grow?.heal||1));d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
  const tc=tac(a,d);if(tc.label)floatText(d.x,d.y,tc.label+'!','#f3d98f',-34);
  BEV.emit('attack',{attacker:uref(a),target:uref(d),angle:tc.ang,surprise:tc.sur&&!a.hidF,ambush:tc.sur&&!!a.hidF,mul:tc.mul,noCounter:tc.noCounter,label:tc.label});
  hurt(d,dmgCalc(a,d,tc.mul),a);morOnAttack(d,tc);a.hid=false;a.hidF=false;await sleep(180);

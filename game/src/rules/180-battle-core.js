@@ -28,7 +28,7 @@ function enemyGen(g,troops,owner,boss){const [name,h,isBoss]=g;const bo=boss||is
  return{generic:{name,h,cls:bo?'str':pick(['cav','inf','inf','arc']),atk:bo?92:ri(66,84),def:bo?82:ri(60,80),mv:4,rng:1,vis:4,boss:bo},troops,owner}}
 function mkUnit(spec,side,color){
  let u;
- if(spec.key){const g=GENS[spec.key];const m=lvMul(spec.key)*fatMul(spec.key);u={key:spec.key,name:g.name,h:g.h,cls:g.cls,atk:g.atk*m,def:g.def*m,mv:g.mv,rng:g.rng,vis:g.vis,sk:g.sk,lv:R[spec.key].lv}}
+ if(spec.key){const g=GENS[spec.key];const m=lvMul(spec.key)*fatMul(spec.key);u={key:spec.key,name:g.name,h:g.h,cls:g.cls,atk:g.atk*m*growOf(spec.key,'atk'),def:g.def*m*growOf(spec.key,'def'),mv:g.mv,rng:g.rng,vis:g.vis,sk:g.sk,lv:R[spec.key].lv,grow:{tac:growOf(spec.key,'tac'),mp:growOf(spec.key,'mp'),heal:growOf(spec.key,'heal'),mor:growOf(spec.key,'mor')}}}
  else{const g=spec.generic||{};const ally=spec.g;
   if(ally){u={name:ally[0],h:ally[1],cls:pick(['cav','inf']),atk:82,def:78,mv:5,rng:1,vis:4}}
   else{u={name:g.name,h:g.h,cls:g.cls,atk:g.atk,def:g.def,mv:g.cls==='cav'?6:g.mv,rng:g.cls==='arc'?2:g.rng,vis:g.vis,boss:g.boss};if(g.boss){u.sk={name:'태평요술',type:'bolt',cost:50,mul:.9,desc:'적 부대 셋에게 낙뢰'};u.mv=3}}}

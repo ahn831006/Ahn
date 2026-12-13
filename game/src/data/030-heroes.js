@@ -49,8 +49,8 @@ const ORDER=Object.values(HERO_KEYS).flat();
 const MAX_PARTY=5; // 한 번 출진에 데려가는 장수 수 (편성 rev1: 4 → 5)
 const defaultR=k=>({lv:GENS[k].lv0,exp:0,owned:GENS[k].recruit.type==='start'});
 const recruitText=k=>{const r=GENS[k].recruit;return r.type==='boss'?(k==='lubu'?'월드 보스 장각 토벌 시 합류':'여포 합류 뒤 장각을 다시 토벌하면 합류'):r.type==='size'?'대도시를 점령하면 등용':r.type==='city'?`${r.city} 점령 시 등용`:r.type==='lord'?`${LORDS[r.lord].name} 세력의 마지막 성을 직접 점령하면 합류`:'영입 조건 미정'};
-// 사건에 맞는 미보유 장수를 순서대로 돌려준다. ev: {kind:'boss'} | {kind:'city',city} | {kind:'lord',o}
-function recruitCands(ev){const un=ORDER.filter(k=>!R[k].owned),t=k=>GENS[k].recruit;
+// 사건에 맞는, 아직 조건 영입을 받지 않은 장수를 순서대로 돌려준다. ev: {kind:'boss'} | {kind:'city',city} | {kind:'lord',o}
+function recruitCands(ev){const un=ORDER.filter(k=>!claimed(k)),t=k=>GENS[k].recruit;   // 모집 rev1: 보유가 아니라 '조건 영입을 받았는가'로 판단한다
  if(ev.kind==='boss')return un.filter(k=>t(k).type==='boss');
  if(ev.kind==='lord')return un.filter(k=>t(k).type==='lord'&&t(k).lord===ev.o);
  const big=ev.city.size==='l'||ev.city.size==='c';
@@ -59,7 +59,7 @@ function recruitCands(ev){const un=ORDER.filter(k=>!R[k].owned),t=k=>GENS[k].rec
 function recruitHero(ev){
  if(ev.kind==='city'&&(W.recruits||0)>=RECRUIT_CAP)return null;
  const k=recruitCands(ev)[0];if(!k)return null;
- addHero(k);if(ev.kind==='city')W.recruits=(W.recruits||0)+1;saveRoster();return k} // 개체 rev1: 첫 개체로 얻는다(id = 키)
+ STATS.rewards[k]=true;addHero(k);if(ev.kind==='city')W.recruits=(W.recruits||0)+1;saveRoster();return k} // 개체 rev1: 첫 개체로 얻는다(id = 키)
 const subj=n=>josa(n,'이','가').slice(n.length);
 const CLS={cav:{n:'기병',f:3,hl:3},inf:{n:'보병',f:2,hl:2},str:{n:'책사',f:2,hl:2},heal:{n:'의원',f:2,hl:2},arc:{n:'궁병',f:2,hl:2}};
 const SIZE={s:{n:'소도시',mul:1,pop:18000,r:11},m:{n:'중도시',mul:1.2,pop:26000,r:13},l:{n:'대도시',mul:1.45,pop:36000,r:15},c:{n:'황도급',mul:1.7,pop:46000,r:17}};

@@ -48,6 +48,7 @@ async function seasonEnd(unifier){
  const my=rank.findIndex(r=>r.o===0);const bonus=[400,250,150,80][my];
  // 시즌 정산 rev2 (GPT 교차 검증): 결과와 보상은 여기서 한 번만 계산한다. 이벤트는 저장이 확인된 뒤에 낸다.
  const q=[];txq=q;let ups;try{ups=heroIds().filter(k=>gainExp(k,bonus))}finally{txq=null}
+ const tixWin=RECRUIT_CFG.season[my]||0;STATS.recruitTix=recruitTix()+tixWin;   // 모집 rev1: 시즌 순위별 모집권
  STATS.seasons++;if(my===0){STATS.wins++;STATS.bp=bpCount()+BP.rank1}STATS.best=Math.max(STATS.best,n[0]||0);
  // 영구 저장이 확인될 때까지 시즌 진행 저장을 지우지 않는다. 실패하면 같은 결과를 다시 저장할 뿐 다시 계산하지 않는다(보상 중복 없음).
  // 저장 전에 종료하면 영구 저장에는 보상이 없고 시즌 진행 저장이 남아 있으므로, 이어하기로 돌아와 한 번만 정산된다.
@@ -62,7 +63,7 @@ async function seasonEnd(unifier){
  const head=unifier!=null?(unifier===0?'천하통일!':`${LORDS[unifier].name}의 천하통일`):(my===0?'시즌 1위':'시즌 종료');
  await modal(head,`<p>${unifier!=null?`${oName(unifier)}이(가) 16개 성을 모두 차지했습니다.`:`${SEASON_H}시간이 지났습니다. 보유 성 수로 순위를 정합니다 (동률이면 총 병력).`}</p>
   <div class="scroll"><table><tr><th>순위</th><th>군주</th><th>성</th><th>병력</th></tr>${rank.map((r,i)=>`<tr${r.o===0?' style="color:var(--gold2)"':''}><td>${i+1}</td><td>${r.o===0?'나':LORDS[r.o].name}</td><td>${r.n}</td><td>${fmt(r.tr)}</td></tr>`).join('')}</table></div>
-  <p>보상 · 보유 장수 전원 경험치 +${bonus}${ups.length?` · 레벨 업: ${ups.map(k=>heroOf(k).name).join(', ')}`:''}</p><p class="sub">전장 영토와 건물은 초기화되고, 장수 레벨과 영입한 장수는 개인 영지에 남습니다.</p>`,['다음 시즌']);
+  <p>보상 · 모집권 ${tixWin}장 · 보유 장수 전원 경험치 +${bonus}${ups.length?` · 레벨 업: ${ups.map(k=>heroOf(k).name).join(', ')}`:''}</p><p class="sub">전장 영토와 건물은 초기화되고, 장수 레벨과 영입한 장수는 개인 영지에 남습니다.</p>`,['다음 시즌']);
  W=newWorld();sel=-1;showTitle();
 }
 expose({checkEnd});

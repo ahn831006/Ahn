@@ -47,7 +47,7 @@ async function settleSortie(res,{tid,from,wander,amt}){
   fortsFall(T,res.towers??Math.floor(fortsOf(T).tower/2));
   T.owner=0;T.troops=Math.max(200,res.pTroops);T.wallDmg=res.wallDmg;T.morale=45;T.rebel=0;T.fresh=true;T.food=Math.max(T.food,600);
   if(!mine().some(c=>c.id===W.capital&&c.owner===0))W.capital=T.id;
-  if(wasBoss){W.boss=null;W.gold+=3000;const got=recruitHero({kind:'boss'});if(!got)gainExp('lubu',300);gainBlueprint(BP.boss,'장각의 진영에서');
+  if(wasBoss){W.boss=null;W.gold+=3000;STATS.recruitTix=recruitTix()+RECRUIT_CFG.boss;const got=recruitHero({kind:'boss'});if(!got)saveRoster();log(`모집권 ${RECRUIT_CFG.boss}장을 얻었습니다.`,'g');if(!got)gainExp('lubu',300);gainBlueprint(BP.boss,'장각의 진영에서');
    await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${got?`<p>${medal(got,true)} <b>${heroOf(got).name}</b>${subj(heroOf(got).name)} ${got==='lubu'?'당신의 무용에 감복해':'뜻을 꺾고'} 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
    if(W.alliance){const o=W.alliance.with;W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0]&&(W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0].troops+=1000)}}
   else{

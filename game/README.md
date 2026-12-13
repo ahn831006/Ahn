@@ -88,6 +88,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/hero-save.test.cjs` — 성장 화면 변경이 강제 종료·이어하기에도 정확히 한 번 반영, 저장 실패 처리, 자동 선발의 같은 인물 중복 방지, 등급 전 조합
 - `node game/tests/season-save.test.cjs` — 시즌 종료 저장: 정상, 마지막 쓰기 실패, 연속 실패 후 재접속, 장수 변경 확인 중 종료, 보상 중복 방지
 - `node game/tests/portrait.test.cjs` — 세로 공성·방어·토벌에서 진영 방향, 전진과 취소, 회전 및 이어하기
+- `node game/tests/season-real.test.cjs` — 실제 1~48턴 진행 뒤 시즌 종료: 마지막 저장 실패 후 이어하기에서 바로 정산, 모든 저장 차단 시 복구 위치 안내
 - `node game/tests/grow-notice.test.cjs` — 성장 화면 저장 안내가 가로·세로 화면에서 항상 보이는지, 자동 복구 시 창 갱신
 - `node game/tests/traits.test.cjs` — 특성 후보·강화·상한·조건, 다시 뽑기권·각성 아이템·초기화권, 각성 효과, 전투 반영
 - 밸런스 시뮬레이션: `node tools/sim.cjs 30 - morale` (양쪽을 AI로 돌려 승률·라운드·잔여 병력을 표로 출력. 마지막 값은 비교할 규칙: morale, chain, growth, traits)

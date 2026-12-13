@@ -3,6 +3,17 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
 
+// 세로 전환 직후에는 innerWidth만 바뀌고 캔버스와 카메라는 이전 화면일 수 있다.
+async function resizeBattle(page,width,height){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(([w,h])=>{
+    const cv=document.querySelector('#cv'),dpr=Math.min(devicePixelRatio,2);
+    return innerWidth===w && innerHeight===h &&
+      cv.width===Math.round(w*dpr) && cv.height===Math.round(h*dpr);
+  },[width,height]);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -18,8 +29,7 @@ const path = require('node:path');
     await page.getByText('직접 지휘',{exact:true}).click();
     await page.waitForFunction(() => __game.visibleLabels.length > 0);
     for(const [width,height] of [[844,390],[390,844]]) {
-      await page.setViewportSize({width,height});
-      await page.waitForFunction(w => innerWidth===w,width);
+      await resizeBattle(page,width,height);
       const allies = await page.evaluate(() => __game.B.units.filter(u=>u.side==='p').map(u=>u.id));
       const labels = await page.evaluate(() => {
         const {visibleLabels,camB:c} = __game;
@@ -35,7 +45,7 @@ const path = require('node:path');
     }
     console.log('passed battle labels and fog');
     // Place the first general on each approach and tap the red door, below the roof.
-    await page.setViewportSize({width:844,height:390});
+    await resizeBattle(page,844,390);
     for(const [x,y] of [[8,4],[4,8]]) {
       if(y===8)await page.click('#bSkip');
       const {hp,id} = await page.evaluate(([x,y])=>{

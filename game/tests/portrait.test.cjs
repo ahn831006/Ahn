@@ -64,9 +64,10 @@ async function check(browser, kind, width, height) {
  await page.tap('#aC');
  assert.deepEqual(await loc(),[before.x,before.y]);
  await page.setViewportSize({width:height,height:width});
- await page.waitForFunction(()=>innerWidth>innerHeight);
+ await page.waitForFunction(()=>innerWidth>innerHeight && document.querySelector('#cv').width===innerWidth);
  await page.setViewportSize({width,height});
- await page.waitForFunction(()=>innerWidth<innerHeight);
+ await page.waitForFunction(()=>innerWidth<innerHeight && document.querySelector('#cv').width===innerWidth);
+ assert.equal((await formation()).axis,start.axis);
  await page.reload();
  await page.tap('#resumeBtn');
  await page.waitForSelector('#nx');

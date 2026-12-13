@@ -9,7 +9,7 @@ const chainKind=u=>u.key&&GENS[u.key]?.chain==='attack'?'attack':'move';
 function grantChain(u){
  if(u.chain){u.chain=null;u.killNow=false;return false}
  const ok=CHAIN.on&&!u.dead&&u.killNow&&!u.chained&&!B.done;u.killNow=false;if(!ok)return false;
- u.chained=true;u.chain=chainKind(u);u.moved=false;
+ u.chained=true;u.chain=chainKind(u);u.moved=false;if(u.tr?.combo)u.mp=Math.min(100,u.mp+u.tr.combo);
  floatText(u.x,u.y,'연쇄!','#ffe594',-30);BEV.emit('chain',{unit:uref(u),kind:u.chain});return true}
 const chainHint=u=>`${u.name}: 연쇄 행동! ${u.chain==='attack'?'한 번 더 움직이고 공격할 수 있습니다':'한 번 더 움직일 수 있습니다 (공격 불가)'}`;
 expose({CHAIN,grantChain,attackTargetsFrom,finishAct,selectUnit,aiAct});

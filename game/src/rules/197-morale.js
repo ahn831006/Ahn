@@ -10,7 +10,7 @@ const MORALE={on:true,start:70,
  desertRate:.04,fledRate:.5,               // 동요 중 라운드마다 이탈하는 병력 비율, 붕괴한 부대에서 살아 돌아오는 비율
  roundCap:35,softFloor:15};
 const morOf=u=>u.mor??MORALE.start;
-const morMul=u=>{if(!MORALE.on)return 1;const m=morOf(u);return m>=MORALE.high?MORALE.mulHigh:m<MORALE.shaken?MORALE.mulShaken:m<MORALE.low?MORALE.mulLow:1};
+const morMul=u=>{if(!MORALE.on)return 1;const m=morOf(u);const x=m>=MORALE.high?MORALE.mulHigh:m<MORALE.shaken?MORALE.mulShaken:m<MORALE.low?MORALE.mulLow:1;return x<1&&u.tr?.firm?1:x}; // 특성 불굴
 const morState=u=>{const m=morOf(u);return m>=MORALE.high?'고양':m<MORALE.shaken?'동요':m<MORALE.low?'저하':'보통'};
 const sideOf=u=>u.side==='e'?'e':'p'; // 동맹은 아군 편
 const alliesOf=(u,range)=>B.units.filter(o=>!o.dead&&o!==u&&sideOf(o)===sideOf(u)&&(range==null||man(o.x,o.y,u.x,u.y)<=range));
@@ -18,6 +18,7 @@ const leaderOf=side=>B.units.find(u=>u.id===(B.leader||{})[side]);
 // 사기를 바꾼다. opt.soft: 아군 때문에 잃는 사기(바닥 제한) · opt.rally: 재정비로 얻는 사기
 function addMor(u,d,why,opt={}){
  if(!MORALE.on||!u||u.dead||!d)return 0;const before=morOf(u);let nv=before+d;
+ if(d<0&&u.tr?.disc)d*=1-u.tr.disc; // 특성 군기
  if(d<0){const room=MORALE.roundCap-(u.morDrop||0);if(room<=0)return 0;d=Math.max(d,-room);nv=before+d;if(opt.soft)nv=Math.max(nv,Math.min(before,MORALE.softFloor));u.morDrop=(u.morDrop||0)+(before-nv)}
  nv=clamp(Math.round(nv),0,100);if(nv===before)return 0;u.mor=nv;const delta=nv-before;
  BEV.emit(opt.rally?'rally':'morale',{unit:uref(u),delta,value:nv,why,state:morState(u)});
@@ -26,7 +27,7 @@ function addMor(u,d,why,opt={}){
 // 부대 하나를 잃었을 때(퇴각·붕괴) 양쪽 사기에 미치는 영향
 function onUnitLost(d,src){
  if(!MORALE.on)return;
- if(src&&!src.dead){addMor(src,MORALE.kill,'적 격파');alliesOf(src,MORALE.near).forEach(o=>addMor(o,MORALE.killNear,'아군의 격파'))}
+ if(src&&!src.dead){addMor(src,MORALE.kill,'적 격파');alliesOf(src,MORALE.near).forEach(o=>addMor(o,MORALE.killNear+(src.tr?.inspire||0),'아군의 격파'))}
  alliesOf(d,MORALE.near).forEach(o=>addMor(o,-MORALE.allyLost,'아군 격파',{soft:true}));
  if(B.leader&&d.id===B.leader[sideOf(d)]){BEV.emit('leader:down',{side:sideOf(d),unit:uref(d),by:uref(src)});if(unitVisible(d))floatText(d.x,d.y,'대장 격파!','#ffd76a',-64);
   alliesOf(d).forEach(o=>addMor(o,-MORALE.leaderLost,'대장 패배',{soft:true}))}}

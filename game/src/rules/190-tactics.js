@@ -14,11 +14,20 @@ function angleOf(d,ax,ay){if(d.fdx==null)return'front';const vx=ax-d.x,vy=ay-d.y
 function tac(a,d,ax=a.x,ay=a.y){
  const sur=!!a.hid&&!d.defend,ang=angleOf(d,ax,ay);let mul=1;const tags=[];
  const gt=a.grow?.tac||1; // 민첩: 기습·측면·후방의 추가 피해를 키운다
- if(sur){mul+=(a.hidF?TAC.ambush:TAC.surprise)*gt;tags.push(a.hidF?'매복':'기습')}
- if(ang==='rear'){mul+=TAC.rear*gt;tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank*gt;tags.push('측면')}
+ const at=a.tr||{},dt=d.tr||{}; // 특성: 기습 숙련, 측후방 숙련, 경계
+ if(sur){mul+=(a.hidF?TAC.ambush:TAC.surprise)*gt*(1+(at.sur||0))*(1-(dt.guard||0));tags.push(a.hidF?'매복':'기습')}
+ if(ang==='rear'){mul+=TAC.rear*gt*(1+(at.flank||0));tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank*gt*(1+(at.flank||0));tags.push('측면')}
  return{mul,noCounter:sur||ang==='rear',label:tags.join('·'),sur,ang}}
 function dmgCalc(a,d,mul=1){
  const ta=T(a.x,a.y),td=T(d.x,d.y);let atk=a.atk*(ta.h>td.h?1.12:1)*morMul(a);let def=d.def*(1+tdef(td))*(d.defend?1.4:1)*bastionMul(d)*morMul(d);
+ // 특성 rev1
+ const at=a.tr||{},dt=d.tr||{};
+ if(at.van&&B.round<=2)atk*=1+at.van;
+ if(at.chase&&d.troops<d.max*.5)mul*=1+at.chase;
+ if(at.ranged&&man(a.x,a.y,d.x,d.y)>d.rng)mul*=1+at.ranged;
+ if(dt.wall&&d.defend)mul*=1-dt.wall;
+ if(dt.last&&d.troops<d.max*.3)def*=1+dt.last;
+ if(dt.terrain&&(td.t==='forest'||td.t==='hill'))def*=1+dt.terrain;
  let cb=1;if(a.cls==='cav'&&(d.cls==='str'||d.cls==='heal'||d.cls==='arc'))cb=1.2;if(a.cls==='inf'&&d.cls==='cav')cb=1.1;
  return Math.max(10,Math.round((a.troops*.2+60)*atk/def*mul*cb*(0.9+rnd()*.2)));
 }

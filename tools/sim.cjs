@@ -1,9 +1,10 @@
 #!/usr/bin/env node
+// rev4: 특성 비교 묶음(traits) 추가
 // rev3: 성장 비교 묶음(growth) 추가, 규칙 설정을 판마다 다시 적용, 장수 레벨을 판마다 되돌림
 //       (rev2 까지는 시뮬레이션 전투의 경험치로 장수 레벨이 계속 올라, 뒤에 돌린 묶음일수록 아군이 강했다)
 // rev2: 밸런스 시뮬레이션. (rev2: 비교 묶음 선택, 어려운 방어전, 붕괴·대장 격파 열 추가)
 // rev1: 밸런스 시뮬레이션. 양쪽을 모두 AI 로 돌려 전투를 여러 번 끝까지 진행하고 결과를 표로 낸다.
-// 사용: node tools/sim.cjs [판 수=20] [시나리오 이름 일부 또는 -] [비교 묶음=morale | chain | growth]
+// 사용: node tools/sim.cjs [판 수=20] [시나리오 이름 일부 또는 -] [비교 묶음=morale | chain | growth | traits]
 //  - 같은 판 번호는 같은 난수 씨앗으로 시작한다. 규칙을 켜고 끈 두 묶음을 같은 씨앗으로 비교한다.
 //  - 결과는 표준 출력에 마크다운 표로 나온다. 실제 플레이어가 아니라 AI 끼리의 결과라는 한계가 있다.
 const { chromium } = require('playwright');
@@ -42,6 +43,14 @@ SETS.growth = [
   { name: 'Lv30 자동 배분', apply: lvSet(30, true) },
   { name: 'Lv60 자동 배분', apply: lvSet(60, true) },
   { name: 'Lv100 자동 배분', apply: lvSet(100, true) },
+];
+// 특성: 능력치는 Lv30 자동 배분으로 고정하고 특성 10개의 구성만 바꾼다 (특성만의 효과를 보려는 인위적 설정)
+const trSet = list => lvSet(30, true) + `for(const k in g.R)g.R[k].traits=${JSON.stringify(list)}.filter(t=>!g.TRAITS[t].ok||g.TRAITS[t].ok(k));`;
+SETS.traits = [
+  { name: '특성 없음', apply: trSet([]) },
+  { name: '넓게 10개', apply: trSet(['van', 'chase', 'sur', 'flank', 'combo', 'wall', 'last', 'guard', 'disc', 'medit']) },
+  { name: '공격 3개 깊게', apply: trSet(['van', 'van', 'van', 'chase', 'chase', 'chase', 'flank', 'flank', 'flank', 'sur']) },
+  { name: '방어 3개 깊게', apply: trSet(['wall', 'wall', 'wall', 'last', 'last', 'last', 'disc', 'disc', 'disc', 'terrain']) },
 ];
 const VARIANTS = SETS[setName];
 if (!VARIANTS) { console.error('비교 묶음은 ' + Object.keys(SETS).join(', ') + ' 중 하나'); process.exit(1); }

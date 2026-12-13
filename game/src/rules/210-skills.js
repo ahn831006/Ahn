@@ -14,7 +14,7 @@ async function doSkill(u,tx,ty){
   for(const [x,y] of a){const o=unitAt(x,y);if(o&&foe(o,u))hurt(o,dmgCalc(u,o,sk.mul),u);const g=gateAt(x,y);if(g)hitGate(g,u,1.2)}}
  else if(sk.type==='multi'){const o=unitAt(tx,ty);for(let i=0;i<sk.hits&&o&&!o.dead;i++){await lunge(u,tx,ty,i);hurt(o,dmgCalc(u,o,sk.mul),u);await sleep(120)}}
  else if(sk.type==='area'){const a=skillArea(u,sk,tx,ty);B.fx.push({k:'fire',tiles:a,t0:now(),dur:800});await sleep(300);
-  for(const [x,y] of a){const o=unitAt(x,y);if(o&&foe(o,u))hurt(o,dmgCalc(u,o,sk.mul),u);const t=T(x,y);if(!['water','wall','gate'].includes(t.t))t.fire=Math.max(t.fire,sk.burn)}}
+  for(const [x,y] of a){const o=unitAt(x,y);if(o&&foe(o,u))hurt(o,dmgCalc(u,o,sk.mul),u);const t=T(x,y);if(!['water','wall','gate'].includes(t.t))t.fire=Math.max(t.fire,sk.burn+(u.tr?.fire||0))}}
  else if(sk.type==='revive'){const f=B.fallen.filter(o=>o.dead&&o!==u);
   if(f.length){const o=f[f.length-1];const spots=[];for(let r=1;r<=3&&!spots.length;r++)for(let y=u.y-r;y<=u.y+r;y++)for(let x=u.x-r;x<=u.x+r;x++)if(passable(x,y)&&!unitAt(x,y)&&man(x,y,u.x,u.y)<=r)spots.push([x,y]);
    if(spots.length){o.dead=false;o.troops=Math.round(o.max*.4);[o.x,o.y]=spots[0];o.fx=o.x;o.fy=o.y;o.acted=true;o.stun=0;B.fallen.splice(B.fallen.indexOf(o),1);B.fx.push({k:'heal',x:o.x,y:o.y,t0:now(),dur:900});floatText(o.x,o.y,'복귀!','#7fe0a8')}}
@@ -31,7 +31,7 @@ async function doAttack(a,tg){
  await lunge(a,tg.x,tg.y);
  if(tg.g){hitGate(tg.g,a);return}
  const d=tg.u;
- if(a.cls==='heal'){const n=Math.round(d.max*.15*(a.grow?.heal||1));d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
+ if(a.cls==='heal'){const n=Math.round(d.max*.15*(a.grow?.heal||1)*(1+(a.tr?.heal||0)));d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
  const tc=tac(a,d);if(tc.label)floatText(d.x,d.y,tc.label+'!','#f3d98f',-34);
  BEV.emit('attack',{attacker:uref(a),target:uref(d),angle:tc.ang,surprise:tc.sur&&!a.hidF,ambush:tc.sur&&!!a.hidF,mul:tc.mul,noCounter:tc.noCounter,label:tc.label});
  hurt(d,dmgCalc(a,d,tc.mul),a);morOnAttack(d,tc);a.hid=false;a.hidF=false;await sleep(180);

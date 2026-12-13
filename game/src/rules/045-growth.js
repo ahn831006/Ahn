@@ -1,4 +1,4 @@
-/* ---- 장수 RPG 성장 rev1 (1단계) · docs/장수성장_설계.md ----
+/* ---- 장수 RPG 성장 rev2 (rev2: 특성·각성 연결, 초기화권이 특성도 되돌림) · docs/장수성장_설계.md ----
    능력치 6종을 기존 atk·def 위에 얹는다. 수치는 GROW 한 곳. 특성·각성은 2단계에서 넣는다(자리만 저장). */
 const STAT_KEYS=['str','agi','vit','ldr','int','foc'];
 const STAT_NAME={str:'힘',agi:'민첩',vit:'체력',ldr:'통솔',int:'지력',foc:'집중'};
@@ -18,9 +18,10 @@ const baseStats=k=>GENS[k].stats||GROW.base[GENS[k].cls];   // 장수 개인값(
 function effPts(n){let e=0;for(const[w,r]of GROW.tiers){const t=Math.min(n,w);e+=t*r;n-=t;if(n<=0)break}return e}
 // 저장 값 보정: 없는 칸을 채운다. 예전 저장은 레벨만큼의 자유 능력치를 받는다.
 function normR(k){const r=R[k];if(!r)return;r.lv=clamp(r.lv|0||1,1,GROW.maxLv);r.pts=r.pts||{};let used=0;STAT_KEYS.forEach(s=>{r.pts[s]=Math.max(0,r.pts[s]|0);used+=r.pts[s]});
- if(r.free==null)r.free=Math.max(0,(r.lv-1)*GROW.perLv-used);r.traits=r.traits||[];r.awk=r.awk||0;return r}
-const statEff=(k,s)=>baseStats(k)[s]+effPts(R[k]?.pts?.[s]||0);           // 초기값 + 유효 점수
-const statRaw=(k,s)=>baseStats(k)[s]+(R[k]?.pts?.[s]||0);                 // 화면에 보이는 값
+ if(r.free==null)r.free=Math.max(0,(r.lv-1)*GROW.perLv-used);r.traits=(r.traits||[]).filter(t=>TRAITS[t]);r.awk=clamp(r.awk|0,0,AWK.lv.length);r.rr=r.rr||0;return r}
+const awkBase=k=>(R[k]?.awk||0)>=2?AWK.base:0;                              // 2차 각성: 초기값 +5
+const statEff=(k,s)=>baseStats(k)[s]+awkBase(k)+effPts(R[k]?.pts?.[s]||0);  // 초기값 + 유효 점수
+const statRaw=(k,s)=>baseStats(k)[s]+awkBase(k)+(R[k]?.pts?.[s]||0);        // 화면에 보이는 값
 const atkStat=k=>['str','heal'].includes(GENS[k].cls)?'int':'str';
 // 능력치가 주는 배율·보정. what: atk def heal tac mp fat mor
 function growOf(k,what){
@@ -31,8 +32,8 @@ function growOf(k,what){
   case 'heal':return 1+GROW.rate*e('int');
   case 'tac':return 1+GROW.rate*e('agi');
   case 'mp':return 1+GROW.mpRate*e('foc');
-  case 'fat':return Math.max(.5,1-GROW.fatRate*e('vit'));
-  case 'mor':return Math.floor(e('ldr')/GROW.morPer);
+  case 'fat':return Math.max(.5,1-GROW.fatRate*e('vit'))*(1-traitVal(k,'rest'));
+  case 'mor':return Math.floor(e('ldr')/GROW.morPer)+((R[k]?.awk||0)>=2?AWK.mor:0);
  }return 1}
 // 화면에 보여 줄 능력치 효과 글
 function statText(k,s){const e=statEff(k,s),p=x=>(x*100).toFixed(1)+'%';
@@ -42,11 +43,11 @@ function allocStat(k,s,n=1){const r=R[k];n=Math.min(n|0,r.free);if(!STAT_KEYS.in
 function autoAlloc(k){const r=R[k];let n=r.free;if(n<=0)return 0;const b=baseStats(k),sum=STAT_KEYS.reduce((a,s)=>a+b[s],0);
  const parts=STAT_KEYS.map(s=>({s,x:n*b[s]/sum}));parts.forEach(p=>p.n=Math.floor(p.x));let left=n-parts.reduce((a,p)=>a+p.n,0);
  [...parts].sort((a,b2)=>(b2.x-b2.n)-(a.x-a.n)).slice(0,left).forEach(p=>p.n++);parts.forEach(p=>r.pts[p.s]+=p.n);r.free=0;saveRoster();return n}
-// 재배분: 유료 아이템(능력치 초기화권)을 1장 쓴다. 얻는 길(상점)은 아직 없다.
+// 재배분: 유료 아이템(초기화권)을 1장 쓴다. 능력치와 특성을 함께 되돌린다(rev2). 각성은 그대로. 얻는 길(상점)은 아직 없다.
 const resetTix=()=>STATS.resetTix||0;
-function resetStats(k){const r=R[k];const used=STAT_KEYS.reduce((a,s)=>a+r.pts[s],0);if(resetTix()<1||used<=0)return false;STATS.resetTix=resetTix()-1;STAT_KEYS.forEach(s=>r.pts[s]=0);r.free+=used;saveRoster();return true}
+function resetStats(k){const r=R[k];const used=STAT_KEYS.reduce((a,s)=>a+r.pts[s],0);if(resetTix()<1||(used<=0&&!r.traits.length))return false;STATS.resetTix=resetTix()-1;STAT_KEYS.forEach(s=>r.pts[s]=0);r.free+=used;r.traits=[];saveRoster();return true}
 const expNeed=lv=>lv*120;
-function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=n;let up=false;
+function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=Math.round(n*(1+traitVal(k,'train')));let up=false;
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
  if(r.lv>=GROW.maxLv)r.exp=0;return up}
 expose({GROW,STAT_KEYS,effPts,statEff,growOf,allocStat,autoAlloc,resetStats,gainExp,lvMul,normR});

@@ -39,6 +39,7 @@ function runBattle(cfg){
  return new Promise(res=>{
   seed=SIM.seed?SIM.seed:(seed+Date.now())%2147483646+1;
   const {N,m}=genMap(cfg.kind);
+  stageReset();
   B={cfg,N,m,uid:1,units:[],round:1,phase:'p',state:'idle',selU:null,reach:null,hl:new Map(),fx:[],vis:new Uint8Array(N*N),
    gates:[],maxRound:cfg.maxRound||20,done:false,fallen:[],resolve:res,office:cfg.kind==='boss'?null:[2,2],skipCut:B.skipCut||false,preview:null,undo:null};
   if(cfg.kind!=='boss'){const gx=gateMax(cfg.wall||1)*(GATE_SIZE[cfg.size]||1),gm=Math.round(gx*(1-(cfg.wallDmg||0)));[[8,4],[4,8]].forEach(([x,y])=>B.gates.push({x,y,hp:gm,max:Math.round(gx)}));
@@ -58,7 +59,7 @@ function runBattle(cfg){
   if(cfg.kind==='defense')for(let y=0;y<=8;y++)for(let x=0;x<=8;x++)m[y][x].ex=1;
   computeVision();
   B.units.forEach(u=>{const f=B.units.filter(o=>foe(o,u)).sort((a,b)=>man(a.x,a.y,u.x,u.y)-man(b.x,b.y,u.x,u.y))[0];if(f)setFace(u,f.x-u.x,f.y-u.y)});markHidden('p');
-  const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=clamp(Math.min(VW,VH)/240,1.25,2.1);
+  const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=camHome();
   initMorale(cfg);
   scene='battle';showBattleUI();setHint(objText());checkpoint();
   BEV.emit('battle:start',{kind:cfg.kind,title:cfg.title,size:B.N,units:B.units.map(uref),towers:B.towers.length,bastion:B.bastion});

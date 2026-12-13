@@ -53,7 +53,7 @@ $('#resumeBtn').onclick=async()=>{
   B={...b,resolve,phase:'p',state:'idle',hl:new Map(),vis:new Uint8Array(b.N*b.N),
    fallen:b.fallen.map(id=>b.units.find(u=>u.id===id)).filter(Boolean),
    fx:[],done:false,selU:null,reach:null,undo:null,preview:null};
-  scene='battle';computeVision();clampCam();showBattleUI();setHint(objText());
+  scene='battle';stageReset();computeVision();clampCam();showBattleUI();setHint(objText());
  });
  const context=b.cfg.resume;
  if(b.cfg.kind==='defense'){

@@ -23,13 +23,26 @@ async function resolveEvents(ev){
  for(let o=1;o<4;o++)if(!W.elim[o]&&!W.cities.some(c=>c.owner===o)){W.elim[o]=1;log(`${LORDS[o].name} 세력이 멸망했습니다.`);if(allied(o))W.alliance=null}
  busy=false;renderWorldUI();checkEnd();
 }
+// 시즌 결과를 저장하지 못했을 때, 지금 게임을 닫으면 어디로 돌아가는지 실제 저장 내용을 읽어서 알려 준다
+function seasonEndWhere(endSaved){
+ if(endSaved)return'시즌 마지막 상태는 저장되어 있습니다. 지금 게임을 닫아도 다음에 [이어하기]를 누르면 마지막 턴을 다시 하지 않고 시즌이 바로 마무리되며 보상을 한 번 받습니다.';
+ let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
+ if(d&&d.v===1&&d.W&&!d.W.over&&d.W.season===W.season)return`시즌 마지막 상태도 저장하지 못했습니다. 마지막으로 저장된 지점은 <b>${d.W.t}시간째${d.battle?' 전투 중':''}</b>입니다. 지금 게임을 닫으면 [이어하기]가 그 지점으로 돌아가고, 그 뒤의 진행은 다시 해야 합니다.`;
+ return'시즌 마지막 상태도 저장하지 못했고, 저장된 진행이 없습니다. 지금 게임을 닫으면 이번 시즌의 진행과 보상을 잃습니다.';
+}
 function checkEnd(){
  const n=counts();
  for(let o=0;o<4;o++)if((n[o]||0)===16){seasonEnd(o);return}
  if(W.t>SEASON_H)seasonEnd(null);
 }
 async function seasonEnd(unifier){
- if(W.over)return;W.over=true;   // rev2: 시즌 진행 저장은 영구 저장이 확인된 뒤에 지운다 (아래)
+ if(W.over)return;
+ // rev3 (GPT 교차 검증 4): 종료 조건에 닿은 상태를 정산 전에 바로 기록한다. renderWorldUI 가 예약한 자동 저장은
+ // W.over 가 켜진 뒤에 돌아서 아무것도 쓰지 않으므로, 여기서 직접 쓴다. 이 기록에서 이어하면 마지막 턴을 다시 하지 않고 바로 정산된다.
+ const endSnap=JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle:null});
+ const writeEnd=()=>{try{localStorage.setItem(SAVE_KEY,endSnap);return localStorage.getItem(SAVE_KEY)===endSnap}catch(e){return false}};
+ let endSaved=writeEnd();
+ W.over=true;   // rev2: 시즌 진행 저장은 영구 저장이 확인된 뒤에 지운다 (아래)
  const n=counts();const troopsOf=o=>W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0)+(o===0&&W.wander?W.wander.troops:0);
  const rank=[0,1,2,3].map(o=>({o,n:n[o]||0,tr:troopsOf(o)})).sort((a,b)=>b.n-a.n||b.tr-a.tr);
  const my=rank.findIndex(r=>r.o===0);const bonus=[400,250,150,80][my];
@@ -40,7 +53,8 @@ async function seasonEnd(unifier){
  // 저장 전에 종료하면 영구 저장에는 보상이 없고 시즌 진행 저장이 남아 있으므로, 이어하기로 돌아와 한 번만 정산된다.
  // 저장 후에 종료하면 시즌 번호가 달라져 남은 시즌 진행 저장은 읽지 않는다(readCheckpoint).
  while(!saveRosterStrict()){
-  await modal('저장 실패',`<p>시즌 결과를 저장하지 못했습니다. 저장 공간을 확인한 뒤 [저장 다시 시도]를 눌러 주세요.</p><p class="sub">결과와 보상은 이미 정해졌고 한 번만 반영됩니다. 지금 게임을 닫으면 다음에 이어하기로 돌아와 시즌이 다시 마무리됩니다.</p>`,['저장 다시 시도']);
+  if(!endSaved)endSaved=writeEnd();
+  await modal('저장 실패',`<p>시즌 결과(순위와 보상)를 아직 저장하지 못했습니다. 저장 공간을 확인한 뒤 [저장 다시 시도]를 눌러 주세요.</p><p class="sub">결과와 보상은 이미 정해졌고 한 번만 반영됩니다.</p><p id="endWhere">${seasonEndWhere(endSaved)}</p>`,['저장 다시 시도']);
  }
  if(heroHold){const hq=heroHold.q;heroHold=null;heroErr='';hq.forEach(([t,d])=>BEV.emit(t,d))}  // 확인 중이던 장수 변경도 이 저장에 함께 들어갔다
  q.forEach(([t,d])=>BEV.emit(t,d));

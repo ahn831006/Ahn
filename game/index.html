@@ -280,7 +280,39 @@ const GENS={
  lubu:{name:'여포',h:'呂',cls:'cav',atk:100,def:80,mv:6,rng:1,vis:4,lv0:8,c:'#8a2a2a',sk:{name:'천하무쌍',type:'self',r:1,cost:70,mul:1.6,desc:'주변 8칸의 적 전체에 강력한 피해'}},
  zhouyu:{name:'주유',h:'瑜',cls:'str',atk:80,def:62,mv:4,rng:2,vis:5,lv0:6,c:'#a8443a',sk:{name:'적벽대화',type:'area',range:3,shape:'dia',r:2,cost:90,mul:1.1,burn:3,desc:'3칸 안의 마름모 지역에 큰불. 3라운드 지속'}},
 };
-const ORDER=['guanyu','zhangfei','zhaoyun','zhuge','huatuo','lubu','zhouyu'];
+/* ---- 장수 구조 rev1 · docs/장수데이터_설계.md ----
+   국가·패시브·기술·인연은 ID → 데이터 표로 두고 장수는 ID만 가진다. 표에 없는 ID는 무시한다. */
+const NATIONS={shu:{n:'촉',c:'#2f7560'},wei:{n:'위',c:'#3f5f9a'},wu:{n:'오',c:'#a8443a'},qun:{n:'군웅',c:'#7a6a4a'}};
+const PASSIVES={},SKILLS={},BONDS={};
+const HERO_KEYS={
+ shu:['liubei','guanyu','zhangfei','zhaoyun','machao','huangzhong','zhuge','pangtong'],
+ wei:['caocao','xiahoudun','xiahouyuan','zhangliao','dianwei','xuchu','simayi','guojia'],
+ wu:['sunquan','sunce','zhouyu','huanggai','ganning','luxun','daqiao','xiaoqiao'],
+ qun:['lubu','diaochan','dongzhuo','huatuo','yuanshao','zhangjiao']};
+// 임시 능력치와 임시 필살기(병종 공용). draft:true 인 장수는 기획값이 정해지면 교체한다.
+const DRAFT_ST={cav:[86,76,6,1,4],inf:[84,84,4,1,3],str:[72,60,4,2,5],arc:[82,64,4,2,5],heal:[40,56,4,2,4]};
+const DRAFT_SK={
+ cav:{name:'돌격',type:'line',len:4,cost:80,mul:1.3,desc:'한 방향 4칸 직선 위의 적을 관통한다 (임시)'},
+ inf:{name:'강타',type:'self',r:1,cost:70,mul:1.2,desc:'주변 8칸의 적에게 피해를 준다 (임시)'},
+ str:{name:'화계',type:'area',range:3,shape:'sq',r:1,cost:80,mul:1.1,burn:1,desc:'3칸 안의 3×3 지역에 화공 (임시)'},
+ arc:{name:'연사',type:'line',len:3,cost:70,mul:1.2,desc:'한 방향 3칸 직선 위의 적을 쏜다 (임시)'},
+ heal:{name:'치료',type:'revive',cost:70,desc:'쓰러진 아군 한 부대를 복귀시키거나 주변 아군을 회복한다 (임시)'}};
+const DRAFT_HEROES=[
+ ['liubei','유비','劉','inf'],['machao','마초','馬','cav'],['huangzhong','황충','黃','arc'],['pangtong','방통','龐','str'],
+ ['caocao','조조','曹','cav'],['xiahoudun','하후돈','惇','inf'],['xiahouyuan','하후연','淵','arc'],['zhangliao','장료','遼','cav'],
+ ['dianwei','전위','典','inf'],['xuchu','허저','褚','inf'],['simayi','사마의','懿','str'],['guojia','곽가','嘉','str'],
+ ['sunquan','손권','權','inf'],['sunce','손책','策','cav'],['huanggai','황개','蓋','inf'],['ganning','감녕','甘','inf'],
+ ['luxun','육손','遜','str'],['daqiao','대교','大','heal'],['xiaoqiao','소교','小','str'],
+ ['diaochan','초선','貂','str'],['dongzhuo','동탁','卓','inf'],['yuanshao','원소','紹','inf'],['zhangjiao','장각','角','str']];
+const START_KEYS=['liubei','guanyu','zhangfei','zhaoyun','zhuge','huatuo'];
+const RECRUIT={lubu:{type:'boss',boss:'zhangjiao'},zhouyu:{type:'city',size:'l'}};
+DRAFT_HEROES.forEach(([k,name,h,cls])=>{const [atk,def,mv,rng,vis]=DRAFT_ST[cls];GENS[k]={name,h,cls,atk,def,mv,rng,vis,lv0:3,sk:{...DRAFT_SK[cls]},draft:true}});
+for(const n in HERO_KEYS)HERO_KEYS[n].forEach(k=>{const g=GENS[k];g.nation=n;g.c=g.c||NATIONS[n].c;g.passive=g.passive||null;g.skills=g.skills||[];g.bonds=g.bonds||[];g.officer=null;g.draft=!!g.draft;
+ g.recruit=START_KEYS.includes(k)?{type:'start'}:RECRUIT[k]||{type:'none'}});
+GENS.zhangjiao.bossTwin=true; // 월드 보스 장각과 같은 인물. 장각 토벌전에는 출전할 수 없다
+const ORDER=Object.values(HERO_KEYS).flat();
+const defaultR=k=>({lv:GENS[k].lv0,exp:0,owned:GENS[k].recruit.type==='start'});
+const recruitText=k=>{const r=GENS[k].recruit;return r.type==='boss'?'월드 보스 장각 토벌 시 합류':r.type==='city'?'대도시를 점령하면 등용':'영입 조건 미정'};
 const CLS={cav:{n:'기병',f:3,hl:3},inf:{n:'보병',f:2,hl:2},str:{n:'책사',f:2,hl:2},heal:{n:'의원',f:2,hl:2},arc:{n:'궁병',f:2,hl:2}};
 const SIZE={s:{n:'소도시',mul:1,pop:18000,r:11},m:{n:'중도시',mul:1.2,pop:26000,r:13},l:{n:'대도시',mul:1.45,pop:36000,r:15},c:{n:'황도급',mul:1.7,pop:46000,r:17}};
 const CITY_DEF=[['계',700,95,'m'],['업',640,205,'l'],['북해',830,235,'s'],['진류',660,315,'s'],['낙양',525,295,'c'],['장안',380,285,'c'],['허창',605,385,'c'],['서주',790,355,'m'],['한중',300,385,'s'],['완',520,430,'m'],['수춘',725,455,'m'],['양양',500,515,'l'],['건업',835,525,'l'],['성도',195,515,'l'],['강릉',455,595,'m'],['시상',690,595,'m']];
@@ -304,7 +336,7 @@ const SEASON_H=48;
 let R,STATS;
 function loadRoster(){
  let d=null;try{d=JSON.parse(localStorage.getItem('cheonha.v1')||'null')}catch(e){}
- R={};ORDER.forEach(k=>R[k]={lv:GENS[k].lv0,exp:0,owned:['guanyu','zhangfei','zhaoyun','zhuge','huatuo'].includes(k)});
+ R={};ORDER.forEach(k=>R[k]=defaultR(k));
  if(d&&d.roster)ORDER.forEach(k=>{if(d.roster[k])R[k]=d.roster[k]});
  STATS=(d&&d.stats)||{seasons:0,wins:0,best:0};
 }
@@ -390,13 +422,14 @@ const OFFICERS={
  zhangzhao:{name:'장소',h:'昭',c:'#6a7444',spec:'food',desc:'문관 · 농업 생산 +30%',pol:'food'},
  liubei:{name:'유비',h:'劉',c:'#2f7560',spec:'calm',desc:'문관 · 민심 목표 +10, 민심 회복 2배',pol:'calm'},
 };
+GENS.liubei.officer=OFFICERS.liubei; // 유비는 문관과 전투 장수가 같은 인물
 const POLICY={
  bal:{n:'균형 발전',d:'식량·금화 +8%. 가장 낮은 농장·시장·관청부터 올린다.'},
  food:{n:'식량 우선',d:'식량 +20%. 농장을 올리고, 보급망 비축이 85%를 넘으면 창고를 늘린다.'},
  mil:{n:'군사 강화',d:'금화 -10%. 민심 45 이상·인구 60% 이상이면 징병, 아니면 병영·성벽.'},
  calm:{n:'민심 안정',d:'민심 목표 +8, 금화 -15%. 민심 55 미만이면 구휼, 아니면 관청.'},
 };
-const GOV_KEYS=()=>[...Object.keys(OFFICERS),...ORDER.filter(k=>R[k].owned)];
+const GOV_KEYS=()=>[...new Set([...Object.keys(OFFICERS),...ORDER.filter(k=>R[k].owned)])];
 const govName=k=>OFFICERS[k]?.name||GENS[k]?.name||'';
 const govMedal=k=>OFFICERS[k]?medalRaw(OFFICERS[k].h,OFFICERS[k].c):medal(k);
 const govDesc=k=>OFFICERS[k]?OFFICERS[k].desc:`무장 Lv${R[k].lv} · 자동 전투 수비 +15%, 방침 효과 70%`;
@@ -784,7 +817,7 @@ async function sortie(tid,fromId,wander){
  const org=wander?[]:originsFor(tid);if(!wander&&!org.length)return;
  let from=fromId!=null&&org.some(o=>o.id===fromId)?fromId:(org.length?org.sort((a,b)=>b.troops-a.troops)[0].id:null);
  const pool=()=>wander?W.wander.troops:Math.max(0,W.cities[from].troops-W.cities[from].training-200);
- const gens=ORDER.filter(k=>R[k].owned);let chosen=gens.filter(k=>!W.injured[k]&&!W.used[k]).sort((a,b)=>R[b].lv-R[a].lv).slice(0,4);let amt=Math.min(pool(),4800);
+ const gens=ORDER.filter(k=>R[k].owned&&!(T.owner===BOSS&&GENS[k].bossTwin));let chosen=gens.filter(k=>!W.injured[k]&&!W.used[k]).sort((a,b)=>R[b].lv-R[a].lv).slice(0,4);let amt=Math.min(pool(),4800);
  const known=T.scout>=W.t||ADJ[tid].some(n=>W.cities[n].owner===0)||wander;
  const body=()=>`${wander?'':`<p>출발 <select id="sFrom">${org.map(o=>`<option value="${o.id}" ${o.id===from?'selected':''}>${o.name} (출진 가능 ${fmt(Math.max(0,o.troops-o.training-200))})</option>`).join('')}</select></p>`}
   <p>대상 <b>${T.name}</b> · ${oName(T.owner)} · 수비 ${known?fmt(T.troops):'?'} · 성벽 Lv${T.b.wall}${T.wallDmg?` (손상 ${Math.round(T.wallDmg*100)}%)`:''}</p>
@@ -854,8 +887,8 @@ async function diplomacy(){
  await p;renderWorldUI();
 }
 function rosterModal(){
- const rows=ORDER.map(k=>{const g=GENS[k],r=R[k];return`<div class="brow" style="grid-template-columns:auto 1fr;${r.owned?'':'opacity:.45'}">${medal(k)}<div><b>${g.name}</b> <small class="sub">${r.owned?`Lv${r.lv} · ${CLS[g.cls].n} · 공 ${Math.round(g.atk*lvMul(k))} 방 ${Math.round(g.def*lvMul(k))} 이동 ${g.mv}`:k==='lubu'?'미보유 · 월드 보스 장각 토벌 시 합류':'미보유 · 대도시를 점령하면 등용'}${W&&W.injured[k]?` · <span class="bad">부상 ${W.injured[k]}시간</span>`:''}</small><br><small><b style="color:var(--gold2)">${g.sk.name}</b> ${g.sk.desc}</small>${r.owned?`<div class="bar" style="height:4px"><i style="width:${r.exp/(r.lv*1.2)}%;background:var(--gold)"></i></div>`:''}</div></div>`}).join('');
- const civ=Object.keys(OFFICERS).map(k=>{const at=W&&govOf(k);return`<div class="brow" style="grid-template-columns:auto 1fr">${govMedal(k)}<div><b>${govName(k)}</b> <small class="sub">${OFFICERS[k].desc}</small><br><small class="sub">${at?`${at.name} 태수`:'대기 · 성 화면에서 태수로 임명'}</small></div></div>`}).join('');
+ const rows=ORDER.map(k=>{const g=GENS[k],r=R[k];return`<div class="brow" style="grid-template-columns:auto 1fr;${r.owned?'':'opacity:.45'}">${medal(k)}<div><b>${g.name}</b> <small class="sub">${r.owned?`Lv${r.lv} · ${CLS[g.cls].n} · 공 ${Math.round(g.atk*lvMul(k))} 방 ${Math.round(g.def*lvMul(k))} 이동 ${g.mv}`:'미보유 · '+recruitText(k)}${g.officer?' · 태수 시 '+g.officer.desc.replace('문관 · ',''):''}${W&&W.injured[k]?` · <span class="bad">부상 ${W.injured[k]}시간</span>`:''}</small><br><small><b style="color:var(--gold2)">${g.sk.name}</b> ${g.sk.desc}</small>${r.owned?`<div class="bar" style="height:4px"><i style="width:${r.exp/(r.lv*1.2)}%;background:var(--gold)"></i></div>`:''}</div></div>`}).join('');
+ const civ=Object.keys(OFFICERS).filter(k=>!GENS[k]).map(k=>{const at=W&&govOf(k);return`<div class="brow" style="grid-template-columns:auto 1fr">${govMedal(k)}<div><b>${govName(k)}</b> <small class="sub">${OFFICERS[k].desc}</small><br><small class="sub">${at?`${at.name} 태수`:'대기 · 성 화면에서 태수로 임명'}</small></div></div>`}).join('');
  modal('개인 영지 · 장수',`<p class="sub">장수 레벨과 영입한 장수는 시즌이 끝나도 남습니다. 패배해도 장수를 잃지 않고 3시간 동안 부상으로 쉽니다.</p>${rows}<h3 style="margin:12px 0 4px">문관 (태수 전용)</h3>${civ}`,['닫기']);
 }
 
@@ -1701,11 +1734,14 @@ function checkpoint(){
   saveWarning=true;
  }
 }
+// 예전 저장에 없는 장수는 기본값으로 채운다. 저장 버전(v:1)은 올리지 않는다.
+function normalizeSave(d){ORDER.forEach(k=>{if(!d.R[k])d.R[k]=defaultR(k)});return d}
 function readCheckpoint(){
  try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY));
   if(d?.v!==1||d.W.over||d.W.season!==STATS.seasons+1||d.W.cities.length!==CITY_DEF.length||
-     !ORDER.every(k=>d.R[k])||d.STATS.seasons!==STATS.seasons)return null;
+     !d.R||d.STATS.seasons!==STATS.seasons)return null;
+  normalizeSave(d);
   const b=d.battle;
   if(b&&(!b.cfg.resume||!Array.isArray(b.units)||!b.m.every(row=>row.length===b.N)||b.m.length!==b.N))return null;
   return d;
@@ -1868,7 +1904,7 @@ function start(data){
  showTitle();requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({W,R}));
-window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS};
+window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

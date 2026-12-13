@@ -42,6 +42,8 @@
 
 ## 자동 테스트
 
+PR을 올리거나 main에 합치면 GitHub가 `game/tests` 의 테스트를 모두 자동으로 실행한다 (`.github/workflows/test.yml`). PR 화면 아래쪽의 초록 체크/빨간 X로 결과를 본다.
+
 - `node game/tests/rebellion.test.cjs` — 반란으로 마지막 성을 잃으면 유랑군으로 전환되고, 수도를 잃으면 남은 성으로 수도가 옮겨지는지 확인 (Playwright와 Chromium 필요)
 
 ## 조작

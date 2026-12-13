@@ -1056,6 +1056,7 @@ function runBattle(cfg){
   else{spawn(pu,zone(14,N-1,14,N-1,17,17));spawn(au,zone(15,N-1,9,13,17,11));spawn(eu,zone(0,6,0,6,3,3))}
   if(cfg.kind==='defense')for(let y=0;y<=8;y++)for(let x=0;x<=8;x++)m[y][x].ex=1;
   computeVision();
+  B.units.forEach(u=>{const f=B.units.filter(o=>foe(o,u)).sort((a,b)=>man(a.x,a.y,u.x,u.y)-man(b.x,b.y,u.x,u.y))[0];if(f)setFace(u,f.x-u.x,f.y-u.y)});markHidden('p');
   const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=clamp(Math.min(VW,VH)/240,1.25,2.1);
   scene='battle';showBattleUI();setHint(objText());checkpoint();
   if(B.towers.length||B.bastion)log(`${cfg.kind==='defense'?'아군':'적'} 방어 시설: ${[B.towers.length?`방어탑 ${B.towers.length}기(성문 근처 ${FORT.tower.rng}칸 사격, 성문이 부서지면 무너짐)`:'',B.bastion?`보루(관청 주변 수비 +${Math.round(FORT.bastion.def*100)}%)`:''].filter(Boolean).join(', ')}`,cfg.kind==='defense'?'g':'w');
@@ -1097,6 +1098,24 @@ function computeVision(){
 function unitVisible(u){if(u.side!=='e')return true;if(!B.vis[u.y*B.N+u.x])return false;
  if(T(u.x,u.y).t==='forest')return B.units.some(v=>!v.dead&&v.side!=='e'&&man(v.x,v.y,u.x,u.y)<=2);return true}
 const tdef=t=>({forest:.2,hill:.15,town:.1,office:.25,bridge:-.1}[t.t]||0);
+/* ---- 기습·매복·방향 rev1 · docs/전투전술_설계.md ----
+   u.hid: 자기 편 차례가 시작될 때 상대에게 보이지 않았는가 · u.hidF: 그때 숲에 있었는가 · u.fdx,u.fdy: 바라보는 방향
+   일반 공격에만 적용한다. 필살기에는 적용하지 않는다. */
+const TAC={surprise:.25,ambush:.4,flank:.15,rear:.3};
+function setFace(u,dx,dy){if(!dx&&!dy)return;if(Math.abs(dx)>=Math.abs(dy)){u.fdx=Math.sign(dx);u.fdy=0}else{u.fdx=0;u.fdy=Math.sign(dy)}}
+// 적이 아군 부대 u 를 보고 있는가. 숲에 있으면 2칸 안까지 와야 보인다(아군이 적을 볼 때와 같은 규칙).
+function enemySees(u){const forest=T(u.x,u.y).t==='forest';
+ return B.units.some(v=>{if(v.dead||v.side!=='e')return false;if(forest)return man(v.x,v.y,u.x,u.y)<=2;const r=v.vis+(T(v.x,v.y).h>0?2:0);return(v.x-u.x)**2+(v.y-u.y)**2<=r*r+1&&los(v.x,v.y,u.x,u.y)})}
+// side 편 부대들의 은신 여부를 그 편 차례가 시작될 때 기록한다
+function markHidden(side){B.units.forEach(u=>{if(u.dead)return;const mine=side==='e'?u.side==='e':u.side!=='e';if(!mine)return;u.hid=u.side==='e'?!unitVisible(u):!enemySees(u);u.hidF=u.hid&&T(u.x,u.y).t==='forest'})}
+// 공격자 a 가 (ax,ay) 에서 d 를 칠 때의 방향: front 정면 · flank 측면 · rear 후방
+function angleOf(d,ax,ay){if(d.fdx==null)return'front';const vx=ax-d.x,vy=ay-d.y,dot=vx*d.fdx+vy*d.fdy,cr=Math.abs(vx*d.fdy-vy*d.fdx);return Math.abs(dot)>cr?(dot<0?'rear':'front'):'flank'}
+// 전술 보정. mul: 피해 배율, noCounter: 반격 없음, label: 화면에 띄울 말
+function tac(a,d,ax=a.x,ay=a.y){
+ const sur=!!a.hid&&!d.defend,ang=angleOf(d,ax,ay);let mul=1;const tags=[];
+ if(sur){mul+=a.hidF?TAC.ambush:TAC.surprise;tags.push(a.hidF?'매복':'기습')}
+ if(ang==='rear'){mul+=TAC.rear;tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank;tags.push('측면')}
+ return{mul,noCounter:sur||ang==='rear',label:tags.join('·'),sur,ang}}
 function dmgCalc(a,d,mul=1){
  const ta=T(a.x,a.y),td=T(d.x,d.y);let atk=a.atk*(ta.h>td.h?1.12:1);let def=d.def*(1+tdef(td))*(d.defend?1.4:1)*bastionMul(d);
  let cb=1;if(a.cls==='cav'&&(d.cls==='str'||d.cls==='heal'||d.cls==='arc'))cb=1.2;if(a.cls==='inf'&&d.cls==='cav')cb=1.1;
@@ -1127,7 +1146,7 @@ function motion(kind,dur,params){
 }
 async function moveAnim(u,path){
  for(const [x,y] of path){
-  const sx=u.fx,sy=u.fy;
+  const sx=u.fx,sy=u.fy;setFace(u,x-u.x,y-u.y);
   const visible=unitVisible(u);
   if(visible&&effectsOn()){
    const mounted=u.cls==='cav',start=now();
@@ -1253,13 +1272,16 @@ function hitGate(g,u,mul=1){const n=Math.round((u.troops*.2+60)*u.atk/60*mul*(0.
  if(u.side!=='e')u.mp=Math.min(100,u.mp+6);
  if(g.hp<=0){B.m[g.y][g.x]=mkTile('rubble');B.m[g.y][g.x].ex=1;floatText(g.x,g.y,'성문 돌파!','#f3d98f',-20);log(B.cfg.kind==='defense'?'성문이 부서졌습니다! 관청을 지키세요.':'성문을 돌파했습니다! 관청을 점령해야 성이 넘어옵니다.',B.cfg.kind==='defense'?'w':'g');computeVision()}}
 async function doAttack(a,tg){
+ setFace(a,tg.x-a.x,tg.y-a.y);
  await lunge(a,tg.x,tg.y);
  if(tg.g){hitGate(tg.g,a);return}
  const d=tg.u;
  if(a.cls==='heal'){const n=Math.round(d.max*.15);d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
- hurt(d,dmgCalc(a,d),a);await sleep(180);
+ const tc=tac(a,d);if(tc.label)floatText(d.x,d.y,tc.label+'!','#f3d98f',-34);
+ hurt(d,dmgCalc(a,d,tc.mul),a);a.hid=false;a.hidF=false;await sleep(180);
  const dist=man(a.x,a.y,d.x,d.y);
- if(!d.dead&&d.stun<=0&&d.rng>=dist&&d.cls!=='heal'){await lunge(d,a.x,a.y);hurt(a,dmgCalc(d,a,.5),d)}
+ if(!d.dead)setFace(d,a.x-d.x,a.y-d.y);
+ if(!tc.noCounter&&!d.dead&&d.stun<=0&&d.rng>=dist&&d.cls!=='heal'){await lunge(d,a.x,a.y);hurt(a,dmgCalc(d,a,.5),d)}
 }
 /* ---- player input ---- */
 function battleTap(sx,sy){
@@ -1304,7 +1326,7 @@ function selectUnit(u){B.selU=u;B.state='move';B.reach=reach(u);B.undo={x:u.x,y:
  showUnit(u);renderActs();setHint('파란 칸으로 이동 · 빨간 칸은 바로 공격 · 제자리를 누르면 행동 선택')}
 function cancelSel(){if(B.selU&&B.selU.moved&&B.undo){const u=B.selU;u.x=u.fx=B.undo.x;u.y=u.fy=B.undo.y;u.moved=false;computeVision()}B.selU=null;B.state='idle';B.hl.clear();hideUnit();renderActs();setHint(objText())}
 async function doMove(u,x,y){B.anim=true;B.hl.clear();const p=B.reach.path(x,y);await moveAnim(u,p);u.moved=true;B.anim=false;openActions()}
-function openActions(){const u=B.selU;B.state='act';B.hl.clear();attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));renderActs();showUnit(u);setHint(`${u.name}: 행동을 고르세요`)}
+function openActions(){const u=B.selU;B.state='act';B.hl.clear();attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));renderActs();showUnit(u);const tips=attackTargetsFrom(u,u.x,u.y).filter(t=>t.u&&u.cls!=='heal').map(t=>{const l=tac(u,t.u).label;return l?`${t.u.name} ${l}`:''}).filter(Boolean);setHint(`${u.name}: 행동을 고르세요${tips.length?' · '+tips.join(', ')+' 가능':u.hid?' · 적에게 들키지 않음':''}`)}
 async function execAttack(u,tg){B.anim=true;B.hl.clear();renderActs(true);await doAttack(u,tg);finishAct(u)}
 function finishAct(u){u.acted=true;B.anim=false;B.selU=null;B.state='idle';B.hl.clear();computeVision();hideUnit();renderActs();setHint(objText());checkBattle();checkpoint();
  if(!B.done&&B.units.every(o=>o.dead||o.side!=='p'||o.acted))setHint('모든 부대가 행동했습니다. 턴 종료를 누르세요.')}
@@ -1331,7 +1353,7 @@ async function endPlayerPhase(){
  if(checkBattle(true))return;
  B.phase='a';renderActs(true);setHint('동맹군 행동 중…');
  for(const u of B.units.filter(u=>u.side==='a'&&!u.dead)){await aiAct(u);if(checkBattle())return}
- B.phase='e';setHint('적군 행동 중…');renderBTop();
+ B.phase='e';markHidden('e');setHint('적군 행동 중…');renderBTop();
  for(const u of B.units.filter(u=>u.side==='e')){if(u.dead)continue;u.defend=false;await aiAct(u);if(checkBattle())return}
  towerFire();if(checkBattle())return;
  if(checkBattle(false,true))return;
@@ -1343,7 +1365,7 @@ async function endPlayerPhase(){
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fireNext){t.fire=t.fireNext;t.fireNext=0}}
  B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,u.mp+15);if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
  if(checkBattle())return;
- computeVision();B.phase='p';const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
+ computeVision();markHidden('p');B.phase='p';const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
 }
 function objText(){const k=B.cfg.kind;const g=B.gates.filter(g=>g.hp>0).length;
  if(k==='siege')return g===2?`목표: 성문 하나를 부수고 관청 점령 · ${B.round}/${B.maxRound}라운드`:`목표: 관청(금색 깃발) 점령 · ${B.round}/${B.maxRound}라운드`;
@@ -1389,7 +1411,7 @@ async function aiAct(u){
  // attack options
  let best=null;
  for(const [x,y] of tiles){const tg=attackTargetsFrom(u,x,y);for(const t of tg){let sc;
-  if(t.g)sc=k==='defense'?160:0;else{const est=dmgCalc(u,t.u);sc=est+(est>=t.u.troops?600:0)+tdef(T(x,y))*120-(t.u.rng>=man(x,y,t.x,t.y)?dmgCalc(t.u,u,.5)*.4:0)+(t.u.boss?100:0)}
+  if(t.g)sc=k==='defense'?160:0;else{const tc=tac(u,t.u,x,y),est=dmgCalc(u,t.u,tc.mul);sc=est+(est>=t.u.troops?600:0)+tdef(T(x,y))*120-(!tc.noCounter&&t.u.rng>=man(x,y,t.x,t.y)?dmgCalc(t.u,u,.5)*.4:0)+(t.u.boss?100:0)}
   if(u.guard&&!u.alert&&!t.g)sc-=0;if(!best||sc>best.sc)best={x,y,t,sc}}}
  if(u.guard&&!u.alert)best=best&&man(best.x,best.y,u.x,u.y)<=1?best:null;
  if(best&&best.sc>0){const p=R_.path(best.x,best.y);const show=vis()||B.vis[best.y*B.N+best.x];if(show&&!onScreen(best.x,best.y))centerOn(best.x,best.y);await moveAnim(u,p);if(vis()||unitVisible(best.t.u||u)){await doAttack(u,best.t)}else await doAttack(u,best.t);await sleep(120);return}
@@ -1428,7 +1450,7 @@ function renderActs(lock){const el=$('#bacts');const u=B.selU;
   $('#aB').onclick=()=>{B.preview=null;openActions()}}
 }
 function showUnit(u){const c=$('#ucard');c.hidden=false;const col=u.key?GENS[u.key].c:u.color;
- c.innerHTML=`<div class="hd">${medalRaw(u.h,col)}<div><div class="nm" style="color:${u.side==='e'?'#ff9b84':u.side==='a'?'#9fc2ff':'var(--gold2)'}">${u.name}${u.lv?` <small style="font-size:12px;color:var(--mut)">Lv${u.lv}</small>`:''}</div><div class="cl">${u.side==='e'?'적군':u.side==='a'?'동맹군':'아군'} · ${CLS[u.cls].n} · 이동 ${u.mv} · 사거리 ${u.rng} · 시야 ${u.vis}${u.stun?' · <span class="bad">기절</span>':''}${u.defend?' · 방어 태세':''}</div></div></div>
+ c.innerHTML=`<div class="hd">${medalRaw(u.h,col)}<div><div class="nm" style="color:${u.side==='e'?'#ff9b84':u.side==='a'?'#9fc2ff':'var(--gold2)'}">${u.name}${u.lv?` <small style="font-size:12px;color:var(--mut)">Lv${u.lv}</small>`:''}</div><div class="cl">${u.side==='e'?'적군':u.side==='a'?'동맹군':'아군'} · ${CLS[u.cls].n} · 이동 ${u.mv} · 사거리 ${u.rng} · 시야 ${u.vis}${u.stun?' · <span class="bad">기절</span>':''}${u.defend?' · 방어 태세(기습 무효)':''}${u.side!=='e'&&u.hid&&B.phase==='p'?' · <span class="good">은신</span>':''}</div></div></div>
  <div class="row"><span>병력</span><span>${fmt(u.troops)} / ${fmt(u.max)}</span></div><div class="bar"><i style="width:${u.troops/u.max*100}%;${u.side==='e'?'background:var(--red)':''}"></i></div>
  <div class="row"><span>기력</span><span>${u.mp} / 100</span></div><div class="bar mp"><i style="width:${u.mp}%"></i></div>
  <div class="row st"><span>공격 ${Math.round(u.atk)}</span><span>방어 ${Math.round(u.def)}</span><span>지형 ${({plain:'평지',road:'도로',forest:'숲 (은폐·방어+20%)',hill:'고지 (시야+2)',town:'시가지',office:'관청 (방어+25%)',bridge:'다리',rubble:'잔해'})[T(u.x,u.y).t]||''}</span></div>
@@ -1639,6 +1661,9 @@ function unitPoint(u){
 function unitColor(u){
  return u.side==='e'?'#ff7960':u.side==='a'?'#b1a0ff':'#64e0ff';
 }
+// 바라보는 방향을 발밑 바깥쪽의 작은 화살촉으로 표시한다 (방향 rev1). 그림이 들어오면 교체 대상
+function drawFacing(c,u){if(u.fdx==null)return;const ux=(u.fdx-u.fdy)*TW/2,uy=(u.fdx+u.fdy)*TH/2,bx=ux*.78,by=uy*.78+6,px=-uy*.32,py=ux*.32;
+ c.save();c.globalAlpha=1;c.beginPath();c.moveTo(bx+ux*.3,by+uy*.3);c.lineTo(bx+px,by+py);c.lineTo(bx-px,by-py);c.closePath();c.fillStyle='#ffe594';c.fill();c.strokeStyle='rgba(20,15,7,.9)';c.lineWidth=1.2;c.stroke();c.restore()}
 function drawUnit(c,u){
  if(!figures.naturalWidth)return basicUnit(c,u);
  const [x,y]=unitPoint(u),active=B.selU===u,enemy=u.side==='e';
@@ -1661,6 +1686,7 @@ function drawUnit(c,u){
  }
  const h=u.boss?49:u.cls==='cav'?40:35;
  paintFigure(c,figureIndex(u),0,4-Math.abs(stride)*(u.cls==='cav'?2.4:1),h,flip);
+ drawFacing(c,u);
  c.restore();
 }
 function basicUnit(c,u){
@@ -2011,7 +2037,7 @@ function start(data){
  showTitle();requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({W,R}));
-window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,FORT,BP,GATE_SIZE,fortsOf,fortMul,fortBlock,buildFort,gainBlueprint,towerFire,towersAlive,bastionMul,get STATS(){return STATS},autoResolve,MAX_PARTY,DEF_PARTY,FAT,heroStatus,assignHeroes,commitTroops,lordGens,recruitHero,recruitCands,RECRUIT_CAP,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
+window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,doAttack,TAC,tac,angleOf,setFace,markHidden,enemySees,FORT,BP,GATE_SIZE,fortsOf,fortMul,fortBlock,buildFort,gainBlueprint,towerFire,towersAlive,bastionMul,get STATS(){return STATS},autoResolve,MAX_PARTY,DEF_PARTY,FAT,heroStatus,assignHeroes,commitTroops,lordGens,recruitHero,recruitCands,RECRUIT_CAP,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

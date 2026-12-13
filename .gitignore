@@ -1,0 +1,4 @@
+# 빌드 결과물. 소스는 game/src, 만들기는 npm run build
+/game/index.html
+/dist/
+node_modules/

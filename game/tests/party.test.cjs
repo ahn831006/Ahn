@@ -14,7 +14,7 @@ async function openSortie(p, owner) {
       c.owner = owner; c.troops = 3000;
       g.sortie(c.id);
       await new Promise(r => setTimeout(r, 60));
-      if (document.querySelector('#sGen')) return c.id;
+      if (!document.querySelector('#modal').hidden && document.querySelector('#sGen')) return c.id;
       c.owner = -1;
     }
     return -1;

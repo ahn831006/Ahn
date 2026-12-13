@@ -30,6 +30,30 @@ const path = require('node:path');
       }
     }
     console.log('passed battle labels and fog');
+    // Place the first general on each approach and tap the red door, below the roof.
+    await page.setViewportSize({width:844,height:390});
+    for(const [x,y] of [[8,4],[4,8]]) {
+      const {hp,id} = await page.evaluate(([x,y])=>{
+        const {B,camB,iso,computeVision}=__game;
+        const u=B.units.find(o=>o.side==='p');
+        u.x=u.fx=x+(x===8?1:0);
+        u.y=u.fy=y+(y===8?1:0);
+        u.acted=false;
+        computeVision();
+        const [gx,gy]=iso(x,y,2);
+        Object.assign(camB,{x:gx,y:gy,z:1.5});
+        return {hp:B.gates.find(g=>g.x===x&&g.y===y).hp,id:u.id};
+      },[x,y]);
+      await page.waitForFunction(id=>__game.visibleLabels.some(l=>l.id===id),id);
+      await page.touchscreen.tap(422+(x===8?48:-48),252);
+      await page.waitForFunction(id=>__game.B.selU?.id===id,id,{timeout:2500});
+      await page.touchscreen.tap(422+(x===8?12:-12),228);
+      await page.waitForFunction(([x,y,hp])=>{
+        const b=__game.B;
+        return !b.anim && b.gates.find(g=>g.x===x&&g.y===y).hp<hp;
+      },[x,y,hp],{timeout:3500});
+    }
+    console.log('passed both gate doors');
   } finally {
     await browser.close();
   }

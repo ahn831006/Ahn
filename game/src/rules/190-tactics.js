@@ -26,11 +26,12 @@ function hurt(d,n,src){
  BEV.emit('hit',{target:uref(d),src:uref(src),dmg:n,killed:d.troops<=0});
  if(src){src.dmgDealt+=n;if(src.side!=='e')src.mp=Math.min(100,src.mp+6)}
  d.mp=Math.min(100,d.mp+4);
- if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
+ if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(src&&src.side===B.phase)src.killNow=true;if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
   if(d.side==='e'&&!unitVisible(d)){}}
 }
 function attackTargetsFrom(u,x,y){
- const out=[];
+ const out=[];if(u.chain==='move')return out; // 연쇄 행동(이동만)
+
  if(u.cls==='heal'){B.units.forEach(o=>{if(!o.dead&&!foe(o,u)&&o!==u&&man(x,y,o.x,o.y)<=u.rng&&o.troops<o.max)out.push({u:o,x:o.x,y:o.y})});return out}
  B.units.forEach(o=>{if(o.dead||!foe(o,u))return;const d=man(x,y,o.x,o.y);if(d<1||d>u.rng)return;if(u.side==='p'&&!unitVisible(o))return;out.push({u:o,x:o.x,y:o.y})});
  if(gateOwner()!==u.side&&!(gateOwner()==='p'&&u.side==='a'))B.gates.forEach(g=>{if(g.hp>0&&man(x,y,g.x,g.y)===1)out.push({g,x:g.x,y:g.y})});

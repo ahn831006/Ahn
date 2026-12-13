@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// rev1: 밸런스 시뮬레이션. 양쪽을 모두 AI 로 돌려 전투를 여러 번 끝까지 진행하고 결과를 표로 낸다.
+// 사용: node tools/sim.cjs [판 수=20] [시나리오 이름 일부]
+//  - 같은 판 번호는 같은 난수 씨앗으로 시작한다. 규칙을 켜고 끈 두 묶음을 같은 씨앗으로 비교한다.
+//  - 결과는 표준 출력에 마크다운 표로 나온다. 실제 플레이어가 아니라 AI 끼리의 결과라는 한계가 있다.
+const { chromium } = require('playwright');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { spawnSync } = require('child_process');
+const root = path.resolve(__dirname, '..');
+const N = +process.argv[2] || 20;
+const only = process.argv[3];
+
+// 시나리오: 아군 장수(키, 병력)와 적 부대 수·병력, 전투 종류
+const SCENARIOS = [
+  { name: '공성 5장수 3000 vs 수비 2700 성벽1', kind: 'siege', heroes: ['guanyu', 'zhangfei', 'zhaoyun', 'zhuge', 'huatuo'], per: 600, enemy: [900, 900, 900], wall: 1 },
+  { name: '공성 5장수 4000 vs 수비 4000 성벽2', kind: 'siege', heroes: ['guanyu', 'zhangfei', 'zhaoyun', 'zhuge', 'huatuo'], per: 800, enemy: [1000, 1000, 1000, 1000], wall: 2 },
+  { name: '방어 3장수 3000 vs 공격 4400', kind: 'defense', heroes: ['guanyu', 'zhangfei', 'zhaoyun'], per: 1000, enemy: [1100, 1100, 1100, 1100], wall: 1 },
+];
+// 비교할 규칙 설정. 각 항목의 apply 가 페이지 안에서 실행된다.
+const VARIANTS = [
+  { name: '연쇄 끔', apply: 'g.CHAIN.on=false' },
+  { name: '연쇄 켬', apply: 'g.CHAIN.on=true' },
+];
+
+(async () => {
+  const b = spawnSync(process.execPath, [path.join(root, 'tools', 'build.cjs')], { encoding: 'utf8' });
+  if (b.status !== 0) { process.stderr.write(b.stdout + b.stderr); process.exit(1); }
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(pathToFileURL(path.join(root, 'game', 'index.html')).href);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForTimeout(400);
+  await page.click('#goBtn');
+  await page.waitForTimeout(300);
+
+  const rows = [];
+  const t0 = Date.now();
+  for (const sc of SCENARIOS.filter(s => !only || s.name.includes(only))) {
+    for (const v of VARIANTS) {
+      const res = await page.evaluate(async ({ sc, v, N }) => {
+        const g = __game; const out = [];
+        new Function('g', v.apply)(g);
+        for (let i = 0; i < N; i++) {
+          g.SIM.seed = 1000 + i * 7919;
+          const eUnits = sc.enemy.map((t, j) => g.enemyGen([['수비장', '守'], ['부장', '副'], ['궁병장', '弓']][j % 3], t, -1, false));
+          out.push(await g.autoBattle({ kind: sc.kind, title: 'sim', pUnits: sc.heroes.map(k => ({ key: k, troops: sc.per })), eUnits, wall: sc.wall, wallDmg: 0, maxRound: sc.kind === 'defense' ? 15 : 20, size: 'm', forts: { tower: 0, bastion: 0 } }));
+        }
+        g.SIM.seed = 0;
+        return out;
+      }, { sc, v, N });
+      const avg = f => res.reduce((a, r) => a + f(r), 0) / res.length;
+      rows.push({ sc: sc.name, v: v.name, win: avg(r => (r.win ? 1 : 0)), rounds: avg(r => r.rounds), pLeft: avg(r => r.pLeft), eLeft: avg(r => r.eLeft), chainP: avg(r => r.chain.p), chainE: avg(r => r.chain.e), surP: avg(r => r.surprise.p), surE: avg(r => r.surprise.e) });
+    }
+  }
+  await browser.close();
+  const pct = x => (x * 100).toFixed(0) + '%';
+  console.log(`판 수 ${N} · 소요 ${((Date.now() - t0) / 1000).toFixed(0)}초 · 페이지 오류 ${errors.length}건`);
+  console.log('| 시나리오 | 규칙 | 아군 승률 | 평균 라운드 | 아군 잔여 병력 | 적 잔여 병력 | 연쇄(아군/적) | 기습(아군/적) |');
+  console.log('|---|---|---|---|---|---|---|---|');
+  for (const r of rows) console.log(`| ${r.sc} | ${r.v} | ${pct(r.win)} | ${r.rounds.toFixed(1)} | ${pct(r.pLeft)} | ${pct(r.eLeft)} | ${r.chainP.toFixed(1)} / ${r.chainE.toFixed(1)} | ${r.surP.toFixed(1)} / ${r.surE.toFixed(1)} |`);
+  if (errors.length) { console.log(errors.slice(0, 5).join('\n')); process.exit(1); }
+})().catch(e => { console.error(e); process.exit(1); });

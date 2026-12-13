@@ -11,7 +11,7 @@ function renderBTop(){const ph=B.phase==='p'?'아군 차례':B.phase==='a'?'동�
 function renderActs(lock){const el=$('#bacts');const u=B.selU;
  if(lock||B.phase!=='p'||B.done){el.innerHTML='';return}
  if(!u||B.state==='idle'||B.state==='info'){const left=B.units.filter(o=>!o.dead&&o.side==='p'&&!o.acted).length;el.innerHTML=`<button id="nx" ${left?'':'disabled'}>다음 부대 (${left})</button>`;const nx=$('#nx');if(nx)nx.onclick=()=>{const n=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(n){centerOn(n.x,n.y);selectUnit(n)}};return}
- const tg=attackTargetsFrom(u,u.x,u.y);const sk=u.sk;
+ const tg=attackTargetsFrom(u,u.x,u.y);const sk=u.chain==='move'?null:u.sk;
  if(B.state==='move'||B.state==='act'){el.innerHTML=`<button id="aA" ${tg.length?'':'disabled'}>${u.cls==='heal'?'치료':'공격'}</button>${sk?`<button id="aS" class="pri" ${u.mp>=sk.cost?'':'disabled'}>${sk.name} <small>${sk.cost}</small></button>`:''}<button id="aD">방어</button><button id="aW">대기</button><button id="aC">${u.moved?'이동 취소':'선택 해제'}</button>`;
   $('#aA').onclick=()=>{B.state='attack';B.hl.clear();tg.forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));setHint(u.cls==='heal'?'치료할 아군을 고르세요':'공격할 대상을 고르세요');renderActs()};
   if(sk)$('#aS').onclick=enterSkill;

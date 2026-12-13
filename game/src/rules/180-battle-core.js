@@ -37,7 +37,7 @@ function mkUnit(spec,side,color){
 }
 function runBattle(cfg){
  return new Promise(res=>{
-  seed=(seed+Date.now())%2147483646+1;
+  seed=SIM.seed?SIM.seed:(seed+Date.now())%2147483646+1;
   const {N,m}=genMap(cfg.kind);
   B={cfg,N,m,uid:1,units:[],round:1,phase:'p',state:'idle',selU:null,reach:null,hl:new Map(),fx:[],vis:new Uint8Array(N*N),
    gates:[],maxRound:cfg.maxRound||20,done:false,fallen:[],resolve:res,office:cfg.kind==='boss'?null:[2,2],skipCut:B.skipCut||false,preview:null,undo:null};

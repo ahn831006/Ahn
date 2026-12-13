@@ -14,7 +14,7 @@ async function endPlayerPhase(){
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fire>0){const o=unitAt(x,y);if(o){hurt(o,Math.round(o.max*.08));}t.fire--;
   if(t.fire>0)DIRS.forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(inB(nx,ny)&&T(nx,ny).t==='forest'&&T(nx,ny).fire===0&&rnd()<.35)T(nx,ny).fireNext=2})}}
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fireNext){t.fire=t.fireNext;t.fireNext=0}}
- B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,u.mp+15);if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
+ B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;u.chained=false;u.chain=null;u.killNow=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,u.mp+15);if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
  if(checkBattle())return;
  computeVision();markHidden('p');B.phase='p';BEV.emit('round:start',{round:B.round});BEV.emit('phase',{side:'p'});const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
 }

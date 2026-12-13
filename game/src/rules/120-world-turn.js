@@ -21,7 +21,7 @@ async function resolveEvents(ev){
    if(offer!==undefined)await allianceOffer(offer,'장각 토벌을 위해')}
  }
  for(let o=1;o<4;o++)if(!W.elim[o]&&!W.cities.some(c=>c.owner===o)){W.elim[o]=1;log(`${LORDS[o].name} 세력이 멸망했습니다.`);if(allied(o))W.alliance=null}
- busy=false;renderWorldUI();checkEnd();
+ busy=false;renderWorldUI();checkEnd();flushNotice();
 }
 // 시즌 결과를 저장하지 못했을 때, 지금 게임을 닫으면 어디로 돌아가는지 실제 저장 내용을 읽어서 알려 준다
 function seasonEndWhere(endSaved){

@@ -65,5 +65,5 @@ async function settleSortie(res,{tid,from,wander,amt}){
   if(res.towers!=null)fortsOf(T).tower=Math.min(fortsOf(T).tower,res.towers);
   T.troops=Math.max(100,res.eTroops);T.wallDmg=res.wallDmg;log(`${T.name} 공략 실패. 생존 병력 ${fmt(res.pTroops)} 귀환.`,'w');
  }
- renderWorldUI();checkEnd();
+ renderWorldUI();checkEnd();flushNotice();
 }

@@ -289,6 +289,42 @@ async function performSkill(u,opt,key){
  }
  return true;
 }
+// Local flashes at the front ranks. No path or targeting line between units.
+function clashFlash(x,y,t,color,strong){
+ if(t<.4)return;
+ c.save();
+ c.globalCompositeOperation='lighter';
+ const burst=(t-.4)/.6;
+ for(let i=0;i<(strong?6:3);i++){
+  const p=burst*1.65-i*.15;
+  if(p<0||p>1)continue;
+  const X=x+Math.sin(i*8)*24,Y=y+Math.cos(i*5)*11;
+  const radius=(strong?30:20)*(1-p*.55);
+  const g=c.createRadialGradient(X,Y,0,X,Y,radius);
+  g.addColorStop(0,'#fffce5');g.addColorStop(.28,color);g.addColorStop(1,color+'00');
+  c.globalAlpha=(1-p)*.86;
+  c.fillStyle=g;c.fillRect(X-radius,Y-radius,2*radius,2*radius);
+  for(let j=0;j<7;j++){
+   const theta=i+j*2.4,r=(6+j*4)*p;
+   oval(X+Math.cos(theta)*r,Y+Math.sin(theta)*r-15*p,1.5,2.1,j%2?color:'#ffe791');
+  }
+ }
+ c.restore();
+}
+function volley(x,y,X,Y,t){
+ c.save();
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<12;i++){
+  const p=t*1.37-(i%4)*.085-Math.floor(i/4)*.05;
+  if(p<0||p>1)continue;
+  const dx=lerp(x,X,p)+Math.sin(i*8)*29;
+  const dy=lerp(y,Y,p)+Math.cos(i*5)*13-8;
+  c.globalAlpha=.85*Math.sin(p*Math.PI);
+  oval(dx,dy,5,5,'#ffa94470');oval(dx,dy,2,2,'#ffe4ac');
+ }
+ c.restore();
+ clashFlash(X,Y,t,'#ffc455',false);
+}
 function drawSkill(e,t,hit){
  const {spec,u,v}=e;
  const [x,y]=point(u);
@@ -299,19 +335,19 @@ function drawSkill(e,t,hit){
   c.shadowColor=spec.color;c.shadowBlur=12;
   c.strokeStyle=spec.color;c.lineWidth=3;
   if(hit){
-   c.globalAlpha=.55+.45*t;
-   c.beginPath();c.ellipse(X,Y,48+10*t,23+6*t,0,0,7);c.stroke();
    if(spec.heal||u.type===3){
-    for(let j=0;j<8;j++){
-     const p=limit(t*1.3-j*.04,0,1);
-     const dx=X+Math.sin(j*7)*42;
-     const dy=Y-(1-p)*165;
-     c.beginPath();c.moveTo(dx-14,dy-42);c.lineTo(dx,dy);c.stroke();
-     oval(dx,dy,4,6,'#fff9c4');
+    // Healing motes rise, fire builds under the affected troops.
+    for(let j=0;j<18;j++){
+     const p=(t+j*.618)%1;
+     const dx=X+Math.sin(j*7)*38+Math.sin(p*5+j)*5;
+     const dy=Y+12+Math.cos(j*5)*11-p*(spec.heal?65:36);
+     c.globalAlpha=Math.sin(Math.PI*p)*Math.min(1,t*3);
+     const size=spec.heal?3:6*(1-p)+2;
+     oval(dx,dy,size,size*(spec.heal?1:1.8),j%3?spec.color:'#fff6c1');
     }
    }else{
-    c.lineWidth=8;c.beginPath();c.moveTo(x,y);
-    c.quadraticCurveTo((x+X)/2,Y-85,lerp(x,X,t),lerp(y,Y,t));c.stroke();
+    const contact=a===v ? .29*t : 0;
+    clashFlash(lerp(X,x,contact),lerp(Y,y,contact),t,spec.color,true);
    }
   }else{
    c.globalAlpha=1-t*.9;
@@ -575,12 +611,9 @@ function draw(now){
  else if(e?.v&&visible(e.u)&&visible(e.v)){
   const [x,y]=point(e.u),[a,b]=point(e.v);
   if(e.spec)drawSkill(e,t,hit);
-  if(!e.spec&&hit&&e.u.type===3){
-   for(let j=0;j<12;j++){
-    const p=limit(t*1.3-j*.023,0,1);
-    const X=lerp(x,a,p)+j*5-28,Y=lerp(y,b,p)-Math.sin(Math.PI*p)*95;
-    c.strokeStyle='#ffdb68';c.lineWidth=3;c.beginPath();c.moveTo(X,Y);c.lineTo(X-(a-x)*.06,Y-(b-y-300*Math.cos(p*Math.PI))*.06);c.stroke();
-   }
+  if(!e.spec&&hit){
+   if(e.u.type===3)volley(x,y,a,b,t);
+   else clashFlash(lerp(a,x,.29*t),lerp(b,y,.29*t),t,'#ffb951',false);
   }
   if(hit)text(e.label,(x+a)/2,Math.min(y,b)-103-t*6,21,'#ffe896');
   if(impact&&!e.spec){

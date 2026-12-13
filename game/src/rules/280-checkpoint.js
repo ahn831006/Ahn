@@ -46,7 +46,7 @@ $('#resumeBtn').onclick=async()=>{
  Object.assign(camW,d.camW);Object.assign(camB,d.camB);
  $('#title').hidden=true;
  const b=d.battle;
- if(!b){scene='world';clampCam();showWorldUI();return}
+ if(!b){scene='world';clampCam();showWorldUI();checkEnd();return}   // 시즌이 이미 끝날 조건이면 바로 마무리한다 (정산 저장 전에 종료했던 경우)
  busy=b.cfg.kind==='defense';
  const res=await new Promise(resolve=>{
   for(const u of b.units)if(!/^[가-힣]+$/.test(u.h))u.h=heroOf(u.key)?.h||u.name[0];

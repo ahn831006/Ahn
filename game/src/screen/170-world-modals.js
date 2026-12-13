@@ -30,15 +30,20 @@ function traitHtml(k){
   `<h3 style="margin:12px 0 4px">각성 <small class="sub">${a}/3단계</small></h3>`+AW.map((x,i)=>`<div class="sub" style="${i<a?'color:var(--gold2)':''}">${i<a?'완료':'Lv'+AWK.lv[i]} · ${x}</div>`).join('')+
   (a<3?`<p>${awkReady(k)?'각성할 수 있습니다.':`Lv${AWK.lv[a]}에 각성할 수 있습니다.`} 각성 아이템 보유 ${awkItems()}개 <button id="gAwk" ${awkReady(k)&&awkItems()?'':'disabled'}>각성</button></p>`:'');
 }
-// 장수 성장 rev1: 능력치 배분 화면 (글자와 버튼만. 화면 디자인은 GPT 담당)
+// 장수 성장 rev2: 능력치 배분 화면 (rev2: 저장 안내 고정 표시, 자동 저장 복구 시 열린 창 갱신 · 글자와 버튼만. 화면 디자인은 GPT 담당)
+let growRefresh=null;
 function growModal(k){
  const g=heroOf(k),r=R[k];
- const body=()=>`${heroHold?`<p class="bad">${HOLD_MSG}</p><p><button id="gRetry" class="pri">저장 다시 시도</button></p>`:heroErr?`<p class="bad">${heroErr}</p>`:heroNote?`<p style="color:var(--gold2)">${heroNote}</p>`:''}<p class="sub">Lv${r.lv}${r.lv>=GROW.maxLv?' (최대)':` · 다음 레벨까지 ${expNeed(r.lv)-r.exp}`} · 공 ${Math.round(g.atk*lvMul(k)*growOf(k,'atk'))} 방 ${Math.round(g.def*lvMul(k)*growOf(k,'def'))}</p><p>남은 능력치 <b id="gFree">${r.free}</b>점 <button id="gAuto" ${r.free?'':'disabled'}>자동 배분</button></p>`+
+ const GM='position:sticky;top:-18px;z-index:2;background:#1e1a13;padding:8px 0;margin:0 0 6px;border-bottom:1px solid var(--gold)';
+ const body=()=>`${heroHold?`<div class="gmsg" style="${GM}"><p class="bad" style="margin:0 0 6px">${HOLD_MSG}</p><button id="gRetry" class="pri">저장 다시 시도</button></div>`:heroErr?`<div class="gmsg" style="${GM}"><p class="bad" style="margin:0">${heroErr}</p></div>`:heroNote?`<div class="gmsg" style="${GM}"><p style="margin:0;color:var(--gold2)">${heroNote}</p></div>`:''}<p class="sub">Lv${r.lv}${r.lv>=GROW.maxLv?' (최대)':` · 다음 레벨까지 ${expNeed(r.lv)-r.exp}`} · 공 ${Math.round(g.atk*lvMul(k)*growOf(k,'atk'))} 방 ${Math.round(g.def*lvMul(k)*growOf(k,'def'))}</p><p>남은 능력치 <b id="gFree">${r.free}</b>점 <button id="gAuto" ${r.free?'':'disabled'}>자동 배분</button></p>`+
   `<p>등급 <b>${gradeOf(k)}</b> <small class="sub">초기 능력치 (개체마다 다름 · 능력치마다 무료 재설정 1회, 이후 재설정권 ${ivTix()}장)</small></p>`+IV.keys.map(s=>{const v=r.iv[s],pd=r.ivPend&&r.ivPend.stat===s?r.ivPend:null,sg=x=>(x>0?'+':'')+Math.round(x*100)+'%';return`<div class="brow" style="grid-template-columns:1fr auto"><div><b>${IV.name[s]} ${sg(v)}</b> <small class="sub">${ivGrade(v)}</small>${pd?` <small class="sub">새 값 ${sg(pd.value)}</small>`:''}</div>${pd?`<span><button data-ivd="1">새 값 적용</button> <button data-ivd="0">기존 유지</button></span>`:ivIsMax(v)?'<small class="sub">최고값</small>':`<button data-iv="${s}" ${!r.ivPend&&(r.ivFree[s]||ivTix())?'':'disabled'}>재설정${r.ivFree[s]?' (무료)':''}</button>`}</div>`}).join('')+
   STAT_KEYS.map(s=>`<div class="brow" style="grid-template-columns:1fr auto auto"><div><b>${STAT_NAME[s]} ${statRaw(k,s)}</b> <small class="sub">${statText(k,s)}</small><br><small class="sub">${STAT_DESC[s]}</small></div><button data-st="${s}" data-n="1" ${r.free?'':'disabled'}>+1</button><button data-st="${s}" data-n="5" ${r.free>=5?'':'disabled'}>+5</button></div>`).join('')+
   `<p class="sub">한 능력치에 50점을 넘게 찍으면 효율이 줄어듭니다 (70% → 45% → 25%).</p>`+traitHtml(k)+
   `<p class="sub">능력치와 특성을 다시 고르려면 초기화권이 필요합니다. 보유 ${resetTix()}장 <button id="gReset" ${resetTix()&&(STAT_KEYS.some(s=>r.pts[s])||r.traits.length)?'':'disabled'}>초기화</button></p>`;
- const bind=b=>{const mb=b.querySelector('.mbody');mb.innerHTML=body();heroNote='';
+ const bind=b=>{growRefresh=()=>{if(document.body.contains(b)&&!$('#modal').hidden&&b.querySelector('#gFree'))bind(b)};
+  const mb=b.querySelector('.mbody');const top=b.scrollTop,warn=!!(heroHold||heroErr||heroNote);mb.innerHTML=body();heroNote='';
+  // 스크롤되는 것은 창(#mbox)이다. 안내가 있으면 맨 위로 올리고(안내 줄은 위에 붙어 고정된다), 없으면 보던 위치를 지킨다
+  b.scrollTop=warn?0:top;
   // 저장 확인 중에는 변경 버튼을 모두 잠그고 [저장 다시 시도]만 둔다
   if(heroHold){mb.querySelectorAll('button').forEach(x=>{if(x.id!=='gRetry')x.disabled=true});mb.querySelector('#gRetry').onclick=()=>{retryHeroSave();bind(b)}}
   mb.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{allocStat(k,x.dataset.st,+x.dataset.n);bind(b)});

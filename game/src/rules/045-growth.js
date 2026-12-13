@@ -67,9 +67,10 @@ function commitHeroSave(){
    기록을 다시 시도할 뿐 변경을 다시 실행하지 않으므로 아이템이 두 번 줄지 않는다. */
 const HOLD_MSG='방금 한 변경의 저장을 확인하는 중입니다. 변경은 한 번만 반영됩니다. 같은 버튼을 다시 누르지 말고 [저장 다시 시도]를 눌러 주세요.';
 let heroHold=null;
-function resolveHeroHold(){if(!heroHold)return true;if(commitHeroSave()!=='ok')return false;const q=heroHold.q;heroHold=null;heroErr='';q.forEach(([t,d])=>BEV.emit(t,d));return true}
+function resolveHeroHold(){if(!heroHold)return true;if(commitHeroSave()!=='ok')return false;const q=heroHold.q;heroHold=null;heroErr='';q.forEach(([t,d])=>BEV.emit(t,d));
+ if(typeof growRefresh==='function'){heroNote='저장되었습니다. 변경은 한 번만 반영되었습니다.';growRefresh()}return true}   // 열린 성장 창이 있으면 잠금을 풀어 다시 그린다
 // 화면의 [저장 다시 시도] 버튼용. 이미 정해진 결과를 저장만 한다. 아이템 소비나 능력치 변경을 다시 실행하지 않는다.
-function retryHeroSave(){if(!heroHold)return true;const ok=resolveHeroHold();heroErr=ok?'':HOLD_MSG;heroNote=ok?'저장되었습니다. 변경은 한 번만 반영되었습니다.':'';return ok}
+function retryHeroSave(){if(!heroHold)return true;const ok=resolveHeroHold();heroErr=ok?'':HOLD_MSG;if(ok)heroNote='저장되었습니다. 변경은 한 번만 반영되었습니다.';return ok}
 let heroNote='';
 function heroTx(fn){
  heroErr='';if(heroHold){heroErr=HOLD_MSG;return false}   // rev3: 확인 중에는 어떤 변경도 새로 받지 않는다. 저장이 풀렸어도 여기서 자동으로 이어 실행하지 않는다(같은 버튼을 다시 누르면 한 번 더 차감되던 문제)
@@ -97,6 +98,6 @@ const resetStats=(...a)=>heroTx(()=>_resetStats(...a));
 const expNeed=lv=>lv*120;
 function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=Math.round(n*(1+traitVal(k,'train')));let up=false;
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
- if(up)BEV.emit('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});
+ if(up)hev('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});
  if(r.lv>=GROW.maxLv)r.exp=0;return up}
 expose({get heroErr(){return heroErr},get heroHold(){return !!heroHold},resolveHeroHold,retryHeroSave,heroTx,GROW,STAT_KEYS,effPts,statEff,growOf,allocStat,autoAlloc,resetStats,gainExp,lvMul,normR});

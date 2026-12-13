@@ -37,7 +37,7 @@ function growOf(k,what){
   case 'fat':return Math.max(.5,1-GROW.fatRate*e('vit'))*(1-traitVal(k,'rest'));
   case 'mor':return Math.floor(e('ldr')/GROW.morPer)+((R[k]?.awk||0)>=2?AWK.mor:0);
  }return 1}
-/* ---- 장수 변경 기록 rev2 (rev2: 되돌리기까지 실패한 경우의 처리 · GPT 교차 검증 1번) ----
+/* ---- 장수 변경 기록 rev3 (rev3: 확인 중에는 새 변경을 받지 않고 [저장 다시 시도]로만 기록 · rev2: 되돌리기까지 실패한 경우의 처리 · GPT 교차 검증 1번) ----
    성장 화면의 변경(능력치, 특성, 각성, 초기 능력치 재설정, 아이템 소모)은 heroTx 를 거친다.
    1) 전투 중·처리 중에는 거절한다. 2) 시즌 진행 저장(세계+장수+아이템)을 한 번에 쓰고, 이어서 영구 저장을 쓴다.
    3) 어느 쪽이든 쓰지 못하면 메모리와 두 저장을 모두 되돌리고 실패를 돌려준다. 4) 이벤트는 기록에 성공한 뒤에만 낸다.
@@ -63,12 +63,16 @@ function commitHeroSave(){
 /* 결과 불명(hold) 처리 rev2 (GPT 재검증): 일부만 기록된 변경은 '적용'으로 확정한다.
    이유: 이미 저장에 남은 쪽(기록 번호가 큰 쪽)은 다음에 켤 때 채택되므로, 어느 경로로 복구해도 같은 결과가 되려면 적용 쪽으로 맞춰야 한다.
    그동안 메모리는 새 상태를 유지하고, 안내는 '확인 중'으로 하며, 다른 장수 변경과 자동 저장은 기록이 끝날 때까지 받지 않는다.
+   기록은 자동 저장 때와 [저장 다시 시도] 버튼(retryHeroSave)에서만 다시 시도한다.
    기록을 다시 시도할 뿐 변경을 다시 실행하지 않으므로 아이템이 두 번 줄지 않는다. */
-const HOLD_MSG='저장 결과를 확인하는 중입니다. 잠시 뒤 다시 시도해 주세요.';
+const HOLD_MSG='방금 한 변경의 저장을 확인하는 중입니다. 변경은 한 번만 반영됩니다. 같은 버튼을 다시 누르지 말고 [저장 다시 시도]를 눌러 주세요.';
 let heroHold=null;
 function resolveHeroHold(){if(!heroHold)return true;if(commitHeroSave()!=='ok')return false;const q=heroHold.q;heroHold=null;heroErr='';q.forEach(([t,d])=>BEV.emit(t,d));return true}
+// 화면의 [저장 다시 시도] 버튼용. 이미 정해진 결과를 저장만 한다. 아이템 소비나 능력치 변경을 다시 실행하지 않는다.
+function retryHeroSave(){if(!heroHold)return true;const ok=resolveHeroHold();heroErr=ok?'':HOLD_MSG;heroNote=ok?'저장되었습니다. 변경은 한 번만 반영되었습니다.':'';return ok}
+let heroNote='';
 function heroTx(fn){
- heroErr='';if(heroHold&&!resolveHeroHold()){heroErr=HOLD_MSG;return false}
+ heroErr='';if(heroHold){heroErr=HOLD_MSG;return false}   // rev3: 확인 중에는 어떤 변경도 새로 받지 않는다. 저장이 풀렸어도 여기서 자동으로 이어 실행하지 않는다(같은 버튼을 다시 누르면 한 번 더 차감되던 문제)
  if(scene==='battle'||busy){heroErr='전투 중이거나 처리 중에는 바꿀 수 없습니다.';return false}
  const snap=JSON.stringify({R,STATS}),q=[];txq=q;let out;try{out=fn()}finally{txq=null}
  if(!out){restoreHeroState(snap);return out}
@@ -95,4 +99,4 @@ function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
  if(up)BEV.emit('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});
  if(r.lv>=GROW.maxLv)r.exp=0;return up}
-expose({get heroErr(){return heroErr},get heroHold(){return !!heroHold},resolveHeroHold,heroTx,GROW,STAT_KEYS,effPts,statEff,growOf,allocStat,autoAlloc,resetStats,gainExp,lvMul,normR});
+expose({get heroErr(){return heroErr},get heroHold(){return !!heroHold},resolveHeroHold,retryHeroSave,heroTx,GROW,STAT_KEYS,effPts,statEff,growOf,allocStat,autoAlloc,resetStats,gainExp,lvMul,normR});

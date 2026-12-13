@@ -139,6 +139,7 @@ th{color:var(--gold);font-weight:500;font-size:12px}
   <div class="kr">천하쟁패 · 플레이 테스트 빌드</div>
   <p class="lead">무작위로 배정된 성 하나에서 출발해 48시간 안에 16개 성을 모두 차지하라. 통일하지 못하면 종료 시점에 가장 많은 성을 가진 군주가 승리한다.</p>
   <div class="roster" id="troster"></div>
+  <button class="pri go" id="resumeBtn" hidden>이어하기</button>
   <button class="pri go" id="goBtn">천하통일 전장 입장</button>
   <div class="rec" id="trec"></div>
   <div class="rules">
@@ -209,7 +210,7 @@ function loadRoster(){
  if(d&&d.roster)ORDER.forEach(k=>{if(d.roster[k])R[k]=d.roster[k]});
  STATS=(d&&d.stats)||{seasons:0,wins:0,best:0};
 }
-function saveRoster(){try{localStorage.setItem('cheonha.v1',JSON.stringify({roster:R,stats:STATS}))}catch(e){}}
+function saveRoster(){if(scene==='battle'||busy)return;try{localStorage.setItem('cheonha.v1',JSON.stringify({roster:R,stats:STATS}))}catch(e){}}
 const lvMul=k=>1+0.03*((R[k]?.lv||1)-1);
 function gainExp(k,n){const r=R[k];if(!r)return false;r.exp+=n;let up=false;while(r.exp>=r.lv*120){r.exp-=r.lv*120;r.lv++;up=true}return up}
 
@@ -304,7 +305,7 @@ function moraleStep(ev){
   if(c.morale<30&&!c.warned){c.warned=true;log(`반란 조짐 · ${c.name} 민심 ${Math.round(c.morale)}${why.length?' ('+why.join(', ')+')':''}. 구휼하거나 출진을 쉬세요.`,'w')}
   if(c.morale>=40)c.warned=false;
   if(c.rebel>0){c.rebel--;if(c.rebel===0){loseCity(c,REBEL,900+Math.round(c.troops*.4),`${c.name}에서 반란군이 성을 차지했습니다!`);c.morale=40;continue}}
-  if(c.morale<15&&c.rebel===0){c.rebel=3;ev.push(()=>rebellion(c))}
+  if(c.morale<15&&c.rebel===0){c.rebel=3;ev.push({kind:'rebel',id:c.id})}
  }
 }
 async function rebellion(c){
@@ -328,7 +329,7 @@ function aiTurn(ev){
    const def=t.troops*(1+.2*t.b.wall*(1-t.wallDmg));const send=Math.round(c.troops*.7);const sc=send-def+(t.owner===NEU?250:0)+(t.owner===0?120:0);if(send>def*1.1)opts.push({c,t,send,sc})}}
   if(!opts.length||rnd()>.65)continue;
   opts.sort((a,b)=>b.sc-a.sc);const {c,t,send}=opts[0];c.troops-=send;
-  if(t.owner===0)ev.push(()=>defendCity(t,{o,send,from:c.id}));
+  if(t.owner===0)ev.push({kind:'defense',id:t.id,attack:{o,send,from:c.id}});
   else{const was=t.owner;const r=autoResolve(send,t);if(r.win){t.owner=o;t.troops=r.att;t.morale=50;log(`${LORDS[o].name}군이 ${oName(was)}의 ${josa(t.name,'을','를')} 점령했습니다.`)}else{c.troops+=r.att}}
  }
 }
@@ -343,13 +344,11 @@ function eventsStep(ev){
  if(t===8&&!W.eventsDone.boss){W.eventsDone.boss=1;
   const cand=W.cities.filter(c=>c.owner===NEU);const c=cand.length?pick(cand):pick(W.cities.filter(c=>c.owner!==0));
   const prev=c.owner;c.owner=BOSS;c.troops=5200;W.boss={city:c.id,next:t+3,hp:1};
-  ev.push(async()=>{await modal('월드 보스 출현',`<p>${c.name}에 <b>장각</b>과 황건적 5,200명이 봉기했습니다${prev>=0?` (${LORDS[prev].name}의 성)`:''}. 세 시간마다 이웃 성을 습격합니다.</p><p>토벌하면 금화 3,000과 함께 <b>여포</b>가 합류합니다.</p>`,['확인']);
-   const offer=[1,2,3].filter(o=>W.cities.some(x=>x.owner===o)&&!W.elim[o]).sort((a,b)=>counts()[b]-counts()[a])[0];
-   if(offer!==undefined)await allianceOffer(offer,'장각 토벌을 위해')});
+  ev.push({kind:'boss',id:c.id,prev});
  }
  if(W.boss){const b=W.cities[W.boss.city];if(b.owner!==BOSS){W.boss=null}else{b.troops=Math.min(7000,b.troops+150);
   if(t>=W.boss.next){W.boss.next=t+3;const tg=ADJ[b.id].map(i=>W.cities[i]).filter(c=>c.owner!==BOSS);if(tg.length){const T=pick(tg);const send=Math.round(b.troops*.6);
-   if(T.owner===0){b.troops-=send;ev.push(()=>defendCity(T,{o:BOSS,send,from:b.id}))}
+   if(T.owner===0){b.troops-=send;ev.push({kind:'defense',id:T.id,attack:{o:BOSS,send,from:b.id}})}
    else{b.troops-=send;const r=autoResolve(send,T);if(r.win){log(`황건적이 ${josa(T.name,'을','를')} 약탈했습니다.`,'w');T.troops=Math.round(T.troops*.3)+300;T.morale=30}b.troops+=Math.round(r.att*.8)}}}}}
  if((t===14&&!W.eventsDone.r1)||(t===30&&!W.eventsDone.r2)){const k=t===14?'r1':'r2';W.eventsDone[k]=1;
   const n=counts();let lead=0;[1,2,3].forEach(o=>{if((n[o]||0)>(n[lead]||0))lead=o});
@@ -357,7 +356,7 @@ function eventsStep(ev){
    const name=k==='r1'?'오환':'남만';W.raids.push({name,target:T.id,eta:t+3,troops:3200+W.t*30});
    log(`침공 예고 · ${name} 3,${k==='r1'?'2':'6'}00여 명이 ${T.name}(${oName(lead)}) ${k==='r1'?'북쪽':'남쪽'} 국경으로 3시간 뒤 들이닥칩니다.`,'w')}}
  for(const r of W.raids.slice()){if(t>=r.eta){W.raids.splice(W.raids.indexOf(r),1);const T=W.cities[r.target];
-  if(T.owner===0)ev.push(()=>defendCity(T,{o:RAID,send:r.troops,raid:r.name}));
+  if(T.owner===0)ev.push({kind:'defense',id:T.id,attack:{o:RAID,send:r.troops,raid:r.name}});
   else{const res=autoResolve(r.troops,T);if(res.win){const was=T.owner;T.owner=RAID;T.troops=res.att;log(`${r.name}이 ${oName(was)}의 ${josa(T.name,'을','를')} 함락했습니다.`,'w')}else log(`${T.name}이 ${r.name}의 침공을 막아냈습니다.`)}}}
  for(const k in W.truce)if(--W.truce[k]<=0)delete W.truce[k];
  if(W.allyCd>0)W.allyCd--;
@@ -368,7 +367,7 @@ async function allianceOffer(o,why){
  if(i===0){W.alliance={with:o,since:W.t};log(`${LORDS[o].name}과(와) 동맹을 맺었습니다.`,'g')}
  renderWorldUI();
 }
-async function defendCity(c,a){
+async function defendCity(c,a,remaining=[]){
  if(c.owner!==0)return;
  const foe=a.raid||oName(a.o);
  const i=await modal(`${c.name} 방어전`,`<p><b>${foe}군 ${fmt(a.send)}명</b>이 ${josa(c.name,'을','를')} 공격합니다. 수비 병력 ${fmt(c.troops)} · 성벽 Lv${c.b.wall}${c.wallDmg>0?` (손상 ${Math.round(c.wallDmg*100)}%)`:''}.</p><p class="sub">직접 지휘하면 관청을 지키거나 적을 섬멸해야 합니다. 15라운드를 버티면 승리합니다.</p>`,['직접 지휘','자동 전투']);
@@ -381,7 +380,10 @@ async function defendCity(c,a){
  const n=Math.max(1,avail.length);const per=Math.floor(c.troops/n);
  const pu=avail.length?avail.map(k=>({key:k,troops:per})):[{generic:{name:'수비대장',h:'守',cls:'inf',atk:70,def:75,mv:4,rng:1,vis:4},troops:c.troops}];
  const ne=clamp(Math.ceil(a.send/1100),2,5);const eu=[];for(let j=0;j<ne;j++){const g=foeGens[j%foeGens.length];eu.push(enemyGen(g,Math.floor(a.send/ne),a.o===BOSS?BOSS:a.o===RAID?RAID:a.o,j===0&&g[2]))}
- const res=await runBattle({kind:'defense',title:`${c.name} 방어전`,pUnits:pu,eUnits:eu,wall:c.b.wall,wallDmg:c.wallDmg,maxRound:15});
+ const res=await runBattle({resume:{id:c.id,a,remaining},kind:'defense',title:`${c.name} 방어전`,pUnits:pu,eUnits:eu,wall:c.b.wall,wallDmg:c.wallDmg,maxRound:15});
+ settleDefense(res,c,a);
+}
+function settleDefense(res,c,a){
  W.fatigue+=2;
  if(res.win){c.troops=Math.max(100,res.pTroops);c.wallDmg=res.wallDmg;log(`${c.name} 방어에 성공했습니다!`,'g');if(a.from!=null&&W.cities[a.from].owner===a.o)W.cities[a.from].troops+=res.eTroops}
  else loseCity(c,a.o,Math.max(300,res.eTroops),`${c.name}의 관청이 함락되었습니다.`,res.pTroops);
@@ -405,7 +407,17 @@ async function endTurn(){
  W.used={};W.sortied=false;W.hunted=false;W.cities.forEach(c=>{c.training=0;c.fresh=false});
  W.t++;
  renderWorldUI();
- for(const e of ev)await e();
+ await resolveEvents(ev);
+}
+async function resolveEvents(ev){
+ while(ev.length){
+  const {kind,id,attack,prev}=ev.shift(),c=W.cities[id];
+  if(kind==='rebel')await rebellion(c);
+  if(kind==='defense')await defendCity(c,attack,ev);
+  if(kind==='boss'){await modal('월드 보스 출현',`<p>${c.name}에 <b>장각</b>과 황건적 5,200명이 봉기했습니다${prev>=0?` (${LORDS[prev].name}의 성)`:''}. 세 시간마다 이웃 성을 습격합니다.</p><p>토벌하면 금화 3,000과 함께 <b>여포</b>가 합류합니다.</p>`,['확인']);
+   const offer=[1,2,3].filter(o=>W.cities.some(x=>x.owner===o)&&!W.elim[o]).sort((a,b)=>counts()[b]-counts()[a])[0];
+   if(offer!==undefined)await allianceOffer(offer,'장각 토벌을 위해')}
+ }
  for(let o=1;o<4;o++)if(!W.elim[o]&&!W.cities.some(c=>c.owner===o)){W.elim[o]=1;log(`${LORDS[o].name} 세력이 멸망했습니다.`);if(allied(o))W.alliance=null}
  busy=false;renderWorldUI();checkEnd();
 }
@@ -415,7 +427,7 @@ function checkEnd(){
  if(W.t>SEASON_H)seasonEnd(null);
 }
 async function seasonEnd(unifier){
- if(W.over)return;W.over=true;
+ if(W.over)return;W.over=true;clearCheckpoint();
  const n=counts();const troopsOf=o=>W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0)+(o===0&&W.wander?W.wander.troops:0);
  const rank=[0,1,2,3].map(o=>({o,n:n[o]||0,tr:troopsOf(o)})).sort((a,b)=>b.n-a.n||b.tr-a.tr);
  const my=rank.findIndex(r=>r.o===0);const bonus=[400,250,150,80][my];
@@ -525,7 +537,7 @@ function renderTop(){
  const rk=[0,1,2,3].map(o=>({o,n:n[o]||0})).sort((a,b)=>b.n-a.n);
  $('#rank').innerHTML=rk.map(r=>`<div><i style="background:${oColor(r.o)}"></i>${r.o===0?'나':LORDS[r.o].name}<span style="margin-left:auto;color:var(--gold2)">${r.n}</span></div>`).join('')+(W.boss?`<div><i style="background:${OWN[9].color}"></i>황건적<span style="margin-left:auto">${n[9]||0}</span></div>`:'');
 }
-function renderWorldUI(){if(scene!=='world')return;renderTop();if(sel>=0)renderSide()}
+function renderWorldUI(){if(scene!=='world')return;queueMicrotask(checkpoint);renderTop();if(sel>=0)renderSide()}
 function renderSide(){
  const c=W.cities[sel],s=$('#side');s.hidden=false;const S=SIZE[c.size];
  let h=`<button class="x" id="sx">닫기</button><h2>${c.name}</h2><div class="sub"><span style="color:${oColor(c.owner)}">■</span> ${c.owner===0?'아군':oName(c.owner)} · ${S.n}${c.id===W.capital&&c.owner===0?' · 수도':''}</div>`;
@@ -610,27 +622,31 @@ async function sortie(tid,fromId,wander){
  let res;
  if(i===1){const bonus=1+chosen.reduce((a,k)=>a+.025*R[k].lv,0)/chosen.length+.05*chosen.length;
   const r=autoResolve(amt,T,T.owner===BOSS?bonus*.8:bonus);res={win:r.win,pTroops:r.win?r.att:Math.round(r.att),eTroops:T.troops,wallDmg:T.wallDmg,dead:r.win?[]:[pick(chosen)],auto:true};
-  if(r.win)chosen.forEach(k=>gainExp(k,40));saveRoster()}
+  if(r.win)chosen.forEach(k=>gainExp(k,40))}
  else{const isBoss=T.owner===BOSS;
   const pu=chosen.map(k=>({key:k,troops:per}));
   const nd=clamp(Math.ceil(T.troops/(isBoss?1200:900)),1,5);const eu=[];
   const pool2=isBoss?[['장각','角',true],['장보','寶'],['장량','梁'],['황건 두령','黃'],['황건 두령','黃']]:T.owner>=1&&T.owner<4?LORDS[T.owner].gens:T.owner===RAID?[['이민족 대인','蠻'],['기병','騎'],['궁수','弓']]:T.owner===REBEL?[['반란 두목','亂'],['폭도','民']]:[['수비장','守'],['부장','副'],['궁병장','弓']];
   for(let j=0;j<nd;j++){const g=pool2[j%pool2.length];eu.push(enemyGen(g,isBoss&&j===0?Math.round(T.troops*.4):Math.floor(T.troops*(isBoss?.6:1)/(isBoss?Math.max(1,nd-1):nd)),T.owner,isBoss&&j===0))}
   const au=isBoss&&W.alliance?LORDS[W.alliance.with].gens.slice(0,2).map(g=>({g,troops:1200,o:W.alliance.with})):[];
-  res=await runBattle({kind:isBoss?'boss':'siege',title:isBoss?`${T.name} 장각 토벌전`:`${T.name} 공성전`,pUnits:pu,eUnits:eu,aUnits:au,wall:T.b.wall,wallDmg:T.wallDmg,maxRound:isBoss?18:20});}
+  res=await runBattle({resume:{tid,from,wander,amt},kind:isBoss?'boss':'siege',title:isBoss?`${T.name} 장각 토벌전`:`${T.name} 공성전`,pUnits:pu,eUnits:eu,aUnits:au,wall:T.b.wall,wallDmg:T.wallDmg,maxRound:isBoss?18:20});}
+ await settleSortie(res,{tid,from,wander,amt});
+}
+async function settleSortie(res,{tid,from,wander,amt}){
+ const T=W.cities[tid];
  res.dead.forEach(k=>W.injured[k]=3);
  W.fatigue+=Math.max(0,(amt-res.pTroops)/400);
  if(res.win){const was=T.owner;const wasBoss=was===BOSS;
   if(wander)W.wander=null;
   T.owner=0;T.troops=Math.max(200,res.pTroops);T.wallDmg=res.wallDmg;T.morale=45;T.rebel=0;T.fresh=true;T.food=Math.max(T.food,600);
   if(!mine().some(c=>c.id===W.capital&&c.owner===0))W.capital=T.id;
-  if(wasBoss){W.boss=null;W.gold+=3000;const first=!R.lubu.owned;R.lubu.owned=true;if(!first)gainExp('lubu',300);saveRoster();
+  if(wasBoss){W.boss=null;W.gold+=3000;const first=!R.lubu.owned;R.lubu.owned=true;if(!first)gainExp('lubu',300);
    await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${first?`<p>${medal('lubu',true)} <b>여포</b>가 당신의 무용에 감복해 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
    if(W.alliance){const o=W.alliance.with;W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0]&&(W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0].troops+=1000)}}
   else{
    const p=await modal(`${T.name} 점령`,`<p>관청을 점령해 ${josa(T.name,'을','를')} 차지했습니다${res.auto?' (자동 전투)':''}. 남은 병력 ${fmt(T.troops)}${T.wallDmg?` · 성벽 손상 ${Math.round(T.wallDmg*100)}%`:''}.</p><p>점령 직후의 방침을 정하세요.</p>`,['일반 점령','약탈 (금화 +900, 민심 25)','선정 (금화 -400, 민심 70)'],{validate:i=>i!==2||W.gold>=400});
    if(p===1){W.gold+=900;T.morale=25}else if(p===2){W.gold-=400;T.morale=70}
-   if((T.size==='l'||T.size==='c')&&!R.zhouyu.owned){R.zhouyu.owned=true;saveRoster();await modal('인재 등용',`<p>${medal('zhouyu',true)} ${T.name}의 명성을 듣고 <b>주유</b>가 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다'])}
+   if((T.size==='l'||T.size==='c')&&!R.zhouyu.owned){R.zhouyu.owned=true;await modal('인재 등용',`<p>${medal('zhouyu',true)} ${T.name}의 명성을 듣고 <b>주유</b>가 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다'])}
   }
   log(`${josa(T.name,'을','를')} 점령했습니다!`,'g');
  }else{
@@ -719,7 +735,7 @@ function runBattle(cfg){
   if(cfg.kind==='defense')for(let y=0;y<=8;y++)for(let x=0;x<=8;x++)m[y][x].ex=1;
   computeVision();
   const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-60;camB.z=clamp(Math.min(VW,VH)/560,.7,1.25);
-  scene='battle';showBattleUI();setHint(objText());
+  scene='battle';showBattleUI();setHint(objText());checkpoint();
   log(cfg.kind==='siege'?'성문을 부수고 관청(금색 깃발)을 점령하세요. 성 안은 시야가 닿아야 보입니다.':cfg.kind==='defense'?'관청을 지키세요. 적을 섬멸하거나 15라운드를 버티면 승리합니다.':'장각을 쓰러뜨리면 승리합니다.');
  });
 }
@@ -856,7 +872,7 @@ function cancelSel(){if(B.selU&&B.selU.moved&&B.undo){const u=B.selU;u.x=u.fx=B.
 async function doMove(u,x,y){B.anim=true;B.hl.clear();const p=B.reach.path(x,y);await moveAnim(u,p);u.moved=true;B.anim=false;openActions()}
 function openActions(){const u=B.selU;B.state='act';B.hl.clear();attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));renderActs();showUnit(u);setHint(`${u.name}: 행동을 고르세요`)}
 async function execAttack(u,tg){B.anim=true;B.hl.clear();renderActs(true);await doAttack(u,tg);finishAct(u)}
-function finishAct(u){u.acted=true;B.anim=false;B.selU=null;B.state='idle';B.hl.clear();computeVision();hideUnit();renderActs();setHint(objText());checkBattle();
+function finishAct(u){u.acted=true;B.anim=false;B.selU=null;B.state='idle';B.hl.clear();computeVision();hideUnit();renderActs();setHint(objText());checkBattle();checkpoint();
  if(!B.done&&B.units.every(o=>o.dead||o.side!=='p'||o.acted))setHint('모든 부대가 행동했습니다. 턴 종료를 누르세요.')}
 function skillTargets(u){const sk=u.sk;const out=[];
  if(sk.type==='line')DIRS.forEach(([dx,dy])=>{skillArea(u,sk,u.x+dx,u.y+dy).forEach(p=>out.push(p))});
@@ -892,7 +908,7 @@ async function endPlayerPhase(){
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fireNext){t.fire=t.fireNext;t.fireNext=0}}
  B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,u.mp+15);if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
  if(checkBattle())return;
- computeVision();B.phase='p';const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());
+ computeVision();B.phase='p';const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
 }
 function objText(){const k=B.cfg.kind;const g=B.gates.filter(g=>g.hp>0).length;
  if(k==='siege')return g===2?`목표: 성문 하나를 부수고 관청 점령 · ${B.round}/${B.maxRound}라운드`:`목표: 관청(금색 깃발) 점령 · ${B.round}/${B.maxRound}라운드`;
@@ -914,7 +930,7 @@ async function endBattle(win){
  const g=B.gates.length?Math.min(...B.gates.map(g=>g.hp/g.max)):1;
  await sleep(600);
  await modal(win?'승리':'패배',`<p>${B.cfg.title} · ${B.round}라운드</p><div class="scroll"><table><tr><th>장수</th><th>병력</th><th>경험치</th></tr>${pu.map(u=>`<tr><td>${u.name}${u.dead?' <span class="bad">부상</span>':''}</td><td>${fmt(u.troops)} / ${fmt(u.max)}</td><td>${u.key?'+'+u.expGain:'-'}</td></tr>`).join('')}</table></div>${ups.length?`<p class="good">레벨 업: ${ups.join(', ')}</p>`:''}${dead.length?'<p class="sub">퇴각한 장수는 3시간 동안 부상으로 쉬고, 장수와 장비는 잃지 않습니다.</p>':''}`,['전략 지도로']);
- B.skipCutSaved=B.skipCut;scene='world';hideBattleUI();showWorldUI();
+ B.skipCutSaved=B.skipCut;scene='world';hideBattleUI();$('#top').hidden=false;$('#rank').hidden=false;
  B.resolve({win,pTroops,eTroops,dead,wallDmg:B.gates.length?clamp(1-g,0,.9):0});
 }
 /* ---- AI ---- */
@@ -1102,15 +1118,74 @@ $('#mini').addEventListener('pointerdown',e=>{if(!B.mini)return;const r=e.curren
  const a=(px-ox)/s,b=(py-oy-s/2)/(s/2);const x=(a+b)/2,y=(b-a)/2;const p=iso(x,y,0);camB.x=p[0];camB.y=p[1];clampCam()});
 
 /* ================= boot ================= */
-function showTitle(){scene='title';$('#log').innerHTML='';['#top','#rank','#side','#mini','#bacts','#hint','#ucard'].forEach(s=>$(s).hidden=true);$('#title').hidden=false;
+function showTitle(){scene='title';
+ pending=readCheckpoint();
+ $('#resumeBtn').hidden=!pending;
+ if(pending)$('#resumeBtn').textContent='이어하기 · '+pending.W.t+'시간'+(pending.battle?' · '+pending.battle.round+'라운드':'');
+ $('#log').innerHTML='';['#top','#rank','#side','#mini','#bacts','#hint','#ucard'].forEach(s=>$(s).hidden=true);$('#title').hidden=false;
  $('#troster').innerHTML=ORDER.filter(k=>R[k].owned).map(k=>`<div>${medal(k,true)}<b>${GENS[k].name}</b>Lv${R[k].lv} · ${GENS[k].sk.name}</div>`).join('');
  $('#trec').textContent=STATS.seasons?`지난 기록 · ${STATS.seasons}시즌 참가, 1위 ${STATS.wins}회, 최다 보유 ${STATS.best}개 성`:'출발 성은 매 시즌 무작위로 정해집니다.';
  camW.z=zMin()*1.02;camW.x=520;camW.y=370}
-$('#goBtn').onclick=()=>{$('#title').hidden=true;scene='world';const c=W.cities[W.capital];sel=c.id;
+$('#goBtn').onclick=async()=>{
+ if(pending && await modal('새 시즌 시작','<p>저장된 전장 진행 상황을 덮어씁니다. 영입한 장수와 경험치는 유지됩니다.</p>',['취소','새로 시작'])!==1)return;
+ pending=null;$('#title').hidden=true;scene='world';const c=W.cities[W.capital];sel=c.id;
  camW.z=clamp(Math.min(VW/700,VH/520),zMin(),1.6);camW.x=c.x+(VW>760?110/camW.z:0);camW.y=c.y+(VW>760?0:120/camW.z);clampCam();showWorldUI();
  log(`시즌 ${W.season} 시작 · 출발 성은 ${c.name}입니다. 이웃 성을 점령해 영토를 넓히세요.`,'g');
  log('도로로 이어진 아군 성끼리 식량을 공유합니다. 한 시간이 한 턴입니다.')};
 function frame(){try{if(scene==='world')drawWorld();else if(scene==='battle')drawBattle();else if(W)drawWorld(true)}catch(e){console.error(e)}requestAnimationFrame(frame)}
+// 확정된 행동만 기록한다. 이동 취소, 효과, 실행 중인 콜백은 저장하지 않는다.
+const SAVE_KEY='cheonha.campaign.v1';
+let pending=null,saveWarning=false;
+function clearCheckpoint(){
+ try{localStorage.removeItem(SAVE_KEY)}catch{}
+}
+function checkpoint(){
+ if(!W||W.over||!$('#modal').hidden)return;
+ let battle=null;
+ if(scene==='battle'){
+  if(B.done||B.anim||B.phase!=='p'||B.selU)return;
+  const {cfg,N,m,uid,units,round,gates,maxRound,office,skipCut}=B;
+  battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,fallen:B.fallen.map(u=>u.id)};
+ }else if(scene!=='world'||busy)return;
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle}));
+  saveRoster();
+ }catch{
+  if(!saveWarning)log('저장 공간이 부족하거나 차단되어 자동 저장할 수 없습니다.','w');
+  saveWarning=true;
+ }
+}
+function readCheckpoint(){
+ try{
+  const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+  if(d?.v!==1||d.W.over||d.W.season!==STATS.seasons+1||d.W.cities.length!==CITY_DEF.length||
+     !ORDER.every(k=>d.R[k])||d.STATS.seasons!==STATS.seasons)return null;
+  const b=d.battle;
+  if(b&&(!b.cfg.resume||!Array.isArray(b.units)||!b.m.every(row=>row.length===b.N)||b.m.length!==b.N))return null;
+  return d;
+ }catch{return null}
+}
+$('#resumeBtn').onclick=async()=>{
+ const d=pending;if(!d)return;
+ pending=null;
+ W=d.W;R=d.R;STATS=d.STATS;sel=d.sel;seed=d.seed;
+ Object.assign(camW,d.camW);Object.assign(camB,d.camB);
+ $('#title').hidden=true;
+ const b=d.battle;
+ if(!b){scene='world';clampCam();showWorldUI();return}
+ busy=b.cfg.kind==='defense';
+ const res=await new Promise(resolve=>{
+  B={...b,resolve,phase:'p',state:'idle',hl:new Map(),vis:new Uint8Array(b.N*b.N),
+   fallen:b.fallen.map(id=>b.units.find(u=>u.id===id)).filter(Boolean),
+   fx:[],done:false,selU:null,reach:null,undo:null,preview:null};
+  scene='battle';computeVision();clampCam();showBattleUI();setHint(objText());
+ });
+ const context=b.cfg.resume;
+ if(b.cfg.kind==='defense'){
+  settleDefense(res,W.cities[context.id],context.a);
+  await resolveEvents(context.remaining);
+ }else await settleSortie(res,context);
+};
 function start(data){
  loadRoster();genMountains();resize();
  if(data&&data.W&&data.R){W=data.W;R=data.R;}else W=newWorld();

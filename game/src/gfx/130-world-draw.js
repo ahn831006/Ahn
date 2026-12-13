@@ -74,10 +74,19 @@ function drawWorld(dim){
   c.font='700 11px "Noto Sans KR"';c.lineWidth=3;c.strokeStyle='#000';c.strokeText('유랑군',x,y+12);c.fillStyle='#bff5d6';c.fillText('유랑군',x,y+12)}
  if(dim){c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='rgba(0,0,0,.4)';c.fillRect(0,0,VW,VH)}
 }
+function focusCity(c){
+ if(portrait()){
+  const top=$('#top').getBoundingClientRect().bottom,bottom=$('#side').hidden?VH:$('#side').getBoundingClientRect().top;
+  camW.x=c.x;camW.y=c.y+(VH-top-bottom)/(2*camW.z);
+ }else{
+  camW.x=c.x+(VW>760?110/camW.z:0);camW.y=c.y+(VW>760?0:120/camW.z);
+ }
+ clampCam();
+}
 function worldTap(sx,sy){
  if(busy||W.over)return;const [x,y]=toWorld(sx,sy);let best=-1,bd=34/Math.min(1,camW.z);
  W.cities.forEach(c=>{const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=c.id}});
- if(best<0){closeSide();return}sel=best;renderSide();
+ if(best<0){closeSide();return}sel=best;renderSide();if(portrait())focusCity(W.cities[sel]);
 }
 function attackTargets(id){const c=W.cities[id];if(W.wander){return W.wander.at===id||ADJ[W.wander.at].includes(id)?[]:[]}
  if(c.owner!==0)return[];return ADJ[id].filter(n=>{const t=W.cities[n];return t.owner!==0&&!allied(t.owner)})}

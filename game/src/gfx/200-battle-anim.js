@@ -105,5 +105,24 @@ async function cutscene(u){
  if(Number.isInteger(i))med.style.setProperty('--face',faceStyle(i));
  $('#cutMed').style.setProperty('--c',u.key?heroOf(u.key).c:u.color);$('#cutName').textContent=u.name;$('#cutSk').textContent=u.sk.name;
  c.hidden=false;let skip=false;c.onclick=()=>skip=true;const t0=now();while(now()-t0<1150&&!skip)await sleep(30);c.hidden=true}
-function centerOn(x,y){const s=iso(x,y,T(x,y).h);camB.x=s[0];camB.y=s[1]-32;clampCam()}
-function onScreen(x,y){const s=iso(x,y,0);const px=(s[0]-camB.x)*camB.z+VW/2,py=(s[1]-camB.y)*camB.z+VH/2;return px>80&&px<VW-80&&py>90&&py<VH-120}
+// Quarter-view depth is x+y. Keep more of the screen free in front of the player.
+const defending=()=>B.cfg.kind==='defense';
+function frameArmy(resetZoom=false){
+ const u=B.selU||B.units.find(v=>v.side==='p'&&!v.dead&&!v.acted)||B.units.find(v=>v.side==='p'&&!v.dead);
+ if(!u)return;
+ if(resetZoom)camB.z=portrait()?clamp(VW/270,1.15,1.8):clamp(Math.min(VW,VH)/240,1.25,2.1);
+ centerOn(u.x,u.y);
+}
+function centerOn(x,y){
+ const [px,py]=iso(x,y,T(x,y).h);
+ camB.x=px;camB.y=py-32;
+ if(portrait()){
+  const top=$('#top').getBoundingClientRect().bottom;
+  const room=$('#orders').getBoundingClientRect().top-top;
+  const line=defending()?Math.max(top+115,top+room*.32):top+room*.72;
+  camB.y=py+(VH/2-line)/camB.z;
+ }
+ clampCam();
+}
+function onScreen(x,y){const s=iso(x,y,0);const px=(s[0]-camB.x)*camB.z+VW/2,py=(s[1]-camB.y)*camB.z+VH/2;if(portrait())return px>38&&px<VW-38&&py>$('#top').getBoundingClientRect().bottom+100&&py<$('#orders').getBoundingClientRect().top-24;
+ return px>80&&px<VW-80&&py>90&&py<VH-120}

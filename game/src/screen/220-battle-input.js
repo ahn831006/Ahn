@@ -36,11 +36,25 @@ function pickTile(sx,sy){const [wx,wy]=toWorld(sx,sy);let best=null;
  }
  for(let s=2*B.N-2;s>=0;s--)for(let x=Math.min(B.N-1,s);x>=0&&s-x<B.N;x--){const y=s-x;const t=T(x,y);const h=(t.ex||B.vis[y*B.N+x])?t.h:0;const [cx,cy]=iso(x,y,h);
   if(Math.abs(wx-cx)/(TW/2)+Math.abs(wy-cy)/(TH/2)<=1){return[x,y]}}return best}
+// Choose only from currently visible legal moves. Prefer a straight advance;
+ // allow one half-tile sideways when the centre lane is blocked.
+function forwardTile(u){
+ const sign=defending()?1:-1;
+ let best=null,score=0;
+ for(const [x,y] of B.reach.tiles){
+  const dx=x-u.x,dy=y-u.y,side=Math.abs(dx-dy),depth=(dx+dy)*sign;
+  if(depth<=0||side>1||!B.vis[y*B.N+x]||B.hl.get(x+','+y)!=='m')continue;
+  const value=depth-2*side;
+  if(!best||value>score){best=[x,y];score=value}
+ }
+ return best;
+}
 function selectUnit(u){B.selU=u;B.state='move';B.reach=reach(u);B.undo={x:u.x,y:u.y};B.hl.clear();
  B.reach.tiles.forEach(([x,y])=>B.hl.set(x+','+y,'m'));attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));
- showUnit(u);renderActs();setHint('파란 칸으로 이동 · 빨간 칸은 바로 공격 · 제자리를 누르면 행동 선택')}
+ showUnit(u);renderActs();setHint(portrait()?'파란 칸 이동 · 빨간 칸 공격':'파란 칸으로 이동 · 빨간 칸은 바로 공격 · 제자리를 누르면 행동 선택');
+ if(portrait()&&!onScreen(u.x,u.y))centerOn(u.x,u.y)}
 function cancelSel(){if(B.selU&&B.selU.moved&&B.undo){const u=B.selU;u.x=u.fx=B.undo.x;u.y=u.fy=B.undo.y;u.moved=false;computeVision()}B.selU=null;B.state='idle';B.hl.clear();hideUnit();renderActs();setHint(objText())}
-async function doMove(u,x,y){B.anim=true;B.hl.clear();const p=B.reach.path(x,y);await moveAnim(u,p);u.moved=true;B.anim=false;openActions()}
+async function doMove(u,x,y){B.anim=true;B.hl.clear();renderActs(true);const p=B.reach.path(x,y);await moveAnim(u,p);u.moved=true;B.anim=false;openActions();if(portrait()&&!onScreen(u.x,u.y))centerOn(u.x,u.y)}
 function openActions(){const u=B.selU;B.state='act';B.hl.clear();attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));renderActs();showUnit(u);const tips=attackTargetsFrom(u,u.x,u.y).filter(t=>t.u&&u.cls!=='heal').map(t=>{const l=tac(u,t.u).label;return l?`${t.u.name} ${l}`:''}).filter(Boolean);setHint(`${u.name}: 행동을 고르세요${tips.length?' · '+tips.join(', ')+' 가능':u.hid?' · 적에게 들키지 않음':''}`)}
 async function execAttack(u,tg){B.anim=true;B.hl.clear();renderActs(true);await doAttack(u,tg);finishAct(u)}
 function finishAct(u){u.acted=!grantChain(u);B.anim=false;B.selU=null;B.state='idle';B.hl.clear();computeVision();hideUnit();renderActs();setHint(objText());checkBattle();checkpoint();

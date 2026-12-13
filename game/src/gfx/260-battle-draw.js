@@ -293,30 +293,56 @@ function drawFacing(c,u){
  c.beginPath();c.moveTo(7,0);c.lineTo(-4,-4);c.lineTo(-2,0);c.lineTo(-4,4);c.closePath();
  c.fillStyle='#ffe594';c.fill();c.strokeStyle='rgba(20,15,7,.9)';c.lineWidth=1.2;c.stroke();c.restore();
 }
+// 전투 전용 4×3 그림. 일기토의 기존 그림 번호와 독립적이다.
+const regiment=new Image();
+regiment.src='asset:formation.webp';
+const FIELD_ART={guanyu:0,zhangfei:1,zhaoyun:2,zhuge:3,liubei:4,lubu:5,huatuo:6,zhangjiao:7};
+function fieldIndex(u){
+ if(u.boss)return 7;
+ if(u.key&&R[u.key]?.variant==='lubu_mage')return 3;
+ return FIELD_ART[portraitKey(u)]??({cav:8,heal:6,str:3}[u.cls]??9);
+}
+function fieldFigure(c,i,x,y,h,flip){
+ const cell=regiment.naturalWidth/4;
+ c.save();c.translate(x,y);
+ if(flip)c.scale(-1,1);
+ c.drawImage(regiment,i%4*cell+1,Math.floor(i/4)*cell+1,cell-2,cell-2,-h/2,-h,h,h);
+ c.restore();
+}
 function drawUnit(c,u){
- if(!figures.naturalWidth)return basicUnit(c,u);
+ if(!regiment.naturalWidth)return basicUnit(c,u);
  const [x,y]=unitPoint(u),active=B.selU===u,enemy=u.side==='e';
- const flip=B.cfg.kind==='defense'?!enemy:enemy;
- c.save();
- c.translate(x,y);
- if(u.acted&&u.side==='p'&&B.phase==='p')c.globalAlpha=.65;
- c.fillStyle='rgba(20,15,7,.47)';
- c.strokeStyle=active?'#ffe594':unitColor(u);
- c.lineWidth=active?2:1;
- c.beginPath();c.ellipse(0,0,23,8,0,0,Math.PI*2);c.fill();c.stroke();
- // 현재 병력에 따라 한 명에서 네 명까지 호위병을 그린다.
+ const direction=(u.fdx||0)-(u.fdy||0);
+ const flip=direction?direction>0:defending()?!enemy:enemy;
+ const accent=active?'#ffe39a':unitColor(u);
+ const march=steps.get(u),hit=recoils.get(u);
+ const elapsed=hit?now()-hit.t:Infinity;
+ const recoil=effectsOn()&&elapsed<280?Math.sin(Math.PI*elapsed/280)*(1-elapsed/280):0;
+ const offset=effectsOn()&&march?march.phase:0;
  const n=clamp(Math.ceil(4*u.troops/u.max),1,4);
- const moving=(Math.abs(u.fx-u.x)+Math.abs(u.fy-u.y))>0;
- const stride=moving?Math.sin((u.fx+u.fy)*Math.PI*2):0;
- const files=[[-20,-3],[20,-3],[-12,-7],[12,-7]];
- for(let i=n-1;i>=0;i--){
-  const [dx,dy]=files[i];
-  paintFigure(c,enemy?11:10,dx,dy+stride*(i%2?1:-1),19,flip);
+ const h=u.boss?48:u.cls==='cav'?39:35;
+ c.save();c.translate(x,y);
+ if(u.acted&&u.side==='p'&&B.phase==='p')c.globalAlpha=.68;
+ // 피격 동작 중에도 소속과 선택을 나타내는 타원은 제자리에 둔다.
+ c.fillStyle='#130f0bbe';c.strokeStyle=accent;c.lineWidth=active?1.6:.85;
+ c.beginPath();c.ellipse(0,1,24,8,0,0,Math.PI*2);c.fill();c.stroke();
+ if(active){
+  c.strokeStyle='#fff0b693';c.lineWidth=.6;
+  c.beginPath();c.ellipse(0,1,27,10,0,0,Math.PI*2);c.stroke();
  }
- const h=u.boss?49:u.cls==='cav'?40:35;
- paintFigure(c,figureIndex(u),0,5-Math.abs(stride)*2,22,flip);
- badge(c,u,u.boss?17:13);
  drawFacing(c,u);
+ if(recoil)c.translate(hit.dx*recoil,hit.dy*recoil);
+ // 양쪽 안쪽 열이 반 박자 늦게 따라온다. 행군 간격은 타일에서만 계산한다.
+ const pos=[[-18,-1],[18,-1],[-11,-8],[11,-8]];
+ for(let i=n-1;i>=0;i--){
+  const [dx,dy]=pos[i],step=offset?Math.sin(offset+i*1.73):0;
+  const lag=march?Math.sin(Math.PI*march.p)*(i>1?5:2):0;
+  const xx=dx-(march?.dx||0)*lag,yy=dy-(march?.dy||0)*lag;
+  c.fillStyle='#110a0877';c.beginPath();c.ellipse(xx,yy,6,2,0,0,7);c.fill();
+  fieldFigure(c,enemy?11:10,xx+step,yy-Math.abs(step)*2,18,flip);
+ }
+ const lift=Math.abs(Math.sin(offset))*(u.cls==='cav'?3:1.7);
+ fieldFigure(c,fieldIndex(u),0,5-lift,h,flip);
  c.restore();
 }
 function basicUnit(c,u){
@@ -346,39 +372,124 @@ function basicUnit(c,u){
  c.restore();
  c.restore();
 }
-// 이름표 좌표는 화면에 그릴 때마다 다시 구한다. 저장 데이터에는 넣지 않는다.
+// 이름표 위치는 그리기와 터치 판정에서 공유한다. 화면과 월드 좌표는 여기서만 환산한다.
 let plates=[];
 function drawLabels(c,units){
  plates=[];
- c.save();
+ const z=camB.z,scale=clamp(1/z,.44,1.16),h=33*scale;
  const bodies=units.map(unitPoint);
- const scale=clamp(1.6/camB.z,.82,1.8);
- c.font='bold '+(8*scale)+'px system-ui';
- c.textAlign='center';c.textBaseline='middle';
+ const step=portrait()&&B.state==='move'&&B.selU&&!B.anim&&forwardTile(B.selU);
+ const goal=step&&iso(...step,T(...step).h);
+ c.save();c.textAlign='left';c.textBaseline='middle';
  for(const u of units){
-  const [x,y]=unitPoint(u),selected=u===B.selU;
-  const compact=camB.z<1.18&&!selected;
-  const text=(u.stun?'★ ':u.defend?'◆ ':'')+(compact?u.name.slice(0,2):u.name);
-  const w=Math.max(31*scale,c.measureText(text).width+7*scale),h=21*scale;
-  let top=y-(u.boss?50:39)-h;
-  const collision=()=>plates.some(p=>Math.abs(p.x-x)<(p.w+w)/2+1&&Math.abs(p.top-top)<h+1);
-  const coversFace=()=>bodies.some(([bx,by])=>Math.abs(bx-x)<w/2+9&&top<by-10&&top+h>by-36);
-  if(coversFace())top=y+10;
-  if(coversFace()||collision()){
-   top=y-(u.boss?50:39)-h;
-   while(collision()||coversFace())top-=h+1;
+  const [ax,ay]=unitPoint(u),selected=u===B.selU;
+  const text=(u.stun?'★ ':u.defend?'◆ ':'')+u.name;
+  c.font='bold '+(12*scale)+'px system-ui';
+  const w=Math.max(65*scale,c.measureText(text).width+37*scale);
+  const above=ay-(u.boss?47:37)-h,below=ay+12;
+  let x=ax,top=above;
+  const blocked=()=>(goal&&Math.abs(goal[0]-x)<w/2+10&&top<goal[1]+8&&top+h>goal[1]-8)||
+   plates.some(p=>Math.abs(p.x-x)<(p.w+w)/2+1&&Math.abs(p.top-top)<h+1)||
+   bodies.some(([bx,by])=>Math.abs(bx-x)<w/2+12&&top<by+6&&top+h>by-32);
+  // 같은 대열에서 이름표가 겹치면 좌우로 벌린 뒤 가장 가까운 빈 줄을 사용한다.
+  const dir=ax<camB.x?-1:1;
+  const room=VW/(2*z)-w/2-3;
+  const limit=a=>Math.abs(ax-camB.x)>VW/(2*z)?a:clamp(a,camB.x-room,camB.x+room);
+  outer:for(let row=0;row<=units.length+2;row++){
+   const lines=[above-row*(h+2),below+row*(h+2)];
+   if(ay>camB.y+78&&bodies.some(([bx,by])=>by<ay&&Math.abs(bx-ax)<35))lines.reverse();
+   for(const line of lines){
+    top=line;
+    for(const shift of [0,dir*.42,dir*.88,-dir*.42]){
+     x=limit(ax+shift*w);
+     if(!blocked())break outer;
+    }
+   }
   }
   plates.push({x,top,w,h,u});
-  const tone=selected?'#ffda74':unitColor(u);
-  c.strokeStyle=tone;c.lineWidth=.65*scale;
-  if(top+h<y-41){c.beginPath();c.moveTo(x,top+h);c.lineTo(x,y-35);c.stroke()}
-  c.fillStyle='#10191df2';
-  c.beginPath();c.roundRect(x-w/2,top,w,h,2*scale);c.fill();c.stroke();
-  c.fillStyle=u.acted&&u.side==='p'?'#c2bdae':'#fff8e8';
-  c.fillText(text,x,top+h*.23);c.fillText(fmt(u.troops),x,top+h*.65);
-  c.fillStyle=tone;
-  c.fillRect(x-w/2+1,top+h-2.5*scale,(w-2)*u.troops/u.max,1.6*scale);
-  c.fillStyle='#7ba2ff';c.fillRect(x-w/2+1,top+h-scale,(w-2)*u.mp/100,scale);
+  const tone=selected?'#ffe39a':unitColor(u),left=x-w/2;
+  const under=top>ay;
+  c.lineWidth=.85*scale;c.strokeStyle=tone+'af';
+  c.beginPath();c.moveTo(x,under?top:top+h);c.lineTo(ax,under?ay+7:ay-28);c.stroke();
+  c.save();c.translate(left,top);c.scale(scale,scale);
+  const width=w/scale;
+  c.fillStyle=selected?'#392810fa':u.side==='e'?'#281311f7':'#101a19f7';
+  c.strokeStyle=tone;c.lineWidth=1;
+  c.beginPath();c.roundRect(0,0,width,33,5);c.fill();c.stroke();
+  c.save();c.translate(15,35);badge(c,u,11);c.restore();
+  c.fillStyle=u.acted&&u.side==='p'?'#b9b8ad':'#fff6df';
+  c.font='bold 12px system-ui';c.fillText(text,30,8);
+  c.font='bold 11px system-ui';c.fillStyle='#ffeac6';c.fillText(fmt(u.troops),30,21);
+  const bar=width-6;
+  c.fillStyle='#524b40';c.fillRect(3,28,bar,3);
+  c.fillStyle=tone;c.fillRect(3,28,bar*clamp(u.troops/u.max,0,1),3);
+  c.fillStyle='#89baff';c.fillRect(3,31,bar*clamp(u.mp/100,0,1),1);
+  c.restore();
+ }
+ c.restore();
+}
+// 부대 이름표와 반격, 피해량이 같은 곳에 쌓이지 않게 화면 크기 기준으로 자리를 찾는다.
+function drawNotices(c,time){
+ const z=camB.z,used=plates.map(p=>[p.x*z,(p.top+p.h/2)*z,p.w*z,p.h*z]);
+ c.save();c.scale(1/z,1/z);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ for(const f of B.fx){
+  const reply=f.k==='reply';
+  if(!reply&&f.k!=='txt')continue;
+  if(reply&&!effectsOn())continue;
+  const p=clamp((time-f.t0)/f.dur,0,1);
+  const [sx,sy]=reply?f.at:iso(f.x,f.y,T(f.x,f.y).h);
+  const number=!reply&&/^[+-][0-9]/.test(f.t),text=reply?'반격':f.t;
+  const size=number?19:13;
+  c.font='900 '+size+'px system-ui';
+  const w=c.measureText(text).width+(reply?17:6),h=size+6;
+  const x=sx*z;
+  let y=(sy-33)*z-(effectsOn()?24*p:0)+Math.min(0,f.dy||0)*.75;
+  while(used.some(([px,py,pw,ph])=>Math.abs(x-px)<(pw+w)/2&&Math.abs(y-py)<(ph+h)/2))y-=h;
+  used.push([x,y,w,h]);
+  c.globalAlpha=Math.min(1,(1-p)*4);
+  if(reply){
+   c.fillStyle='#612a16';c.strokeStyle='#ffc887';c.lineWidth=1;
+   c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,3);c.fill();c.stroke();
+  }else{
+   c.lineWidth=3.5;c.strokeStyle='#110f0df5';c.strokeText(text,x,y);
+  }
+  c.fillStyle=reply?'#ffedc9':f.c;c.fillText(text,x,y);
+ }
+ c.restore();
+}
+// 청룡승천의 머리와 꼬리는 규칙에서 넘겨준 경로를 따라간다.
+function drawAzure(c,f,p){
+ const pts=f.pts.map(([x,y])=>iso(x,y,0)),len=pts.length-1;
+ const head=p*1.65*len;
+ const pt=q=>{
+  const i=Math.min(len-1,Math.floor(q)),a=pts[i],b=pts[i+1];
+  return [a[0]+(b[0]-a[0])*(q-i),a[1]+(b[1]-a[1])*(q-i)-19+Math.sin(q*2.8-p*10)*8];
+ };
+ c.save();c.lineCap='round';c.lineJoin='round';
+ const end=Math.min(len,head),start=Math.max(0,head-len*.86);
+ c.globalAlpha=Math.min(1,(1-p)*3);
+ c.beginPath();
+ for(let q=start;q<end;q+=.08)c.lineTo(...pt(q));
+ c.lineTo(...pt(end));
+ for(const [width,color] of [[27,'#32efc636'],[16,'#144c42'],[13,'#36a88a'],[6,'#a8ffdd']]){
+  c.strokeStyle=color;c.lineWidth=width;c.stroke();
+ }
+ for(let q=start;q<end;q+=.18){
+  const [x,y]=pt(q),[bx,by]=pt(Math.min(len,q+.09));
+  c.save();c.translate(x,y);c.rotate(Math.atan2(by-y,bx-x));
+  c.strokeStyle='#187965';c.lineWidth=1;
+  c.beginPath();c.moveTo(0,-6);c.lineTo(2,0);c.lineTo(0,6);c.stroke();
+  c.fillStyle='#fce9ae';c.beginPath();c.moveTo(0,-6);c.lineTo(-5,-11);c.lineTo(4,-6);c.fill();c.restore();
+ }
+ const [x,y]=pt(end),[ax,ay]=pt(Math.max(0,end-.14));
+ c.translate(x,y);c.rotate(Math.atan2(y-ay,x-ax));
+ c.fillStyle='#106653';c.strokeStyle='#ffedb5';c.lineWidth=1.3;
+ c.beginPath();c.moveTo(-10,0);c.lineTo(-14,-13);c.lineTo(1,-9);c.lineTo(6,-5);
+ c.lineTo(17,-4);c.lineTo(15,4);c.lineTo(6,5);c.lineTo(1,9);c.lineTo(-14,13);c.closePath();c.fill();c.stroke();
+ for(const d of [-1,1]){
+  c.beginPath();c.moveTo(-4,d*6);c.lineTo(-19,d*15);c.lineTo(-25,d*14);c.stroke();
+  c.beginPath();c.moveTo(15,d*3);c.bezierCurveTo(13,d*14,-4,d*9,-9,d*19);c.stroke();
+  c.fillStyle='#fffacd';c.beginPath();c.ellipse(2,d*4.5,3,1.25,d*.33,0,Math.PI*2);c.fill();
  }
  c.restore();
 }
@@ -386,8 +497,8 @@ function drawFx(c){
  const t=now();B.fx=B.fx.filter(f=>t-f.t0<f.dur);
  for(const f of B.fx){const p=(t-f.t0)/f.dur;
   if(!effectsOn()&&f.k!=='txt')continue;
+  if(f.k==='shock'){drawResponse(c,f,p);continue}
   if(f.k==='dust'||f.k==='impact'||f.k==='volley'){drawMotion(c,f,p);continue}
-  if(f.k==='txt'){const [sx,sy]=iso(f.x,f.y,T(f.x,f.y).h);c.globalAlpha=1-p*p;c.font='900 15px "Noto Sans KR",sans-serif';c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='#000';c.strokeText(f.t,sx,sy-48-p*30+f.dy);c.fillStyle=f.c;c.fillText(f.t,sx,sy-48-p*30+f.dy);c.globalAlpha=1}
   if(f.k==='ring'){const [sx,sy]=iso(f.x,f.y,0);c.strokeStyle=f.c;c.globalAlpha=1-p;c.lineWidth=6*(1-p)+1;c.beginPath();c.ellipse(sx,sy,(f.r+.5)*TW*p,(f.r+.5)*TH*p,0,0,7);c.stroke();c.globalAlpha=1}
   if(f.k==='fire'){for(const [x,y] of f.tiles){
    if(!B.vis[y*B.N+x])continue;
@@ -403,12 +514,9 @@ function drawFx(c){
    const [sx,sy]=iso(x,y,T(x,y).h);c.globalAlpha=1-p;const g=c.createRadialGradient(sx,sy-10,2,sx,sy-10,30);g.addColorStop(0,'rgba(255,230,120,.95)');g.addColorStop(1,'rgba(255,80,20,0)');c.fillStyle=g;c.beginPath();c.arc(sx,sy-10,30+p*10,0,7);c.fill();c.globalAlpha=1}}
   if(f.k==='heal'){const [sx,sy]=iso(f.x,f.y,0);c.fillStyle=`rgba(127,224,168,${1-p})`;for(let i=0;i<6;i++){const a=i/6*6.28+p*3;c.beginPath();c.arc(sx+Math.cos(a)*18,sy-20-p*30+Math.sin(a)*6,2.5,0,7);c.fill()}}
   if(f.k==='bolt'){const [sx,sy]=iso(f.x,f.y,0);c.strokeStyle=`rgba(255,240,150,${1-p})`;c.lineWidth=3;c.beginPath();let x=sx,y=sy-220;c.moveTo(x,y);while(y<sy-10){y+=24;x+=Math.sin(y*73+Math.floor(p*8))*11;c.lineTo(x,y)}c.stroke()}
-  if(f.k==='dragon'&&f.pts.length>1){const pts=f.pts.map(([x,y])=>iso(x,y,0));const L=pts.length-1;const head=Math.min(L,p*1.4*L);
-   c.lineCap='round';for(let pass=0;pass<2;pass++){c.beginPath();for(let s=0;s<=head*8;s++){const q=s/8;const i=Math.min(L-1,Math.floor(q)),fr=q-i;const a=pts[i],b=pts[Math.min(L,i+1)];const x=a[0]+(b[0]-a[0])*fr,y=a[1]+(b[1]-a[1])*fr-26+Math.sin(q*2.2-t/90)*10;s?c.lineTo(x,y):c.moveTo(x,y)}
-    c.strokeStyle=pass?`rgba(190,255,220,${1-p*.6})`:`rgba(40,170,110,${.9-p*.5})`;c.lineWidth=pass?5:16;c.stroke()}
-   const q=head,i=Math.min(L-1,Math.floor(q)),fr=q-i,a=pts[i],b=pts[Math.min(L,i+1)];const hx=a[0]+(b[0]-a[0])*fr,hy=a[1]+(b[1]-a[1])*fr-26+Math.sin(q*2.2-t/90)*10;
-   c.fillStyle='#2fbf7a';c.beginPath();c.arc(hx,hy,11,0,7);c.fill();c.fillStyle='#f3d98f';c.beginPath();c.arc(hx+4,hy-3,2.5,0,7);c.fill();c.strokeStyle='#f3d98f';c.lineWidth=1.5;c.beginPath();c.moveTo(hx,hy-8);c.lineTo(hx-8,hy-20);c.moveTo(hx+4,hy-8);c.lineTo(hx+8,hy-21);c.stroke()}
+  if(f.k==='dragon'&&f.pts.length>1)drawAzure(c,f,p);
  }
+ if(B.fx.length)drawNotices(c,t);
 }
 const HLC={m:['rgba(17,162,173,.28)','rgba(159,255,239,.68)'],a:['rgba(235,70,55,.38)','rgba(255,140,120,.9)'],h:['rgba(80,220,140,.35)','rgba(150,255,190,.9)'],t:['rgba(243,217,143,.22)','rgba(243,217,143,.7)'],s:['rgba(255,170,50,.5)','rgba(255,210,120,.95)']};
 function drawBattle(){

@@ -103,7 +103,7 @@ async function cutscene(u){
  med.classList.toggle('extra',i>=8);med.classList.toggle('face',Number.isInteger(i));
  med.textContent=Number.isInteger(i)?'':u.h;
  if(Number.isInteger(i))med.style.setProperty('--face',faceStyle(i));
- $('#cutMed').style.setProperty('--c',u.key?GENS[u.key].c:u.color);$('#cutName').textContent=u.name;$('#cutSk').textContent=u.sk.name;
+ $('#cutMed').style.setProperty('--c',u.key?heroOf(u.key).c:u.color);$('#cutName').textContent=u.name;$('#cutSk').textContent=u.sk.name;
  c.hidden=false;let skip=false;c.onclick=()=>skip=true;const t0=now();while(now()-t0<1150&&!skip)await sleep(30);c.hidden=true}
 function centerOn(x,y){const s=iso(x,y,T(x,y).h);camB.x=s[0];camB.y=s[1]-32;clampCam()}
 function onScreen(x,y){const s=iso(x,y,0);const px=(s[0]-camB.x)*camB.z+VW/2,py=(s[1]-camB.y)*camB.z+VH/2;return px>80&&px<VW-80&&py>90&&py<VH-120}

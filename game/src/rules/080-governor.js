@@ -12,11 +12,11 @@ const POLICY={
  calm:{n:'민심 안정',d:'민심 목표 +8, 금화 -15%. 민심 55 미만이면 구휼, 아니면 관청.'},
 };
 const GOV_KEYS=()=>[...new Set([...Object.keys(OFFICERS),...ORDER.filter(k=>R[k].owned)])];
-const govName=k=>OFFICERS[k]?.name||GENS[k]?.name||'';
+const govName=k=>OFFICERS[k]?.name||heroOf(k)?.name||'';
 const govMedal=k=>OFFICERS[k]?medalRaw(OFFICERS[k].h,OFFICERS[k].c):medal(k);
 const govDesc=k=>OFFICERS[k]?OFFICERS[k].desc:`무장 Lv${R[k].lv} · 자동 전투 수비 +15%, 방침 효과 70%`;
 const govOf=k=>W.cities.find(c=>c.owner===0&&c.gov===k);
-const govAway=c=>c.gov&&GENS[c.gov]?(W.used[c.gov]?'출진 중':W.injured[c.gov]?`부상 ${W.injured[c.gov]}시간`:''):'';
+const govAway=c=>c.gov&&heroOf(c.gov)?(W.used[c.gov]?'출진 중':W.injured[c.gov]?`부상 ${W.injured[c.gov]}시간`:''):'';
 function govActive(c){return!!(c&&c.owner===0&&c.gov&&!govAway(c))}
 function polMul(c,kind){
  if(!W||!govActive(c))return 1;const k=OFFICERS[c.gov]?1:.7,p=c.policy||'bal',sp=OFFICERS[c.gov]?.spec;let m=1;
@@ -24,7 +24,7 @@ function polMul(c,kind){
  else{if(p==='bal')m+=.08*k;if(p==='mil')m-=.1;if(p==='calm')m-=.15;if(sp==='gold')m+=.3}
  return m}
 function moraleBonus(c){if(!govActive(c))return 0;return(c.policy==='calm'?8*(OFFICERS[c.gov]?1:.7):0)+(OFFICERS[c.gov]?.spec==='calm'?10:0)}
-const govDefMul=c=>govActive(c)&&GENS[c.gov]?1.15:1;
+const govDefMul=c=>govActive(c)&&heroOf(c.gov)?1.15:1;
 // 턴 종료 때 태수가 할 일 하나. 부작용 없이 계획만 돌려주고, run()이 실제로 실행한다.
 function govPlan(c){
  if(!govActive(c))return null;
@@ -56,7 +56,7 @@ function setGov(c,k){
 }
 function govModal(c){
  const keys=GOV_KEYS();
- const row=k=>{const at=govOf(k),inj=GENS[k]&&W.injured[k];return`<div class="cand ${c.gov===k?'cur':''} ${inj?'off':''}" data-g="${k}">${govMedal(k)}<div><b>${govName(k)}</b> <small>${govDesc(k)}</small>${GENS[k]?'<br><small>출진하거나 부상당하면 그 시간 동안 태수 효과가 멈춘다</small>':''}</div><small>${c.gov===k?'현재 태수':at?`${at.name} 태수`:inj?`부상 ${inj}시간`:'대기'}</small></div>`};
+ const row=k=>{const at=govOf(k),inj=heroOf(k)&&W.injured[k];return`<div class="cand ${c.gov===k?'cur':''} ${inj?'off':''}" data-g="${k}">${govMedal(k)}<div><b>${govName(k)}</b> <small>${govDesc(k)}</small>${heroOf(k)?'<br><small>출진하거나 부상당하면 그 시간 동안 태수 효과가 멈춘다</small>':''}</div><small>${c.gov===k?'현재 태수':at?`${at.name} 태수`:inj?`부상 ${inj}시간`:'대기'}</small></div>`};
  return modal(`${c.name} 태수 임명`,`<p class="sub">문관은 출진하지 않아 늘 자리를 지킨다. 무장은 전투에 쓰면 그동안 내정이 멈춘다.</p>${keys.map(row).join('')}`,c.gov?['닫기','해임']:['닫기'],{onOpen:b=>{
   b.querySelectorAll('.cand').forEach(el=>el.onclick=()=>{if(el.classList.contains('off'))return;const k=el.dataset.g;if(c.gov!==k){setGov(c,k);log(`${c.name} 태수로 ${govName(k)}을(를) 임명했습니다.`,'g')}b.querySelector('.mbtns button').click()});
  }}).then(i=>{if(i===1){log(`${c.name} 태수 ${govName(c.gov)}을(를) 해임했습니다.`);c.gov=null}renderWorldUI()});

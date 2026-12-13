@@ -103,7 +103,7 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
     const g = __game, R = g.R;
     R.guanyu.traits = ['scout', 'march', 'van', 'chase', 'disc', 'disc', 'firm', 'flank', 'sur', 'combo'];
     R.zhangfei.lv = 60; R.zhangfei.awk = 0; R.zhangfei.traits = ['wall', 'last', 'guard', 'terrain', 'inspire', 'medit'];
-    g.runBattle({ kind: 'siege', title: '특성 시험', pUnits: ['guanyu', 'zhangfei'].map(k => ({ key: k, troops: 2000 })), eUnits: [g.enemyGen(['수비장', '守'], 2000, -1, false), g.enemyGen(['부장', '副'], 2000, -1, false)], wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
+    g.runBattle({ kind: 'siege', title: '특성 시험', pUnits: ['guanyu', 'zhangfei'].map(k => ({ key: k, troops: 2000 })), eUnits: [g.enemyGen(['수비장', '수'], 2000, -1, false), g.enemyGen(['부장', '부'], 2000, -1, false)], wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
   });
   await p.waitForTimeout(1200);
   r = await p.evaluate(() => {

@@ -19,7 +19,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   // 세계가 무작위라 적 부대 수가 달라지지 않도록, 부대 구성을 정해서 전투를 직접 연다 (아군 3, 적 3)
   await p.evaluate(() => {
     const g = __game;
-    const eUnits = [['수비장', '守'], ['부장', '副'], ['궁병장', '弓']].map(n => g.enemyGen(n, 900, -1, false));
+    const eUnits = [['수비장', '수'], ['부장', '부'], ['궁병장', '궁']].map(n => g.enemyGen(n, 900, -1, false));
     g.runBattle({ kind: 'siege', title: '사기 시험', pUnits: ['guanyu', 'zhangfei', 'zhaoyun'].map(k => ({ key: k, troops: 800 })), eUnits, wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
   });
   await p.waitForTimeout(1200);

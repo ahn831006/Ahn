@@ -59,7 +59,7 @@ function recruitCands(ev){const un=ORDER.filter(k=>!R[k].owned),t=k=>GENS[k].rec
 function recruitHero(ev){
  if(ev.kind==='city'&&(W.recruits||0)>=RECRUIT_CAP)return null;
  const k=recruitCands(ev)[0];if(!k)return null;
- R[k].owned=true;if(ev.kind==='city')W.recruits=(W.recruits||0)+1;saveRoster();return k}
+ addHero(k);if(ev.kind==='city')W.recruits=(W.recruits||0)+1;saveRoster();return k} // 개체 rev1: 첫 개체로 얻는다(id = 키)
 const subj=n=>josa(n,'이','가').slice(n.length);
 const CLS={cav:{n:'기병',f:3,hl:3},inf:{n:'보병',f:2,hl:2},str:{n:'책사',f:2,hl:2},heal:{n:'의원',f:2,hl:2},arc:{n:'궁병',f:2,hl:2}};
 const SIZE={s:{n:'소도시',mul:1,pop:18000,r:11},m:{n:'중도시',mul:1.2,pop:26000,r:13},l:{n:'대도시',mul:1.45,pop:36000,r:15},c:{n:'황도급',mul:1.7,pop:46000,r:17}};

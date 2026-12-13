@@ -174,7 +174,7 @@ const figures=new Image();
 figures.src='asset:battle-figures.webp';
 const HERO_CELL={guanyu:0,zhangfei:1,zhaoyun:2,zhuge:3,huatuo:4,lubu:5,zhouyu:6};
 function figureIndex(u){
- return HERO_CELL[u.key] ?? (u.boss?7:u.cls==='cav'?8:9);
+ return HERO_CELL[u.key&&pkOf(u.key)] ?? (u.boss?7:u.cls==='cav'?8:9);
 }
 function paintFigure(c,id,x,y,h,flip=false){
  c.save();
@@ -209,7 +209,7 @@ const faceImages=['--faces','--more'].map(key=>{
  const img=new Image();img.src=getComputedStyle(document.documentElement).getPropertyValue(key).trim().slice(4,-1).replaceAll('"','');return img;
 });
 function badge(c,u,r){
- const key=portraitKey(u)||ORDER.find(k=>GENS[k].name===u.name);
+ const key=portraitKey(u)||ORDER.find(k=>heroOf(k).name===u.name);
  const i=FACE[key]??(u.side==='e'?31:32),big=i>=8,j=big?i-8:i;
  const img=faceImages[+big],n=big?5:4,l=img.naturalWidth/n;
  if(!l)return;

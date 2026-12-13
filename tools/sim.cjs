@@ -84,7 +84,7 @@ if (!VARIANTS) { console.error('비교 묶음은 ' + Object.keys(SETS).join(', '
           new Function('g', v.apply)(g); // rev3: 판마다 다시 맞춘다 (전투 경험치로 레벨이 변하지 않게)
           g.SIM.seed = 1000 + i * 7919;
           g.simSeed(g.SIM.seed); // rev2: 적 부대 생성도 같은 씨앗에서 시작
-          const eUnits = sc.enemy.map((t, j) => g.enemyGen([['수비장', '守'], ['부장', '副'], ['궁병장', '弓']][j % 3], t, -1, false));
+          const eUnits = sc.enemy.map((t, j) => g.enemyGen([['수비장', '수'], ['부장', '부'], ['궁병장', '궁']][j % 3], t, -1, false));
           out.push(await g.autoBattle({ kind: sc.kind, title: 'sim', pUnits: sc.heroes.map(k => ({ key: k, troops: sc.per })), eUnits, wall: sc.wall, wallDmg: 0, maxRound: sc.kind === 'defense' ? 15 : 20, size: 'm', forts: { tower: 0, bastion: 0 } }));
         }
         g.SIM.seed = 0;

@@ -1,4 +1,4 @@
-/* ---- 장수 RPG 성장 rev2 (rev2: 특성·각성 연결, 초기화권이 특성도 되돌림) · docs/장수성장_설계.md ----
+/* ---- 장수 RPG 성장 rev3 (rev3: 개체 초기값·변종 반영, hero:levelup 이벤트 · rev2: 특성·각성 연결, 초기화권이 특성도 되돌림) · docs/장수성장_설계.md ----
    능력치 6종을 기존 atk·def 위에 얹는다. 수치는 GROW 한 곳. 특성·각성은 2단계에서 넣는다(자리만 저장). */
 const STAT_KEYS=['str','agi','vit','ldr','int','foc'];
 const STAT_NAME={str:'힘',agi:'민첩',vit:'체력',ldr:'통솔',int:'지력',foc:'집중'};
@@ -13,7 +13,7 @@ const GROW={maxLv:100,perLv:3,
  base:{inf:{str:8,agi:2,vit:8,ldr:8,int:2,foc:2},cav:{str:9,agi:7,vit:4,ldr:6,int:2,foc:2},arc:{str:6,agi:8,vit:3,ldr:4,int:2,foc:7},
        str:{str:1,agi:3,vit:3,ldr:6,int:10,foc:7},heal:{str:1,agi:3,vit:5,ldr:5,int:9,foc:7}}};
 const lvMul=k=>1+GROW.lvRate*((R[k]?.lv||1)-1);
-const baseStats=k=>GENS[k].stats||GROW.base[GENS[k].cls];   // 장수 개인값(GENS[k].stats)이 있으면 그쪽을 쓴다
+const baseStats=k=>heroOf(k).stats||GROW.base[heroOf(k).cls];   // 장수 개인값(heroOf(k).stats)이 있으면 그쪽을 쓴다
 // 찍은 점수 n 의 유효 점수 (점감)
 function effPts(n){let e=0;for(const[w,r]of GROW.tiers){const t=Math.min(n,w);e+=t*r;n-=t;if(n<=0)break}return e}
 // 저장 값 보정: 없는 칸을 채운다. 예전 저장은 레벨만큼의 자유 능력치를 받는다.
@@ -22,15 +22,17 @@ function normR(k){const r=R[k];if(!r)return;r.lv=clamp(r.lv|0||1,1,GROW.maxLv);r
 const awkBase=k=>(R[k]?.awk||0)>=2?AWK.base:0;                              // 2차 각성: 초기값 +5
 const statEff=(k,s)=>baseStats(k)[s]+awkBase(k)+effPts(R[k]?.pts?.[s]||0);  // 초기값 + 유효 점수
 const statRaw=(k,s)=>baseStats(k)[s]+awkBase(k)+(R[k]?.pts?.[s]||0);        // 화면에 보이는 값
-const atkStat=k=>['str','heal'].includes(GENS[k].cls)?'int':'str';
+const atkStat=k=>['str','heal'].includes(heroOf(k).cls)?'int':'str';
+const atkIv=k=>atkStat(k)==='int'?'int':'pow';   // 공격에 쓰이는 개체 초기값: 물리 병종은 무력, 책사·의원은 지력
 // 능력치가 주는 배율·보정. what: atk def heal tac mp fat mor
 function growOf(k,what){
  const e=s=>statEff(k,s);
  switch(what){
-  case 'atk':return 1+GROW.rate*e(atkStat(k));
-  case 'def':return 1+GROW.rate*e('ldr');
-  case 'heal':return 1+GROW.rate*e('int');
-  case 'tac':return 1+GROW.rate*e('agi');
+  // 개체 초기값(뽑기 4종)은 성장과 곱으로만 만난다
+  case 'atk':return (1+ivOf(k,atkIv(k)))*(1+GROW.rate*e(atkStat(k)));
+  case 'def':return (1+ivOf(k,'ldr'))*(1+GROW.rate*e('ldr'));
+  case 'heal':return (1+ivOf(k,'int'))*(1+GROW.rate*e('int'));
+  case 'tac':return (1+ivOf(k,'agi'))*(1+GROW.rate*e('agi'));
   case 'mp':return 1+GROW.mpRate*e('foc');
   case 'fat':return Math.max(.5,1-GROW.fatRate*e('vit'))*(1-traitVal(k,'rest'));
   case 'mor':return Math.floor(e('ldr')/GROW.morPer)+((R[k]?.awk||0)>=2?AWK.mor:0);
@@ -49,5 +51,6 @@ function resetStats(k){const r=R[k];const used=STAT_KEYS.reduce((a,s)=>a+r.pts[s
 const expNeed=lv=>lv*120;
 function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=Math.round(n*(1+traitVal(k,'train')));let up=false;
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
+ if(up)BEV.emit('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});
  if(r.lv>=GROW.maxLv)r.exp=0;return up}
 expose({GROW,STAT_KEYS,effPts,statEff,growOf,allocStat,autoAlloc,resetStats,gainExp,lvMul,normR});

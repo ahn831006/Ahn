@@ -3,9 +3,9 @@ function log(msg,cls=''){const el=document.createElement('div');el.textContent=m
 // Portrait indices remain stable when the recruitment order changes.
 const FACE={...Object.fromEntries("liubei machao huangzhong pangtong caocao xiahoudun xiahouyuan zhangliao dianwei xuchu simayi guojia sunquan sunce huanggai ganning luxun daqiao xiaoqiao diaochan dongzhuo yuanshao".split(" ").map((k,i)=>[k,i+8])),guanyu:0,zhangfei:1,zhaoyun:2,zhuge:3,huatuo:4,lubu:5,zhouyu:6,zhangjiao:7};
 function faceStyle(i){if(i>=8)return (i-8)%5*25+"% "+Math.floor((i-8)/5)*25+"%";return (i%4)*100/3+'% '+Math.floor(i/4)*100+'%'}
-function portraitKey(u){return u.boss?'zhangjiao':u.key}
+function portraitKey(u){return u.boss?'zhangjiao':u.key?pkOf(u.key):u.key} // 개체 id → 인물 키 (그림은 인물 기준)
 function medal(k,big){
- const g=GENS[k],i=FACE[k];
+ const g=heroOf(k),i=FACE[pkOf(k)];
  if(Number.isInteger(i))return `<span class="med face${i>=8?' extra':''}${big?' big':''}" role="img" aria-label="${g?.name||'장각'}" style="--face:${faceStyle(i)}"></span>`;
  return `<span class="med${big?' big':''}" style="--c:${g.c}">${g.h}</span>`}
 function medalRaw(h,c,big){return `<span class="med${big?' big':''}" style="--c:${c}">${h}</span>`}

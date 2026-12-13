@@ -21,13 +21,14 @@ function heroStatus(k){
  return{code:'idle',label:'',sortie:true,defend:true}}
 // 편성 검사. use: 'sortie'|'defend', vsBoss: 장각이 상대인 전투. 문제가 있으면 bad 에 [키, 이유] 를 담는다.
 function assignHeroes(keys,use,vsBoss){
- const bad=[],seen=new Set();
- keys.forEach(k=>{const st=GENS[k]&&R[k]?.owned?heroStatus(k):null;
+ const bad=[],seen=new Set(),people=new Set();
+ keys.forEach(k=>{const st=heroOf(k)&&R[k]?.owned?heroStatus(k):null;
   if(!st)bad.push([k,'보유하지 않은 장수']);
   else if(seen.has(k))bad.push([k,'같은 장수를 두 번 편성']);
+  else if(people.has(pkOf(k)))bad.push([k,'같은 인물은 한 전투에 한 명']);
   else if(!st[use])bad.push([k,st.label]);
-  else if(vsBoss&&GENS[k].bossTwin)bad.push([k,'장각 토벌전에는 출전할 수 없음']);
-  seen.add(k)});
+  else if(vsBoss&&heroOf(k).bossTwin)bad.push([k,'장각 토벌전에는 출전할 수 없음']);
+  seen.add(k);people.add(pkOf(k))});
  if(use==='sortie'&&keys.length>MAX_PARTY)bad.push(['','최대 '+MAX_PARTY+'명']);
  if(use==='defend'&&keys.length>DEF_PARTY)bad.push(['','최대 '+DEF_PARTY+'명']);
  return{ok:!bad.length,bad}}
@@ -38,6 +39,6 @@ function commitTroops(from,wander,amt){
  if(wander)W.wander.troops-=amt;else W.cities[from].troops-=amt;return amt}
 // 플레이어가 보유한 장수와 이름이 같은 적·동맹 장수는 다른 무장으로 바꿔 내보낸다.
 const SPARE_GENS={1:[['조인','인'],['서황','황'],['악진','악'],['우금','금']],2:[['주태','태'],['정보','정'],['한당','한'],['능통','통']],3:[['순우경','순'],['국의','국'],['심배','심'],['봉기','봉']]};
-function lordGens(o){const mine=new Set(ORDER.filter(k=>R[k].owned).map(k=>GENS[k].name));const spare=SPARE_GENS[o].filter(g=>!mine.has(g[0]));let i=0;
+function lordGens(o){const mine=new Set(heroIds().map(k=>GENS[pkOf(k)].name));const spare=SPARE_GENS[o].filter(g=>!mine.has(g[0]));let i=0;
  return LORDS[o].gens.map(g=>mine.has(g[0])&&spare[i]?spare[i++]:g)}
 

@@ -36,14 +36,14 @@ function readCheckpoint(){
 $('#resumeBtn').onclick=async()=>{
  const d=pending;if(!d)return;
  pending=null;
- W=d.W;R=d.R;ORDER.forEach(k=>normR(k));STATS=d.STATS;sel=d.sel;seed=d.seed;
+ W=d.W;R=d.R;STATS=d.STATS;Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)});sel=d.sel;seed=d.seed;
  Object.assign(camW,d.camW);Object.assign(camB,d.camB);
  $('#title').hidden=true;
  const b=d.battle;
  if(!b){scene='world';clampCam();showWorldUI();return}
  busy=b.cfg.kind==='defense';
  const res=await new Promise(resolve=>{
-  for(const u of b.units)if(!/^[가-힣]+$/.test(u.h))u.h=GENS[u.key]?.h||u.name[0];
+  for(const u of b.units)if(!/^[가-힣]+$/.test(u.h))u.h=heroOf(u.key)?.h||u.name[0];
   B={...b,resolve,phase:'p',state:'idle',hl:new Map(),vis:new Uint8Array(b.N*b.N),
    fallen:b.fallen.map(id=>b.units.find(u=>u.id===id)).filter(Boolean),
    fx:[],done:false,selU:null,reach:null,undo:null,preview:null};

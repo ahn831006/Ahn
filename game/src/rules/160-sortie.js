@@ -4,11 +4,11 @@ async function sortie(tid,fromId,wander){
  const org=wander?[]:originsFor(tid);if(!wander&&!org.length)return;
  let from=fromId!=null&&org.some(o=>o.id===fromId)?fromId:(org.length?org.sort((a,b)=>b.troops-a.troops)[0].id:null);
  const pool=()=>wander?W.wander.troops:Math.max(0,W.cities[from].troops-W.cities[from].training-200);
- const gens=ORDER.filter(k=>R[k].owned&&!(T.owner===BOSS&&GENS[k].bossTwin));let chosen=gens.filter(k=>heroStatus(k).sortie).sort((a,b)=>R[b].lv-R[a].lv).slice(0,MAX_PARTY);let amt=Math.min(pool(),4800);
+ const gens=heroIds().filter(k=>!(T.owner===BOSS&&heroOf(k).bossTwin));let chosen=gens.filter(k=>heroStatus(k).sortie).sort((a,b)=>R[b].lv-R[a].lv).slice(0,MAX_PARTY);let amt=Math.min(pool(),4800);
  const known=T.scout>=W.t||ADJ[tid].some(n=>W.cities[n].owner===0)||wander;
  const body=()=>`${wander?'':`<p>출발 <select id="sFrom">${org.map(o=>`<option value="${o.id}" ${o.id===from?'selected':''}>${o.name} (출진 가능 ${fmt(Math.max(0,o.troops-o.training-200))})</option>`).join('')}</select></p>`}
   <p>대상 <b>${T.name}</b> · ${oName(T.owner)} · 수비 ${known?fmt(T.troops):'?'} · 성벽 Lv${T.b.wall}${known&&fortText(T)?' · '+fortText(T):''}${T.wallDmg?` (손상 ${Math.round(T.wallDmg*100)}%)`:''}</p>
-  <p style="margin-bottom:2px">장수 선택 (최대 ${MAX_PARTY}명)</p><div class="chips" id="sGen">${gens.map(k=>{const hst=heroStatus(k),st=hst.sortie?'':hst.label,note=hst.sortie&&hst.label?' · '+hst.label:'';const gc=govOf(k);return`<span class="gchip ${chosen.includes(k)?'on':''} ${st?'off':''}" data-k="${k}">${medal(k)}<span>${GENS[k].name} <small>Lv${R[k].lv} ${CLS[GENS[k].cls].n}${st?' · '+st:note}${gc?' · '+gc.name+' 태수':''}</small></span></span>`}).join('')}</div>
+  <p style="margin-bottom:2px">장수 선택 (최대 ${MAX_PARTY}명)</p><div class="chips" id="sGen">${gens.map(k=>{const hst=heroStatus(k),st=hst.sortie?'':hst.label,note=hst.sortie&&hst.label?' · '+hst.label:'';const gc=govOf(k);return`<span class="gchip ${chosen.includes(k)?'on':''} ${st?'off':''}" data-k="${k}">${medal(k)}<span>${heroOf(k).name} <small>Lv${R[k].lv} ${CLS[heroOf(k).cls].n}${st?' · '+st:note}${gc?' · '+gc.name+' 태수':''}</small></span></span>`}).join('')}</div>
   <p style="margin-bottom:2px">병력 <b id="sAmt">${fmt(amt)}</b> <small class="sub" id="sPer"></small></p><input type="range" id="sRng" min="0" max="${pool()}" step="100" value="${amt}">
   <p class="sub" id="sCost"></p>`;
  const upd=b=>{const per=chosen.length?Math.floor(amt/chosen.length):0;b.querySelector('#sAmt').textContent=fmt(amt);b.querySelector('#sPer').textContent=chosen.length?`장수당 ${fmt(per)}`:'장수를 고르세요';
@@ -48,7 +48,7 @@ async function settleSortie(res,{tid,from,wander,amt}){
   T.owner=0;T.troops=Math.max(200,res.pTroops);T.wallDmg=res.wallDmg;T.morale=45;T.rebel=0;T.fresh=true;T.food=Math.max(T.food,600);
   if(!mine().some(c=>c.id===W.capital&&c.owner===0))W.capital=T.id;
   if(wasBoss){W.boss=null;W.gold+=3000;const got=recruitHero({kind:'boss'});if(!got)gainExp('lubu',300);gainBlueprint(BP.boss,'장각의 진영에서');
-   await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${got?`<p>${medal(got,true)} <b>${GENS[got].name}</b>${subj(GENS[got].name)} ${got==='lubu'?'당신의 무용에 감복해':'뜻을 꺾고'} 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
+   await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${got?`<p>${medal(got,true)} <b>${heroOf(got).name}</b>${subj(heroOf(got).name)} ${got==='lubu'?'당신의 무용에 감복해':'뜻을 꺾고'} 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
    if(W.alliance){const o=W.alliance.with;W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0]&&(W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0].troops+=1000)}}
   else{
    const p=await modal(`${T.name} 점령`,`<p>관청을 점령해 ${josa(T.name,'을','를')} 차지했습니다${res.auto?' (자동 전투)':''}. 남은 병력 ${fmt(T.troops)}${T.wallDmg?` · 성벽 손상 ${Math.round(T.wallDmg*100)}%`:''}.</p><p>점령 직후의 방침을 정하세요.</p>`,['일반 점령','약탈 (금화 +900, 민심 25)','선정 (금화 -400, 민심 70)'],{validate:i=>i!==2||W.gold>=400});
@@ -56,8 +56,8 @@ async function settleSortie(res,{tid,from,wander,amt}){
    if(rnd()<BP.city)gainBlueprint(1,`${T.name}의 관청에서`);
    const lordGone=was>=1&&was<4&&!W.cities.some(c=>c.owner===was);
    const gl=lordGone?recruitHero({kind:'lord',o:was}):null,gc=recruitHero({kind:'city',city:T});
-   if(gl)await modal('인재 등용',`<p>${medal(gl,true)} 세력을 잃은 <b>${GENS[gl].name}</b>${subj(GENS[gl].name)} 휘하에 들어왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다']);
-   if(gc)await modal('인재 등용',`<p>${medal(gc,true)} ${T.name}의 명성을 듣고 <b>${GENS[gc].name}</b>${subj(GENS[gc].name)} 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p><p class="sub">이번 시즌 성 점령 영입 ${W.recruits}/${RECRUIT_CAP}</p>`,['환영한다']);
+   if(gl)await modal('인재 등용',`<p>${medal(gl,true)} 세력을 잃은 <b>${heroOf(gl).name}</b>${subj(heroOf(gl).name)} 휘하에 들어왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다']);
+   if(gc)await modal('인재 등용',`<p>${medal(gc,true)} ${T.name}의 명성을 듣고 <b>${heroOf(gc).name}</b>${subj(heroOf(gc).name)} 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p><p class="sub">이번 시즌 성 점령 영입 ${W.recruits}/${RECRUIT_CAP}</p>`,['환영한다']);
   }
   log(`${josa(T.name,'을','를')} 점령했습니다!`,'g');
  }else{

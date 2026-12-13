@@ -4,7 +4,7 @@
    u.killNow: 이번 행동에서 격파함 · u.chained: 이번 라운드에 이미 얻음 · u.chain: 지금 연쇄 행동 중('move' | 'attack') */
 const CHAIN={on:true,attackers:['zhaoyun','machao','lubu','zhangliao']};
 CHAIN.attackers.forEach(k=>{if(GENS[k])GENS[k].chain='attack'});
-const chainKind=u=>u.key&&GENS[u.key]?.chain==='attack'?'attack':'move';
+const chainKind=u=>u.key&&heroOf(u.key)?.chain==='attack'?'attack':'move';
 // 행동을 마친 부대에 대해 부른다. 연쇄 행동을 얻었으면 true (그 부대는 아직 행동이 남았다).
 function grantChain(u){
  if(u.chain){u.chain=null;u.killNow=false;return false}

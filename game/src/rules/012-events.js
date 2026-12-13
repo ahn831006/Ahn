@@ -10,7 +10,7 @@ const BEV={
  // 최근 이벤트(최대 300개). 테스트와 디버깅용
  recent(n=50){return this._log.slice(-n)},clear(){this._log.length=0}};
 // 이벤트에 싣는 부대 요약. 원본 부대 객체가 아니라 그 순간의 값을 복사한 것이다.
-const uref=u=>u?{id:u.id,key:u.key||null,name:u.name,side:u.side,cls:u.cls,boss:!!u.boss,x:u.x,y:u.y,troops:u.troops,max:u.max,fdx:u.fdx??null,fdy:u.fdy??null}:null;
+const uref=u=>u?{id:u.id,key:u.key?pkOf(u.key):null,hid:u.key||null,variant:u.key?(R[u.key]?.variant||null):null,name:u.name,side:u.side,cls:u.cls,boss:!!u.boss,x:u.x,y:u.y,troops:u.troops,max:u.max,fdx:u.fdx??null,fdy:u.fdy??null}:null;
 // 조각마다 시험용 진입점(window.__game)에 값을 더할 때 쓴다. main 의 한 줄을 여럿이 고치지 않기 위함이다.
 const EXPOSE=[];const expose=o=>{EXPOSE.push(o)};
 expose({BEV});

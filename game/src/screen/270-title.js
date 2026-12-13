@@ -4,7 +4,7 @@ function showTitle(){scene='title';
  $('#resumeBtn').hidden=!pending;
  if(pending)$('#resumeBtn').textContent='이어하기 · '+pending.W.t+'시간'+(pending.battle?' · '+pending.battle.round+'라운드':'');
  $('#log').innerHTML='';['#top','#rank','#side','#mini','#bacts','#hint','#ucard'].forEach(s=>$(s).hidden=true);$('#title').hidden=false;
- $('#troster').innerHTML=ORDER.filter(k=>R[k].owned).map(k=>`<div>${medal(k,true)}<b>${GENS[k].name}</b>Lv${R[k].lv} · ${GENS[k].sk.name}</div>`).join('');
+ $('#troster').innerHTML=heroIds().map(k=>`<div>${medal(k,true)}<b>${heroOf(k).name}</b>Lv${R[k].lv} · ${heroOf(k).sk.name}</div>`).join('');
  $('#trec').textContent=STATS.seasons?`지난 기록 · ${STATS.seasons}시즌 참가, 1위 ${STATS.wins}회, 최다 보유 ${STATS.best}개 성`:'출발 성은 매 시즌 무작위로 정해집니다.';
  camW.z=zMin()*1.02;camW.x=520;camW.y=370}
 $('#goBtn').onclick=async()=>{

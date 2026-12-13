@@ -12,6 +12,7 @@
   "data/035-lines.js",
   "rules/040-roster-save.js",
   "rules/045-growth.js",
+  "rules/046-instances.js",
   "rules/047-traits.js",
   "rules/050-hero-status.js",
   "screen/060-ui-helpers.js",

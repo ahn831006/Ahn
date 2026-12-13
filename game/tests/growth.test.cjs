@@ -76,7 +76,7 @@ const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} != ${b}`
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const g = __game; g.R.zhaoyun.pts.agi = 50; g.R.zhaoyun.pts.foc = 50;
-    g.runBattle({ kind: 'siege', title: '성장 시험', pUnits: ['guanyu', 'zhaoyun'].map(k => ({ key: k, troops: 800 })), eUnits: [g.enemyGen(['수비장', '守'], 900, -1, false)], wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
+    g.runBattle({ kind: 'siege', title: '성장 시험', pUnits: ['guanyu', 'zhaoyun'].map(k => ({ key: k, troops: 800 })), eUnits: [g.enemyGen(['수비장', '수'], 900, -1, false)], wall: 1, wallDmg: 0, maxRound: 20, size: 'm', forts: { tower: 0, bastion: 0 } });
   });
   await p.waitForTimeout(1200);
   r = await p.evaluate(() => {

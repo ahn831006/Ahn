@@ -16,17 +16,21 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   await p.waitForTimeout(400);
   await p.click('#goBtn');
   await p.waitForTimeout(300);
-  await p.evaluate(async () => {
+  await p.evaluate(() => {
     const g = __game;
     for (const c of g.W.cities) {
       if (c.owner === 0) continue;
+      // 소도시가 900명 이하일 때 적이 한 부대만 나온다. 이 시나리오는 적 셋이 필요하다.
+      const previous = c.troops;
+      c.troops = 2700;
       g.sortie(c.id);
-      await new Promise(r => setTimeout(r, 60));
+      // 출진 창을 연 도시만 시험용 수비 병력을 유지한다.
       if (!document.querySelector('#modal').hidden && document.querySelector('#sGen')) break;
+      c.troops = previous;
     }
   });
   await p.click('.mbtns button >> nth=0');
-  await p.waitForTimeout(1200);
+  await p.waitForSelector('#nx');
   await p.evaluate(() => { window.__ev = []; __game.BEV.on('chain', e => window.__ev.push(e)); });
 
   // 준비: 아군 관우(일반)·조운(추가 공격 장수)과 적 셋만 남기고 평지에 세운다
@@ -40,7 +44,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
     window.place = place;
     return { n: es.length, kinds: [g.GENS.zhaoyun.chain, g.GENS.guanyu.chain || null], on: g.CHAIN.on };
   });
-  assert.ok(setup.n >= 2); assert.deepEqual(setup.kinds, ['attack', null]); assert.equal(setup.on, true);
+  assert.equal(setup.n, 3); assert.deepEqual(setup.kinds, ['attack', null]); assert.equal(setup.on, true);
 
   // 1. 일반 장수가 격파 → 행동이 끝나지 않고 '이동만' 연쇄. 공격 대상이 없고 필살기 버튼이 없다
   const r1 = await p.evaluate(async () => {

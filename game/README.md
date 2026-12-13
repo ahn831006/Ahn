@@ -79,6 +79,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/morale.test.cjs` — 사기 배율, 후방·기습·큰 피해·격파·대장 패배의 사기 변화, 연쇄 붕괴 제한, 붕괴와 병력 생환, 재정비·포위·이탈
 - `node game/tests/growth.test.cjs` — 예전 저장 호환, 점감, 레벨·능력치 배율, 자동 배분, 최대 레벨, 초기화권, 전투 반영
 - `node game/tests/instances.test.cjs` — 예전 저장 호환, 개체 id와 변종, 초기값과 성장의 곱, 재설정, 화면용 창구, 같은 인물 편성 제한, 이벤트
+- `node game/tests/hero-save.test.cjs` — 성장 화면 변경이 강제 종료·이어하기에도 정확히 한 번 반영, 저장 실패 처리, 자동 선발의 같은 인물 중복 방지, 등급 전 조합
 - `node game/tests/traits.test.cjs` — 특성 후보·강화·상한·조건, 다시 뽑기권·각성 아이템·초기화권, 각성 효과, 전투 반영
 - 밸런스 시뮬레이션: `node tools/sim.cjs 30 - morale` (양쪽을 AI로 돌려 승률·라운드·잔여 병력을 표로 출력. 마지막 값은 비교할 규칙: morale, chain, growth, traits)
 

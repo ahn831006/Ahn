@@ -26,7 +26,7 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
   assert.deepEqual(r.gy.iv, { pow: 0, ldr: 0, int: 0, agi: 0 }, '예전 장수의 초기 편차는 0');
   assert.deepEqual(r.gy.ivFree, { pow: 1, ldr: 1, int: 1, agi: 1 }, '무료 재설정 4회(초안)');
   assert.deepEqual([r.zy.lv, r.zy.pts.str, r.zy.pts.agi, r.zy.free, r.zy.traits, r.zy.awk, r.zy.rr], [31, 20, 10, 60, ['van', 'van', 'disc'], 1, 2], '성장 기록 유지');
-  assert.equal(r.grade, '일반'); assert.equal(r.n, 30, '인물 30칸');
+  assert.equal(r.grade, 'A', '편차 0 은 A'); assert.equal(r.n, 30, '인물 30칸');
   assert.ok(r.ids.includes('guanyu') && r.ids.includes('zhaoyun') && !r.ids.includes('lubu'), '보유 개체만');
 
   // 2. 개체 얻기: 첫 개체는 id = 키, 둘째부터 키#번호. 변종과 등급
@@ -42,11 +42,15 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
   });
   assert.equal(r.a, 'lubu'); assert.match(r.b, /^lubu#\d+$/); assert.match(r.c, /^lubu#\d+$/); assert.notEqual(r.b, r.c); assert.equal(r.bad, null);
   assert.match(r.wrong, /^guanyu#\d+$/); assert.equal(r.wrongVar, null, '다른 인물의 변종은 붙지 않는다');
-  assert.deepEqual(r.grades, ['일반', 'SSSS']);
+  assert.deepEqual(r.grades, ['A', 'SSSS']);
+  // 등급 rev2: +10% 인 능력치 한 개당 S 하나. 합계가 커도 +10% 가 아니면 세지 않는다
+  const gr = await p.evaluate(() => { const g = __game; const mk = iv => { const id = g.addHero('diaochan', { iv }); const x = g.gradeOf(id); return x; };
+    return [mk({ pow: .09, ldr: .09, int: .09, agi: .09 }), mk({ pow: .1, ldr: -.1, int: -.1, agi: -.1 }), mk({ pow: .1, ldr: .1, int: 0, agi: 0 }), mk({ pow: .1, ldr: .1, int: .1, agi: .09 }), mk({ pow: .1, ldr: .1, int: .1, agi: .1 }), mk({ pow: -.01, ldr: 0, int: 0, agi: 0 })]; });
+  assert.deepEqual(gr, ['A', 'S', 'SS', 'SSS', 'SSSS', 'B'], 'S 가 없으면 합계 0 이상 A, 음수 B');
   assert.ok(r.cIv.every(v => v >= -.1 && v <= .1 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-9), '무작위 초기값은 -10% ~ +10%, 1% 단위');
   assert.deepEqual(r.ha, { name: '여포', cls: 'cav' }); assert.deepEqual(r.hb, { name: '마법사 여포', cls: 'str', rng: 2, c: true });
   assert.deepEqual(r.pk, ['lubu', 'lubu']);
-  assert.deepEqual(r.ev.slice(0, 2), [['lubu', false, null, '일반'], [r.b, true, 'lubu_mage', 'SSSS']]);
+  assert.deepEqual(r.ev.slice(0, 2), [['lubu', false, null, 'A'], [r.b, true, 'lubu_mage', 'SSSS']]);
   const mage = r.b;
 
   // 3. 계산: 초기값은 성장과 곱으로만 만난다. 마법사 여포는 지력이 공격
@@ -81,6 +85,9 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
   assert.deepEqual(r.pend, { stat: 'pow', old: .03, value: .08 }, '껐다 켜도 대기 값이 그대로'); assert.deepEqual([r.mage, r.mageVar, r.mageGrade, r.str], [true, 'lubu_mage', 'SSSS', 10], '추가 개체와 성장도 저장된다');
   assert.deepEqual([r.keep, r.afterKeep, r.noFree], [true, .03, null]); assert.deepEqual([r.apply, r.ldr, r.none, r.badStat], [true, .09, false, null]);
   assert.deepEqual(Object.keys(r.items).sort(), ['awkItem', 'ivTix', 'rerollTix', 'resetTix']);
+  // 최고값(+10%)은 잠긴다: 굴릴 수 없고 무료 기회도 줄지 않는다
+  const lock = await p.evaluate(mage => { const g = __game, R = g.R; const before = { ...R[mage].ivFree }; const x = g.ivRoll(mage, 'pow', -.1); return { x, same: JSON.stringify(before) === JSON.stringify(R[mage].ivFree), pend: R[mage].ivPend, v: g.heroView(mage) }; }, mage);
+  assert.deepEqual([lock.x, lock.same, lock.pend], [null, true, null]); assert.deepEqual(lock.v.ivLocked, { pow: true, ldr: true, int: true, agi: true }); assert.deepEqual(lock.v.ivGrade, { pow: 'S', ldr: 'S', int: 'S', agi: 'S' }); assert.ok(lock.v.no > 0, '보유 번호');
   r = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem('cheonha.v1')); st.stats.ivTix = 1; localStorage.setItem('cheonha.v1', JSON.stringify(st)); });
   await p.reload();
   await p.waitForTimeout(400);
@@ -88,7 +95,7 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
   assert.deepEqual([r.ok, r.tix, r.pow, r.b], [true, 0, -.1, null], '재설정권 1장으로 1회');
 
   // 5. 화면용 창구
-  r = await p.evaluate(mage => { const g = __game; return { v: g.heroView(mage), n: g.heroList().length, ids: g.heroIds(), none: g.heroView('zhangjiao') }; }, mage);
+  r = await p.evaluate(mage => { const g = __game; return { v: g.heroView(mage), n: g.heroList().length, ids: g.heroIds(), none: g.heroView('dongzhuo') }; }, mage);
   assert.equal(r.none, null, '미보유는 없음'); assert.equal(r.n, r.ids.length);
   assert.deepEqual([r.v.id, r.v.key, r.v.name, r.v.variant, r.v.variantName, r.v.rare, r.v.grade, r.v.cls, r.v.art], [mage, 'lubu', '마법사 여포', 'lubu_mage', '마법사 여포', true, 'SSSS', 'str', 'lubu_mage']);
   assert.deepEqual(Object.keys(r.v.stats), ['str', 'agi', 'vit', 'ldr', 'int', 'foc']); assert.deepEqual(Object.keys(r.v.stats.int), ['name', 'base', 'pts', 'value', 'eff', 'text']);
@@ -114,33 +121,39 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
     o.ev = [ev.attacker.key, ev.attacker.hid, ev.attacker.variant];
     return o;
   }, mage);
-  assert.deepEqual([r.cls, r.rng, r.name, r.sk], ['str', 2, '마법사 여포', '뇌전술']); near(r.atk, 1, '부대 공격 = 변종 공격 × 레벨 × (초기값 × 성장)');
+  assert.deepEqual([r.cls, r.rng, r.name, r.sk], ['str', 2, '마법사 여포', '천뢰결계']); near(r.atk, 1, '부대 공격 = 변종 공격 × 레벨 × (초기값 × 성장)');
   assert.deepEqual(r.ev, ['lubu', mage, 'lubu_mage']);
   await p.waitForTimeout(600);
 
   // 7. 이벤트: 레벨업, 특성, 초기값
   r = await p.evaluate(mage => {
     const g = __game, R = g.R; window.__ev = []; ['hero:levelup', 'hero:trait'].forEach(t => g.BEV.on(t, e => window.__ev.push(e))); R[mage].lv = 9; R[mage].exp = 0; g.gainExp(mage, 9 * 120 + 1);
-    const t = g.traitOffer(mage)[0]; g.pickTrait(mage, t);
-    return { ev: window.__ev.map(e => [e.type, e.id, e.lv ?? null]), t };
+    const t = g.traitOffer(mage)[0]; const inBattle = g.pickTrait(mage, t);   // 전투 중에는 장수 변경을 받지 않는다
+    return { ev: window.__ev.map(e => [e.type, e.id, e.lv ?? null]), inBattle, err: g.heroErr, n: R[mage].traits.length };
   }, mage);
-  assert.deepEqual(r.ev, [['hero:levelup', mage, 10], ['hero:trait', mage, 1]]);
+  assert.deepEqual(r.ev, [['hero:levelup', mage, 10]]); assert.deepEqual([r.inBattle, r.n], [false, 0]); assert.match(r.err, /전투 중/);
 
   // 8. 장수 목록 화면에 두 여포가 따로 보이고, 성장 화면에 등급과 초기 능력치가 보인다
   await p.reload();
   await p.waitForTimeout(400);
   await p.click('#goBtn');
   await p.waitForTimeout(300);
+  r = await p.evaluate(mage => { const g = __game; const ev = []; g.BEV.on('hero:trait', e => ev.push([e.id, e.lv])); g.R[mage].lv = 10; const ok = g.pickTrait(mage, g.traitOffer(mage)[0]); return { ok, ev }; }, mage);
+  assert.deepEqual([r.ok, r.ev], [true, [[mage, 1]]], '전투 밖에서는 특성 선택과 이벤트');
   await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /장수/.test(x.textContent) && x.offsetParent).click());
   await p.waitForTimeout(200);
   assert.equal(await p.locator('[data-grow="lubu"]').count(), 1); assert.equal(await p.locator(`[data-grow="${mage}"]`).count(), 1);
   assert.match(await p.innerText('#mbox'), /마법사 여포/);
   await p.click(`[data-grow="${mage}"]`);
-  assert.match(await p.innerText('#mbox'), /등급 SSSS[\s\S]*무력 \+10%[\s\S]*재설정 \(무료\)/);
-  await p.click('[data-iv="pow"]');
+  assert.match(await p.innerText('#mbox'), /등급 SSSS[\s\S]*무력 \+10%[\s\S]*최고값/);
+  assert.equal(await p.locator('[data-iv]').count(), 0, '최고값인 칸에는 재설정 버튼이 없다');
+  await p.click('.mbtns button');
+  await p.click('[data-grow="lubu"]');
+  const int0 = await p.evaluate(() => __game.R.lubu.iv.int);
+  await p.click('[data-iv="int"]');
   assert.match(await p.innerText('#mbox'), /새 값 적용[\s\S]*기존 유지/);
   await p.click('[data-ivd="0"]');
-  assert.equal(await p.evaluate(m => __game.R[m].iv.pow, mage), .1, '기존 유지를 고르면 그대로');
+  assert.equal(await p.evaluate(() => __game.R.lubu.iv.int), int0, '기존 유지를 고르면 그대로');
 
   assert.deepEqual(errors, [], '페이지 오류가 없어야 한다: ' + errors.join(' | '));
   console.log('instances test: ok');

@@ -36,7 +36,7 @@ async function defendCity(c,a,remaining=[]){
   if(r.win)loseCity(c,a.o===RAID?RAID:a.o,r.att,`${c.name}이(가) ${foe}군에 함락되었습니다.`);
   else{log(`${c.name} 방어 성공. 남은 수비 병력 ${fmt(c.troops)}.`,'g');if(a.from!=null&&W.cities[a.from].owner===a.o)W.cities[a.from].troops+=r.att}
   renderWorldUI();return}
- const avail=heroIds().filter(k=>assignHeroes([k],'defend',a.o===BOSS).ok).sort((x,y)=>(c.gov===y)-(c.gov===x)||R[y].lv-R[x].lv).slice(0,DEF_PARTY);
+ const avail=uniquePeople(heroIds().filter(k=>assignHeroes([k],'defend',a.o===BOSS).ok).sort((x,y)=>(c.gov===y)-(c.gov===x)||R[y].lv-R[x].lv)).slice(0,DEF_PARTY); // 같은 인물은 한 명만 (태수 우선, 레벨순). 명단이 정해진 뒤에 참전·피로를 적는다
  avail.forEach(k=>{hs(k).def=W.t;addFat(k,FAT.defend)});
  const n=Math.max(1,avail.length);const per=Math.floor(c.troops/n);
  const pu=avail.length?avail.map(k=>({key:k,troops:per})):[{generic:{name:'수비대장',h:'수',cls:'inf',atk:70,def:75,mv:4,rng:1,vis:4},troops:c.troops}];

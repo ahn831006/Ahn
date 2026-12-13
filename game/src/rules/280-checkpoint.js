@@ -22,12 +22,16 @@ function checkpoint(){
 }
 // 예전 저장에 없는 장수는 기본값으로 채운다. 저장 버전(v:1)은 올리지 않는다.
 function normalizeSave(d){ORDER.forEach(k=>{if(!d.R[k])d.R[k]=defaultR(k)});d.W.hs=d.W.hs||{};d.W.back=d.W.back||{};d.W.recruits=d.W.recruits||0;d.W.cities.forEach(c=>{c.forts=c.forts||{tower:0,bastion:0}});return d}
+// 장수 변경 기록 번호(hv)가 큰 쪽의 장수·아이템 상태를 쓴다. 강제 종료로 두 저장 중 하나만 쓰인 경우를 맞춘다.
+function syncHeroState(d){const a=d.STATS.hv||0,b=STATS.hv||0;
+ if(a>b){R=d.R;STATS=d.STATS;Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)})}
+ else if(a<b){d.R=R;d.STATS=STATS}}
 function readCheckpoint(){
  try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY));
   if(d?.v!==1||d.W.over||d.W.season!==STATS.seasons+1||d.W.cities.length!==CITY_DEF.length||
      !d.R||d.STATS.seasons!==STATS.seasons)return null;
-  normalizeSave(d);
+  normalizeSave(d);syncHeroState(d);
   const b=d.battle;
   if(b&&(!b.cfg.resume||!Array.isArray(b.units)||!b.m.every(row=>row.length===b.N)||b.m.length!==b.N))return null;
   return d;

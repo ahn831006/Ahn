@@ -39,12 +39,15 @@ function traitOffer(k){
  let h=2166136261;for(const ch of `${k}|${n}|${r.rr||0}`){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
  const next=()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296};
  const out=[];while(out.length<3&&pool.length){out.push(pool.splice(Math.floor(next()*pool.length),1)[0])}return out}
-function pickTrait(k,t){if(!traitOffer(k).includes(t))return false;R[k].traits.push(t);saveRoster();BEV.emit('hero:trait',{id:k,trait:t,lv:traitLv(k,t)});return true}
+function _pickTrait(k,t){if(!traitOffer(k).includes(t))return false;R[k].traits.push(t);hev('hero:trait',{id:k,trait:t,lv:traitLv(k,t)});return true}
+const pickTrait=(...a)=>heroTx(()=>_pickTrait(...a));
 // 유료 아이템 (얻는 길은 아직 없다): 다시 뽑기권 STATS.rerollTix, 각성 아이템 STATS.awkItem
 const rerollTix=()=>STATS.rerollTix||0,awkItems=()=>STATS.awkItem||0;
-function rerollTraits(k){if(rerollTix()<1||traitPicks(k)<1)return false;STATS.rerollTix=rerollTix()-1;R[k].rr=(R[k].rr||0)+1;saveRoster();return true}
+function _rerollTraits(k){if(rerollTix()<1||traitPicks(k)<1)return false;STATS.rerollTix=rerollTix()-1;R[k].rr=(R[k].rr||0)+1;return true}
+const rerollTraits=(...a)=>heroTx(()=>_rerollTraits(...a));
 const awkReady=k=>R[k].awk<AWK.lv.length&&R[k].lv>=AWK.lv[R[k].awk];   // 레벨은 됐는가
-function awaken(k){if(!awkReady(k)||awkItems()<1)return false;STATS.awkItem=awkItems()-1;R[k].awk++;saveRoster();BEV.emit('awaken',{id:k,key:pkOf(k),name:heroOf(k).name,stage:R[k].awk});return true}
+function _awaken(k){if(!awkReady(k)||awkItems()<1)return false;STATS.awkItem=awkItems()-1;R[k].awk++;hev('awaken',{id:k,key:pkOf(k),name:heroOf(k).name,stage:R[k].awk});return true}
+const awaken=(...a)=>heroTx(()=>_awaken(...a));
 // 각성을 반영한 필살기 (부대마다 복사해서 쓴다)
 function heroSkill(k){const g=heroOf(k),a=R[k].awk||0;if(!a)return g.sk;const sk={...g.sk,cost:Math.max(10,g.sk.cost-AWK.skCost)};if(sk.mul)sk.mul=Math.round(sk.mul*(1+AWK.skMul[a])*1000)/1000;return sk}
 expose({dmgCalc:(a,d,m)=>dmgCalc(a,d,m),tac:(a,d)=>tac(a,d),traitMap,TRAITS,AWK,traitLv,traitVal,traitPicks,traitOffer,pickTrait,rerollTraits,awaken,awkReady,heroSkill});

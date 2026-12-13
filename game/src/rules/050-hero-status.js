@@ -19,6 +19,8 @@ function heroStatus(k){
  if(f>=FAT.max)return{code:'spent',label:`탈진 ${f}`,sortie:false,defend:true};
  if(f>=FAT.tired)return{code:'tired',label:`피로 ${f}`,sortie:true,defend:true};
  return{code:'idle',label:'',sortie:true,defend:true}}
+// 같은 인물의 개체가 둘 이상이면 앞의 것만 남긴다 (순서 유지). 자동 선발에 쓴다
+function uniquePeople(ids){const seen=new Set();return ids.filter(k=>{const p=pkOf(k);if(seen.has(p))return false;seen.add(p);return true})}
 // 편성 검사. use: 'sortie'|'defend', vsBoss: 장각이 상대인 전투. 문제가 있으면 bad 에 [키, 이유] 를 담는다.
 function assignHeroes(keys,use,vsBoss){
  const bad=[],seen=new Set(),people=new Set();

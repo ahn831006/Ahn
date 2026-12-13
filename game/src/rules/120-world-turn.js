@@ -29,16 +29,26 @@ function checkEnd(){
  if(W.t>SEASON_H)seasonEnd(null);
 }
 async function seasonEnd(unifier){
- if(W.over)return;W.over=true;clearCheckpoint();
+ if(W.over)return;W.over=true;   // rev2: 시즌 진행 저장은 영구 저장이 확인된 뒤에 지운다 (아래)
  const n=counts();const troopsOf=o=>W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0)+(o===0&&W.wander?W.wander.troops:0);
  const rank=[0,1,2,3].map(o=>({o,n:n[o]||0,tr:troopsOf(o)})).sort((a,b)=>b.n-a.n||b.tr-a.tr);
  const my=rank.findIndex(r=>r.o===0);const bonus=[400,250,150,80][my];
- const ups=heroIds().filter(k=>gainExp(k,bonus));
- STATS.seasons++;if(my===0){STATS.wins++;STATS.bp=bpCount()+BP.rank1}STATS.best=Math.max(STATS.best,n[0]||0);saveRoster();
+ // 시즌 정산 rev2 (GPT 교차 검증): 결과와 보상은 여기서 한 번만 계산한다. 이벤트는 저장이 확인된 뒤에 낸다.
+ const q=[];txq=q;let ups;try{ups=heroIds().filter(k=>gainExp(k,bonus))}finally{txq=null}
+ STATS.seasons++;if(my===0){STATS.wins++;STATS.bp=bpCount()+BP.rank1}STATS.best=Math.max(STATS.best,n[0]||0);
+ // 영구 저장이 확인될 때까지 시즌 진행 저장을 지우지 않는다. 실패하면 같은 결과를 다시 저장할 뿐 다시 계산하지 않는다(보상 중복 없음).
+ // 저장 전에 종료하면 영구 저장에는 보상이 없고 시즌 진행 저장이 남아 있으므로, 이어하기로 돌아와 한 번만 정산된다.
+ // 저장 후에 종료하면 시즌 번호가 달라져 남은 시즌 진행 저장은 읽지 않는다(readCheckpoint).
+ while(!saveRosterStrict()){
+  await modal('저장 실패',`<p>시즌 결과를 저장하지 못했습니다. 저장 공간을 확인한 뒤 [저장 다시 시도]를 눌러 주세요.</p><p class="sub">결과와 보상은 이미 정해졌고 한 번만 반영됩니다. 지금 게임을 닫으면 다음에 이어하기로 돌아와 시즌이 다시 마무리됩니다.</p>`,['저장 다시 시도']);
+ }
+ if(heroHold){const hq=heroHold.q;heroHold=null;heroErr='';hq.forEach(([t,d])=>BEV.emit(t,d))}  // 확인 중이던 장수 변경도 이 저장에 함께 들어갔다
+ q.forEach(([t,d])=>BEV.emit(t,d));
+ clearCheckpoint();
  const head=unifier!=null?(unifier===0?'천하통일!':`${LORDS[unifier].name}의 천하통일`):(my===0?'시즌 1위':'시즌 종료');
  await modal(head,`<p>${unifier!=null?`${oName(unifier)}이(가) 16개 성을 모두 차지했습니다.`:`${SEASON_H}시간이 지났습니다. 보유 성 수로 순위를 정합니다 (동률이면 총 병력).`}</p>
   <div class="scroll"><table><tr><th>순위</th><th>군주</th><th>성</th><th>병력</th></tr>${rank.map((r,i)=>`<tr${r.o===0?' style="color:var(--gold2)"':''}><td>${i+1}</td><td>${r.o===0?'나':LORDS[r.o].name}</td><td>${r.n}</td><td>${fmt(r.tr)}</td></tr>`).join('')}</table></div>
   <p>보상 · 보유 장수 전원 경험치 +${bonus}${ups.length?` · 레벨 업: ${ups.map(k=>heroOf(k).name).join(', ')}`:''}</p><p class="sub">전장 영토와 건물은 초기화되고, 장수 레벨과 영입한 장수는 개인 영지에 남습니다.</p>`,['다음 시즌']);
  W=newWorld();sel=-1;showTitle();
 }
-
+expose({checkEnd});

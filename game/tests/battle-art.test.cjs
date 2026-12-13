@@ -8,6 +8,9 @@ const path = require('node:path');
   try {
     const page = await browser.newPage({viewport:{width:844,height:390},hasTouch:true});
     await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    const portraits = page.locator('#troster .face');
+    assert.equal(await portraits.count(),5);
+    assert.equal(await portraits.first().getAttribute('aria-label'),'관우');
     await page.click('#goBtn');
     await page.evaluate(() => {
       for(let i=0; i<16 && document.querySelector('#modal').hidden; i++) __game.sortie(i);
@@ -26,6 +29,7 @@ const path = require('node:path');
       for(const {id,x,y} of labels) {
         await page.touchscreen.tap(x,y);
         assert.equal(await page.evaluate(()=>__game.B.selU?.id),id);
+        assert.ok(await page.isVisible('#ucard .face'));
         await page.click('#aC');
       }
     }
@@ -33,6 +37,7 @@ const path = require('node:path');
     // Place the first general on each approach and tap the red door, below the roof.
     await page.setViewportSize({width:844,height:390});
     for(const [x,y] of [[8,4],[4,8]]) {
+      if(y===8)await page.click('#bSkip');
       const {hp,id} = await page.evaluate(([x,y])=>{
         const {B,camB,iso,computeVision}=__game;
         const u=B.units.find(o=>o.side==='p');
@@ -47,11 +52,15 @@ const path = require('node:path');
       await page.waitForFunction(id=>__game.visibleLabels.some(l=>l.id===id),id);
       await page.touchscreen.tap(422+(x===8?48:-48),252);
       await page.waitForFunction(id=>__game.B.selU?.id===id,id,{timeout:2500});
+      // Discard the previous hit before testing the effects toggle.
+      await page.evaluate(()=>{__game.B.fx.length=0});
       await page.touchscreen.tap(422+(x===8?12:-12),228);
       await page.waitForFunction(([x,y,hp])=>{
         const b=__game.B;
         return !b.anim && b.gates.find(g=>g.x===x&&g.y===y).hp<hp;
       },[x,y,hp],{timeout:3500});
+      const impact = await page.evaluate(()=>__game.B.fx.some(f=>f.k==='impact'));
+      assert.equal(impact,y!==8);
     }
     console.log('passed both gate doors');
   } finally {

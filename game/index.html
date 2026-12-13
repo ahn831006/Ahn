@@ -305,7 +305,14 @@ const DRAFT_HEROES=[
  ['luxun','육손','遜','str'],['daqiao','대교','大','heal'],['xiaoqiao','소교','小','str'],
  ['diaochan','초선','貂','str'],['dongzhuo','동탁','卓','inf'],['yuanshao','원소','紹','inf'],['zhangjiao','장각','角','str']];
 const START_KEYS=['liubei','guanyu','zhangfei','zhaoyun','zhuge','huatuo'];
-const RECRUIT={lubu:{type:'boss',boss:'zhangjiao'},zhouyu:{type:'city',size:'l'}};
+/* 영입 rev1 · type: boss 장각 토벌(표 순서대로 한 명씩) · size 대도시 이상 점령 · city 연고 성 점령 · lord 그 세력의 마지막 성을 직접 점령 */
+const RECRUIT={lubu:{type:'boss'},zhangjiao:{type:'boss'},zhouyu:{type:'size'},
+ caocao:{type:'lord',lord:1},sunquan:{type:'lord',lord:2},yuanshao:{type:'lord',lord:3},
+ machao:{type:'city',city:'장안'},diaochan:{type:'city',city:'장안'},huangzhong:{type:'city',city:'강릉'},ganning:{type:'city',city:'강릉'},pangtong:{type:'city',city:'양양'},
+ xuchu:{type:'city',city:'허창'},guojia:{type:'city',city:'허창'},xiahoudun:{type:'city',city:'진류'},xiahouyuan:{type:'city',city:'한중'},
+ zhangliao:{type:'city',city:'수춘'},daqiao:{type:'city',city:'수춘'},dianwei:{type:'city',city:'완'},simayi:{type:'city',city:'낙양'},dongzhuo:{type:'city',city:'낙양'},
+ luxun:{type:'city',city:'건업'},sunce:{type:'city',city:'건업'},huanggai:{type:'city',city:'시상'},xiaoqiao:{type:'city',city:'시상'}};
+const RECRUIT_CAP=2; // 한 시즌에 성 점령(size·city)으로 영입할 수 있는 장수 수. 보스·세력 멸망 영입은 세지 않는다
 DRAFT_HEROES.forEach(([k,name,h,cls])=>{const [atk,def,mv,rng,vis]=DRAFT_ST[cls];GENS[k]={name,h,cls,atk,def,mv,rng,vis,lv0:3,sk:{...DRAFT_SK[cls]},draft:true}});
 for(const n in HERO_KEYS)HERO_KEYS[n].forEach(k=>{const g=GENS[k];g.nation=n;g.c=g.c||NATIONS[n].c;g.passive=g.passive||null;g.skills=g.skills||[];g.bonds=g.bonds||[];g.officer=null;g.draft=!!g.draft;
  g.recruit=START_KEYS.includes(k)?{type:'start'}:RECRUIT[k]||{type:'none'}});
@@ -313,7 +320,19 @@ GENS.zhangjiao.bossTwin=true; // 월드 보스 장각과 같은 인물. 장각 �
 const ORDER=Object.values(HERO_KEYS).flat();
 const MAX_PARTY=5; // 한 번 출진에 데려가는 장수 수 (편성 rev1: 4 → 5)
 const defaultR=k=>({lv:GENS[k].lv0,exp:0,owned:GENS[k].recruit.type==='start'});
-const recruitText=k=>{const r=GENS[k].recruit;return r.type==='boss'?'월드 보스 장각 토벌 시 합류':r.type==='city'?'대도시를 점령하면 등용':'영입 조건 미정'};
+const recruitText=k=>{const r=GENS[k].recruit;return r.type==='boss'?(k==='lubu'?'월드 보스 장각 토벌 시 합류':'여포 합류 뒤 장각을 다시 토벌하면 합류'):r.type==='size'?'대도시를 점령하면 등용':r.type==='city'?`${r.city} 점령 시 등용`:r.type==='lord'?`${LORDS[r.lord].name} 세력의 마지막 성을 직접 점령하면 합류`:'영입 조건 미정'};
+// 사건에 맞는 미보유 장수를 순서대로 돌려준다. ev: {kind:'boss'} | {kind:'city',city} | {kind:'lord',o}
+function recruitCands(ev){const un=ORDER.filter(k=>!R[k].owned),t=k=>GENS[k].recruit;
+ if(ev.kind==='boss')return un.filter(k=>t(k).type==='boss');
+ if(ev.kind==='lord')return un.filter(k=>t(k).type==='lord'&&t(k).lord===ev.o);
+ const big=ev.city.size==='l'||ev.city.size==='c';
+ return[...un.filter(k=>t(k).type==='city'&&t(k).city===ev.city.name),...(big?un.filter(k=>t(k).type==='size'):[])]}
+// 조건에 맞는 장수 한 명을 영구 보유로 바꾸고 키를 돌려준다. 없거나 시즌 상한에 걸리면 null
+function recruitHero(ev){
+ if(ev.kind==='city'&&(W.recruits||0)>=RECRUIT_CAP)return null;
+ const k=recruitCands(ev)[0];if(!k)return null;
+ R[k].owned=true;if(ev.kind==='city')W.recruits=(W.recruits||0)+1;saveRoster();return k}
+const subj=n=>josa(n,'이','가').slice(n.length);
 const CLS={cav:{n:'기병',f:3,hl:3},inf:{n:'보병',f:2,hl:2},str:{n:'책사',f:2,hl:2},heal:{n:'의원',f:2,hl:2},arc:{n:'궁병',f:2,hl:2}};
 const SIZE={s:{n:'소도시',mul:1,pop:18000,r:11},m:{n:'중도시',mul:1.2,pop:26000,r:13},l:{n:'대도시',mul:1.45,pop:36000,r:15},c:{n:'황도급',mul:1.7,pop:46000,r:17}};
 const CITY_DEF=[['계',700,95,'m'],['업',640,205,'l'],['북해',830,235,'s'],['진류',660,315,'s'],['낙양',525,295,'c'],['장안',380,285,'c'],['허창',605,385,'c'],['서주',790,355,'m'],['한중',300,385,'s'],['완',520,430,'m'],['수춘',725,455,'m'],['양양',500,515,'l'],['건업',835,525,'l'],['성도',195,515,'l'],['강릉',455,595,'m'],['시상',690,595,'m']];
@@ -446,7 +465,7 @@ function newWorld(){
  if(starts.length<4){starts=[...cities.keys()].sort(()=>rnd()-.5).slice(0,4)}
  starts.forEach((id,o)=>{const c=cities[id];c.owner=o;c.troops=3200;c.food=2500;c.morale=65});
  return{t:1,season:(STATS.seasons||0)+1,gold:2600,fatigue:0,cities,capital:starts[0],alliance:null,allyCd:0,truce:{},boss:null,raids:[],used:{},injured:{},
-  wander:null,sortied:false,hunted:false,reserve:800,elim:{},eventsDone:{},over:false,uniqueTaken:{},hs:{},back:{}};
+  wander:null,sortied:false,hunted:false,reserve:800,elim:{},eventsDone:{},over:false,uniqueTaken:{},hs:{},back:{},recruits:0};
 }
 function gdist(a,b){const d=new Array(16).fill(-1);d[a]=0;const q=[a];while(q.length){const x=q.shift();for(const n of ADJ[x])if(d[n]<0){d[n]=d[x]+1;q.push(n)}}return d[b]}
 const mine=()=>W.cities.filter(c=>c.owner===0);
@@ -903,13 +922,16 @@ async function settleSortie(res,{tid,from,wander,amt}){
   if(wander)W.wander=null;
   T.owner=0;T.troops=Math.max(200,res.pTroops);T.wallDmg=res.wallDmg;T.morale=45;T.rebel=0;T.fresh=true;T.food=Math.max(T.food,600);
   if(!mine().some(c=>c.id===W.capital&&c.owner===0))W.capital=T.id;
-  if(wasBoss){W.boss=null;W.gold+=3000;const first=!R.lubu.owned;R.lubu.owned=true;if(!first)gainExp('lubu',300);
-   await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${first?`<p>${medal('lubu',true)} <b>여포</b>가 당신의 무용에 감복해 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
+  if(wasBoss){W.boss=null;W.gold+=3000;const got=recruitHero({kind:'boss'});if(!got)gainExp('lubu',300);
+   await modal('장각 토벌!',`<p>황건적을 물리치고 ${josa(T.name,'을','를')} 되찾았습니다. 금화 +3,000.</p>${got?`<p>${medal(got,true)} <b>${GENS[got].name}</b>${subj(GENS[got].name)} ${got==='lubu'?'당신의 무용에 감복해':'뜻을 꺾고'} 합류했습니다. 개인 영지에 영구 보유됩니다.</p>`:''}${W.alliance?`<p>동맹 ${LORDS[W.alliance.with].name}도 기본 보상을 받았습니다. 이제 동맹을 해체하고 다시 경쟁할 수 있습니다.</p>`:''}`,['확인']);
    if(W.alliance){const o=W.alliance.with;W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0]&&(W.cities.filter(c=>c.owner===o).sort((a,b)=>b.troops-a.troops)[0].troops+=1000)}}
   else{
    const p=await modal(`${T.name} 점령`,`<p>관청을 점령해 ${josa(T.name,'을','를')} 차지했습니다${res.auto?' (자동 전투)':''}. 남은 병력 ${fmt(T.troops)}${T.wallDmg?` · 성벽 손상 ${Math.round(T.wallDmg*100)}%`:''}.</p><p>점령 직후의 방침을 정하세요.</p>`,['일반 점령','약탈 (금화 +900, 민심 25)','선정 (금화 -400, 민심 70)'],{validate:i=>i!==2||W.gold>=400});
    if(p===1){W.gold+=900;T.morale=25}else if(p===2){W.gold-=400;T.morale=70}
-   if((T.size==='l'||T.size==='c')&&!R.zhouyu.owned){R.zhouyu.owned=true;await modal('인재 등용',`<p>${medal('zhouyu',true)} ${T.name}의 명성을 듣고 <b>주유</b>가 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다'])}
+   const lordGone=was>=1&&was<4&&!W.cities.some(c=>c.owner===was);
+   const gl=lordGone?recruitHero({kind:'lord',o:was}):null,gc=recruitHero({kind:'city',city:T});
+   if(gl)await modal('인재 등용',`<p>${medal(gl,true)} 세력을 잃은 <b>${GENS[gl].name}</b>${subj(GENS[gl].name)} 휘하에 들어왔습니다. 개인 영지에 영구 보유됩니다.</p>`,['환영한다']);
+   if(gc)await modal('인재 등용',`<p>${medal(gc,true)} ${T.name}의 명성을 듣고 <b>${GENS[gc].name}</b>${subj(GENS[gc].name)} 찾아왔습니다. 개인 영지에 영구 보유됩니다.</p><p class="sub">이번 시즌 성 점령 영입 ${W.recruits}/${RECRUIT_CAP}</p>`,['환영한다']);
   }
   log(`${josa(T.name,'을','를')} 점령했습니다!`,'g');
  }else{
@@ -1782,7 +1804,7 @@ function checkpoint(){
  }
 }
 // 예전 저장에 없는 장수는 기본값으로 채운다. 저장 버전(v:1)은 올리지 않는다.
-function normalizeSave(d){ORDER.forEach(k=>{if(!d.R[k])d.R[k]=defaultR(k)});d.W.hs=d.W.hs||{};d.W.back=d.W.back||{};return d}
+function normalizeSave(d){ORDER.forEach(k=>{if(!d.R[k])d.R[k]=defaultR(k)});d.W.hs=d.W.hs||{};d.W.back=d.W.back||{};d.W.recruits=d.W.recruits||0;return d}
 function readCheckpoint(){
  try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -1951,7 +1973,7 @@ function start(data){
  showTitle();requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({W,R}));
-window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,MAX_PARTY,DEF_PARTY,FAT,heroStatus,assignHeroes,commitTroops,lordGens,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
+window.__game={get visibleLabels(){return plates.map(p=>({id:p.u.id,x:p.x,y:p.top+p.h/2}))},get W(){return W},get B(){return B},get R(){return R},computeVision,unitAt,defendCity,loseCity,endTurn,sortie,endPlayerPhase,battleTap,iso,camB,camW,govActive,govPlan,govStep,setGov,foodProd,goldProd,renderWorldUI,OFFICERS,MAX_PARTY,DEF_PARTY,FAT,heroStatus,assignHeroes,commitTroops,lordGens,recruitHero,recruitCands,RECRUIT_CAP,GENS,ORDER,NATIONS,HERO_KEYS,normalizeSave,govModal};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

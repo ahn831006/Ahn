@@ -256,3 +256,52 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  #ucard .cl{font-size:10px}
  #bacts button{font-size:12px}
 }
+
+/* 필살기 원화는 고정하고, 글자와 금빛 장식만 나타난다. */
+#cut{cursor:pointer;touch-action:manipulation}
+#cut.illustrated{
+ background:linear-gradient(180deg,#090a0d33,transparent 28%,#07090a0a 43%,#0a090bc9 72%,#08090afb 96%),
+ var(--painting) center 14% / cover no-repeat,#0d0e10;
+ text-align:center;isolation:isolate;
+}
+#cut.illustrated:before{
+ content:"";position:absolute;inset:12px;pointer-events:none;
+ border:1px solid #dabb8099;outline:1px solid #dfb56242;outline-offset:4px;
+ box-shadow:inset 0 0 28px #06050777;
+}
+#cut.illustrated .med{display:none}
+#cut.illustrated .in{
+ position:absolute;bottom:13%;width:100%;display:block;background:none;padding:0;
+ animation:revealSkill .38s cubic-bezier(.18,.76,.21,1) both;
+}
+#cut.illustrated .nm{
+ font:700 clamp(18px,5.4vw,27px)/1.7 "Noto Serif CJK KR","Noto Serif KR",serif;
+ letter-spacing:.17em;color:#fff4d6;
+}
+#cut.illustrated .nm:before,#cut.illustrated .nm:after{
+ content:"";display:inline-block;width:14%;height:1px;margin:0 12px;vertical-align:middle;
+ background:linear-gradient(90deg,transparent,var(--light));
+}
+#cut.illustrated .nm:after{transform:scaleX(-1)}
+#cut.illustrated .sk{
+ color:var(--light);font:900 clamp(27px,10vw,68px)/1.42 "Noto Serif CJK KR","Noto Serif KR",serif;
+ letter-spacing:.04em;text-shadow:0 2px 4px #000,0 0 20px color-mix(in srgb,var(--light) 42%,transparent);
+}
+#cut.illustrated .in:after{
+ content:"";display:block;height:9px;width:76%;margin:10px auto;
+ background:linear-gradient(90deg,transparent,var(--light),transparent);
+ clip-path:polygon(0 42%,46% 42%,50% 0,54% 42%,100% 42%,100% 59%,54% 59%,50% 100%,46% 59%,0 59%);
+}
+#cut.illustrated:after{
+ content:"눌러서 건너뛰기";position:absolute;bottom:max(5%,env(safe-area-inset-bottom));
+ font-size:12px;letter-spacing:.05em;color:#e1d9cc;
+}
+@keyframes revealSkill{from{opacity:0;transform:translateY(16px);letter-spacing:3px}to{opacity:1;transform:none}}
+@media(min-aspect-ratio:3/4){
+ #cut.illustrated{background:linear-gradient(90deg,transparent 15%,#0b0b0ca6 40%,#090a0c 62%),
+ var(--painting) left 12% / 54% auto no-repeat,#0d0e10}
+ #cut.illustrated .in{bottom:auto;right:4%;width:56%}
+ #cut.illustrated .sk{font-size:clamp(24px,5.3vw,64px)}
+ #cut.illustrated:after{bottom:8%;right:24%}
+}
+@media(prefers-reduced-motion:reduce){#cut.illustrated .in{animation:none}}

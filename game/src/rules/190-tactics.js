@@ -17,16 +17,17 @@ function tac(a,d,ax=a.x,ay=a.y){
  if(ang==='rear'){mul+=TAC.rear;tags.push('후방')}else if(ang==='flank'){mul+=TAC.flank;tags.push('측면')}
  return{mul,noCounter:sur||ang==='rear',label:tags.join('·'),sur,ang}}
 function dmgCalc(a,d,mul=1){
- const ta=T(a.x,a.y),td=T(d.x,d.y);let atk=a.atk*(ta.h>td.h?1.12:1);let def=d.def*(1+tdef(td))*(d.defend?1.4:1)*bastionMul(d);
+ const ta=T(a.x,a.y),td=T(d.x,d.y);let atk=a.atk*(ta.h>td.h?1.12:1)*morMul(a);let def=d.def*(1+tdef(td))*(d.defend?1.4:1)*bastionMul(d)*morMul(d);
  let cb=1;if(a.cls==='cav'&&(d.cls==='str'||d.cls==='heal'||d.cls==='arc'))cb=1.2;if(a.cls==='inf'&&d.cls==='cav')cb=1.1;
  return Math.max(10,Math.round((a.troops*.2+60)*atk/def*mul*cb*(0.9+rnd()*.2)));
 }
 function hurt(d,n,src){
  n=Math.min(n,d.troops);d.troops-=n;floatText(d.x,d.y,'-'+fmt(n),'#ff7a5c');
  BEV.emit('hit',{target:uref(d),src:uref(src),dmg:n,killed:d.troops<=0});
+ if(d.troops>0&&n>=d.max*MORALE.bigHitRate)addMor(d,-MORALE.bigHit,'큰 피해');
  if(src){src.dmgDealt+=n;if(src.side!=='e')src.mp=Math.min(100,src.mp+6)}
  d.mp=Math.min(100,d.mp+4);
- if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(src&&src.side===B.phase)src.killNow=true;if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
+ if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(src&&src.side===B.phase)src.killNow=true;onUnitLost(d,src);if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
   if(d.side==='e'&&!unitVisible(d)){}}
 }
 function attackTargetsFrom(u,x,y){

@@ -34,7 +34,7 @@ async function doAttack(a,tg){
  if(a.cls==='heal'){const n=Math.round(d.max*.15);d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
  const tc=tac(a,d);if(tc.label)floatText(d.x,d.y,tc.label+'!','#f3d98f',-34);
  BEV.emit('attack',{attacker:uref(a),target:uref(d),angle:tc.ang,surprise:tc.sur&&!a.hidF,ambush:tc.sur&&!!a.hidF,mul:tc.mul,noCounter:tc.noCounter,label:tc.label});
- hurt(d,dmgCalc(a,d,tc.mul),a);a.hid=false;a.hidF=false;await sleep(180);
+ hurt(d,dmgCalc(a,d,tc.mul),a);morOnAttack(d,tc);a.hid=false;a.hidF=false;await sleep(180);
  const dist=man(a.x,a.y,d.x,d.y);
  if(!d.dead)setFace(d,a.x-d.x,a.y-d.y);
  if(!tc.noCounter&&!d.dead&&d.stun<=0&&d.rng>=dist&&d.cls!=='heal'){BEV.emit('counter',{attacker:uref(d),target:uref(a)});await lunge(d,a.x,a.y);hurt(a,dmgCalc(d,a,.5),d)}

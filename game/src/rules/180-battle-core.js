@@ -59,6 +59,7 @@ function runBattle(cfg){
   computeVision();
   B.units.forEach(u=>{const f=B.units.filter(o=>foe(o,u)).sort((a,b)=>man(a.x,a.y,u.x,u.y)-man(b.x,b.y,u.x,u.y))[0];if(f)setFace(u,f.x-u.x,f.y-u.y)});markHidden('p');
   const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=clamp(Math.min(VW,VH)/240,1.25,2.1);
+  initMorale(cfg);
   scene='battle';showBattleUI();setHint(objText());checkpoint();
   BEV.emit('battle:start',{kind:cfg.kind,title:cfg.title,size:B.N,units:B.units.map(uref),towers:B.towers.length,bastion:B.bastion});
   if(B.towers.length||B.bastion)log(`${cfg.kind==='defense'?'아군':'적'} 방어 시설: ${[B.towers.length?`방어탑 ${B.towers.length}기(성문 근처 ${FORT.tower.rng}칸 사격, 성문이 부서지면 무너짐)`:'',B.bastion?`보루(관청 주변 수비 +${Math.round(FORT.bastion.def*100)}%)`:''].filter(Boolean).join(', ')}`,cfg.kind==='defense'?'g':'w');

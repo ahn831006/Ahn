@@ -20,6 +20,7 @@ async function sortie(tid,fromId,wander){
  if(i===2)return;
  if(!assignHeroes(chosen,'sortie',T.owner===BOSS).ok||amt>pool()){log('편성할 수 없는 장수나 병력이 있어 출진을 취소했습니다.','w');return}
  if(!wander&&!takeFood(from,amt*.15)){log('보급망의 식량이 부족합니다.','w');return}
+ const lowFood=wander?W.wander.food<amt*.15:supply(from).stock<amt*.15; // 출진 뒤 남은 식량이 한 번 더 나갈 만큼도 안 되면 사기가 낮다
  if(!commitTroops(from,wander,amt)){log('출진할 병력이 모자랍니다.','w');return}
  if(wander)W.wander.food=Math.max(0,W.wander.food-amt*.15);
  W.sortied=true;W.fatigue+=6;const tired=chosen.filter(k=>fatMul(k)<1).length;chosen.forEach(k=>{W.used[k]=1;addFat(k,FAT.sortie)});closeSide();
@@ -34,7 +35,7 @@ async function sortie(tid,fromId,wander){
   const pool2=isBoss?[['장각','각',true],['장보','보'],['장량','량'],['황건 두령','황'],['황건 두령','황']]:T.owner>=1&&T.owner<4?lordGens(T.owner):T.owner===RAID?[['이민족 대인','만'],['기병','기'],['궁수','궁']]:T.owner===REBEL?[['반란 두목','란'],['폭도','민']]:[['수비장','수'],['부장','부'],['궁병장','궁']];
   for(let j=0;j<nd;j++){const g=pool2[j%pool2.length];eu.push(enemyGen(g,isBoss&&j===0?Math.round(T.troops*.4):Math.floor(T.troops*(isBoss?.6:1)/(isBoss?Math.max(1,nd-1):nd)),T.owner,isBoss&&j===0))}
   const au=isBoss&&W.alliance?lordGens(W.alliance.with).slice(0,2).map(g=>({g,troops:1200,o:W.alliance.with})):[];
-  res=await runBattle({resume:{tid,from,wander,amt},forts:{...fortsOf(T)},size:T.size,kind:isBoss?'boss':'siege',title:isBoss?`${T.name} 장각 토벌전`:`${T.name} 공성전`,pUnits:pu,eUnits:eu,aUnits:au,wall:T.b.wall,wallDmg:T.wallDmg,maxRound:isBoss?18:20});}
+  res=await runBattle({resume:{tid,from,wander,amt},lowFood,forts:{...fortsOf(T)},size:T.size,kind:isBoss?'boss':'siege',title:isBoss?`${T.name} 장각 토벌전`:`${T.name} 공성전`,pUnits:pu,eUnits:eu,aUnits:au,wall:T.b.wall,wallDmg:T.wallDmg,maxRound:isBoss?18:20});}
  await settleSortie(res,{tid,from,wander,amt});
 }
 async function settleSortie(res,{tid,from,wander,amt}){

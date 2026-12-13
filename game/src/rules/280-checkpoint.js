@@ -9,8 +9,8 @@ function checkpoint(){
  let battle=null;
  if(scene==='battle'){
   if(B.done||B.anim||B.phase!=='p'||B.selU)return;
-  const {cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion}=B;
-  battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,fallen:B.fallen.map(u=>u.id)};
+  const {cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled}=B;
+  battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled,fallen:B.fallen.map(u=>u.id)};
  }else if(scene!=='world'||busy)return;
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle}));

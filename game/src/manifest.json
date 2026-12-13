@@ -27,6 +27,7 @@
   "rules/180-battle-core.js",
   "rules/190-tactics.js",
   "rules/195-chain.js",
+  "rules/197-morale.js",
   "gfx/200-battle-anim.js",
   "rules/210-skills.js",
   "screen/220-battle-input.js",

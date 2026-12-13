@@ -19,7 +19,8 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 
   // 모든 이벤트를 모은다
   await p.evaluate(() => { window.__ev = []; __game.BEV.on('*', e => window.__ev.push(e)); });
-  const take = () => p.evaluate(() => { const a = window.__ev.map(e => JSON.parse(JSON.stringify(e))); window.__ev.length = 0; return a; });
+  // 사기 관련 이벤트(morale·rally·leader:down)는 morale 테스트에서 따로 본다
+  const take = () => p.evaluate(() => { const a = window.__ev.filter(e => e.type !== 'morale' && e.type !== 'rally' && e.type !== 'leader:down').map(e => JSON.parse(JSON.stringify(e))); window.__ev.length = 0; return a; });
 
   // 1. 공성전 시작 → battle:start
   await p.evaluate(async () => {

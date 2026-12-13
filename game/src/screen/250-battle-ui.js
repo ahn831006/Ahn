@@ -25,6 +25,7 @@ function renderActs(lock){const el=$('#bacts');const u=B.selU;
 function showUnit(u){const c=$('#ucard');c.hidden=false;const col=u.key?GENS[u.key].c:u.color;
  c.innerHTML=`<div class="hd">${medalRaw(u.h,col)}<div><div class="nm" style="color:${u.side==='e'?'#ff9b84':u.side==='a'?'#9fc2ff':'var(--gold2)'}">${u.name}${u.lv?` <small style="font-size:12px;color:var(--mut)">Lv${u.lv}</small>`:''}</div><div class="cl">${u.side==='e'?'적군':u.side==='a'?'동맹군':'아군'} · ${CLS[u.cls].n} · 이동 ${u.mv} · 사거리 ${u.rng} · 시야 ${u.vis}${u.stun?' · <span class="bad">기절</span>':''}${u.defend?' · 방어 태세(기습 무효)':''}${u.side!=='e'&&u.hid&&B.phase==='p'?' · <span class="good">은신</span>':''}</div></div></div>
  <div class="row"><span>병력</span><span>${fmt(u.troops)} / ${fmt(u.max)}</span></div><div class="bar"><i style="width:${u.troops/u.max*100}%;${u.side==='e'?'background:var(--red)':''}"></i></div>
+ <div class="row"><span>사기</span><span>${morOf(u)} · ${morState(u)}${morMul(u)!==1?` (공·방 ${morMul(u)>1?'+':''}${Math.round((morMul(u)-1)*100)}%)`:''}</span></div>
  <div class="row"><span>기력</span><span>${u.mp} / 100</span></div><div class="bar mp"><i style="width:${u.mp}%"></i></div>
  <div class="row st"><span>공격 ${Math.round(u.atk)}</span><span>방어 ${Math.round(u.def)}</span><span>지형 ${({plain:'평지',road:'도로',forest:'숲 (은폐·방어+20%)',hill:'고지 (시야+2)',town:'시가지',office:'관청 (방어+25%)',bridge:'다리',rubble:'잔해'})[T(u.x,u.y).t]||''}</span></div>
  ${u.sk?`<div class="sk"><b>${u.sk.name}</b> · 기력 ${u.sk.cost} · ${u.sk.desc}</div>`:''}`;crest(u)}

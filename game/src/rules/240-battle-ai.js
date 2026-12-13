@@ -8,6 +8,7 @@ async function aiAct(u){
 }
 async function aiActOnce(u,moveOnly){
  if(u.dead||B.done)return;
+ if(MORALE.on&&!moveOnly&&morOf(u)<MORALE.shaken&&u.stun<=0&&rnd()<.5){u.defend=true;if(unitVisible(u))floatText(u.x,u.y,'재정비','#9fe0ff');await sleep(120);return}
  if(u.stun>0){u.stun--;floatText(u.x,u.y,'기절','#f3d98f');await sleep(150);return}
  const R_=reach(u,true);const tiles=R_.tiles;const hostiles=B.units.filter(o=>!o.dead&&foe(o,u));
  if(!hostiles.length&&!B.gates.some(g=>g.hp>0&&gateOwner()!==u.side))return;

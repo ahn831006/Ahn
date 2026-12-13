@@ -49,6 +49,10 @@ async function openSortie(p) {
   // 1. 처음에는 모두 대기
   assert.deepEqual(await st('guanyu'), { code: 'idle', sortie: true, defend: true, fat: 0 });
 
+  await p.evaluate(()=>{__game.W.back={guanyu:1};__game.W.hs.guanyu.fat=__game.FAT.max});
+  assert.equal((await st("guanyu")).sortie,false);
+  assert.equal((await st("guanyu")).defend,false);
+  await p.evaluate(()=>{__game.W.back={};__game.W.hs.guanyu.fat=0});
   // 2. 편성 검사: 중복, 미보유, 인원 초과, 장각 토벌전의 장각
   const chk = await p.evaluate(() => {
     const g = __game, a = (k, u, b) => g.assignHeroes(k, u, b).ok;

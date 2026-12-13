@@ -275,21 +275,32 @@ const HERO_KEYS={
  wei:['caocao','xiahoudun','xiahouyuan','zhangliao','dianwei','xuchu','simayi','guojia'],
  wu:['sunquan','sunce','zhouyu','huanggai','ganning','luxun','daqiao','xiaoqiao'],
  qun:['lubu','diaochan','dongzhuo','huatuo','yuanshao','zhangjiao']};
-// 임시 능력치와 임시 필살기(병종 공용). draft:true 인 장수는 기획값이 정해지면 교체한다.
-const DRAFT_ST={cav:[86,76,6,1,4],inf:[84,84,4,1,3],str:[72,60,4,2,5],arc:[82,64,4,2,5],heal:[40,56,4,2,4]};
-const DRAFT_SK={
- cav:{name:'돌격',type:'line',len:4,cost:80,mul:1.3,desc:'한 방향 4칸 직선 위의 적을 관통한다 (임시)'},
- inf:{name:'강타',type:'self',r:1,cost:70,mul:1.2,desc:'주변 8칸의 적에게 피해를 준다 (임시)'},
- str:{name:'화계',type:'area',range:3,shape:'sq',r:1,cost:80,mul:1.1,burn:1,desc:'3칸 안의 3×3 지역에 화공 (임시)'},
- arc:{name:'연사',type:'line',len:3,cost:70,mul:1.2,desc:'한 방향 3칸 직선 위의 적을 쏜다 (임시)'},
- heal:{name:'치료',type:'revive',cost:70,desc:'쓰러진 아군 한 부대를 복귀시키거나 주변 아군을 회복한다 (임시)'}};
-const DRAFT_HEROES=[
- ['liubei','유비','유','inf'],['machao','마초','마','cav'],['huangzhong','황충','황','arc'],['pangtong','방통','방','str'],
- ['caocao','조조','조','cav'],['xiahoudun','하후돈','돈','inf'],['xiahouyuan','하후연','연','arc'],['zhangliao','장료','료','cav'],
- ['dianwei','전위','전','inf'],['xuchu','허저','저','inf'],['simayi','사마의','의','str'],['guojia','곽가','가','str'],
- ['sunquan','손권','권','inf'],['sunce','손책','책','cav'],['huanggai','황개','개','inf'],['ganning','감녕','감','inf'],
- ['luxun','육손','손','str'],['daqiao','대교','대','heal'],['xiaoqiao','소교','소','str'],
- ['diaochan','초선','초','str'],['dongzhuo','동탁','탁','inf'],['yuanshao','원소','소','inf'],['zhangjiao','장각','각','str']];
+// 1차 기획값. 각 기술은 기존 판정 유형을 재사용한다.
+Object.assign(GENS,{
+ liubei:{name:'유비',h:'유',cls:'inf',atk:78,def:90,mv:4,rng:1,vis:4,lv0:3,sk:{name:'인덕의결의',type:'self',cost:70,r:1,mul:0.75,stun:1,desc:'인접 8칸 적에게 0.75배 피해, 1라운드 기절'}},
+ machao:{name:'마초',h:'마',cls:'cav',atk:94,def:76,mv:7,rng:1,vis:4,lv0:3,sk:{name:'서량돌파',type:'line',cost:75,len:4,mul:1.35,desc:'직선 4칸 관통, 1.35배 피해'}},
+ huangzhong:{name:'황충',h:'황',cls:'arc',atk:91,def:63,mv:3,rng:3,vis:6,lv0:3,sk:{name:'백발백중',type:'line',cost:75,len:5,mul:1.55,desc:'직선 5칸 관통, 1.55배 피해'}},
+ pangtong:{name:'방통',h:'방',cls:'str',atk:78,def:58,mv:4,rng:2,vis:5,lv0:3,sk:{name:'연환화계',type:'area',cost:75,shape:'sq',r:1,range:3,mul:1.05,burn:2,desc:'거리 3 이내 3×3칸에 1.05배 피해, 화염 2라운드'}},
+ caocao:{name:'조조',h:'조',cls:'cav',atk:88,def:85,mv:5,rng:1,vis:5,lv0:3,sk:{name:'패왕진격',type:'self',cost:80,r:2,mul:1.05,desc:'거리 2 이내 적에게 1.05배 피해'}},
+ xiahoudun:{name:'하후돈',h:'돈',cls:'inf',atk:88,def:91,mv:4,rng:1,vis:3,lv0:3,sk:{name:'불굴의반격',type:'multi',cost:65,hits:2,mul:0.86,desc:'인접 적 하나에 0.86배 피해를 2회'}},
+ xiahouyuan:{name:'하후연',h:'연',cls:'arc',atk:86,def:68,mv:5,rng:2,vis:5,lv0:3,sk:{name:'신속일사',type:'line',cost:60,len:4,mul:1.24,desc:'직선 4칸 관통, 1.24배 피해'}},
+ zhangliao:{name:'장료',h:'료',cls:'cav',atk:91,def:82,mv:6,rng:1,vis:5,lv0:3,sk:{name:'합비기습',type:'multi',cost:75,hits:2,mul:0.95,desc:'인접 적 하나에 0.95배 피해를 2회'}},
+ dianwei:{name:'전위',h:'전',cls:'inf',atk:93,def:86,mv:4,rng:1,vis:3,lv0:3,sk:{name:'결사호위',type:'self',cost:75,r:1,mul:1.45,desc:'인접 8칸 적에게 1.45배 피해'}},
+ xuchu:{name:'허저',h:'저',cls:'inf',atk:91,def:94,mv:3,rng:1,vis:3,lv0:3,sk:{name:'호치의포효',type:'self',cost:80,r:1,mul:0.85,stun:1,desc:'인접 8칸 적에게 0.85배 피해, 1라운드 기절'}},
+ simayi:{name:'사마의',h:'의',cls:'str',atk:80,def:61,mv:3,rng:2,vis:6,lv0:3,sk:{name:'낙일화진',type:'area',cost:85,shape:'sq',r:1,range:4,mul:1.21,burn:2,desc:'거리 4 이내 3×3칸에 1.21배 피해, 화염 2라운드'}},
+ guojia:{name:'곽가',h:'가',cls:'str',atk:76,def:58,mv:5,rng:2,vis:6,lv0:3,sk:{name:'기책봉쇄',type:'self',cost:80,r:2,mul:0.43,stun:1,desc:'거리 2 이내 적에게 0.43배 피해, 1라운드 기절'}},
+ sunquan:{name:'손권',h:'권',cls:'inf',atk:80,def:87,mv:4,rng:1,vis:5,lv0:3,sk:{name:'강동결진',type:'self',cost:65,r:1,mul:1.15,desc:'인접 8칸 적에게 1.15배 피해'}},
+ sunce:{name:'손책',h:'책',cls:'cav',atk:95,def:76,mv:6,rng:1,vis:4,lv0:3,sk:{name:'소패왕의돌진',type:'line',cost:80,len:4,mul:1.5,desc:'직선 4칸 관통, 1.5배 피해'}},
+ huanggai:{name:'황개',h:'개',cls:'inf',atk:84,def:93,mv:3,rng:1,vis:3,lv0:3,sk:{name:'고육지계',type:'self',cost:70,r:1,mul:1.3,desc:'인접 8칸 적에게 1.3배 피해'}},
+ ganning:{name:'감녕',h:'감',cls:'inf',atk:92,def:80,mv:5,rng:1,vis:4,lv0:3,sk:{name:'백기야습',type:'multi',cost:80,hits:3,mul:0.66,desc:'인접 적 하나에 0.66배 피해를 3회'}},
+ luxun:{name:'육손',h:'손',cls:'str',atk:80,def:62,mv:4,rng:2,vis:5,lv0:3,sk:{name:'이릉화계',type:'area',cost:85,shape:'sq',r:1,range:3,mul:1.19,burn:3,desc:'거리 3 이내 3×3칸에 1.19배 피해, 화염 3라운드'}},
+ daqiao:{name:'대교',h:'대',cls:'heal',atk:42,def:60,mv:4,rng:2,vis:4,lv0:3,sk:{name:'봄의노래',type:'revive',cost:80,desc:'아군 하나 40% 복귀, 대상이 없으면 거리 2 이내 아군 30% 회복'}},
+ xiaoqiao:{name:'소교',h:'소',cls:'str',atk:75,def:60,mv:4,rng:2,vis:6,lv0:3,sk:{name:'강동의불꽃',type:'area',cost:65,shape:'sq',r:1,range:3,mul:1.02,burn:1,desc:'거리 3 이내 3×3칸에 1.02배 피해, 화염 1라운드'}},
+ diaochan:{name:'초선',h:'초',cls:'str',atk:70,def:61,mv:5,rng:2,vis:5,lv0:3,sk:{name:'경국지무',type:'self',cost:70,r:1,mul:0.64,stun:1,desc:'인접 8칸 적에게 0.64배 피해, 1라운드 기절'}},
+ dongzhuo:{name:'동탁',h:'탁',cls:'inf',atk:86,def:95,mv:3,rng:1,vis:3,lv0:3,sk:{name:'폭군의위세',type:'self',cost:85,r:2,mul:1.11,desc:'거리 2 이내 적에게 1.11배 피해'}},
+ yuanshao:{name:'원소',h:'소',cls:'inf',atk:82,def:83,mv:4,rng:1,vis:4,lv0:3,sk:{name:'명문진군',type:'line',cost:65,len:3,mul:1.25,desc:'직선 3칸 관통, 1.25배 피해'}},
+ zhangjiao:{name:'장각',h:'각',cls:'str',atk:81,def:58,mv:4,rng:2,vis:5,lv0:3,sk:{name:'황천의불길',type:'area',cost:85,shape:'sq',r:1,range:4,mul:1.07,burn:2,desc:'거리 4 이내 3×3칸에 1.07배 피해, 화염 2라운드'}},
+});
 const START_KEYS=['liubei','guanyu','zhangfei','zhaoyun','zhuge','huatuo'];
 /* 영입 rev1 · type: boss 장각 토벌(표 순서대로 한 명씩) · size 대도시 이상 점령 · city 연고 성 점령 · lord 그 세력의 마지막 성을 직접 점령 */
 const RECRUIT={lubu:{type:'boss'},zhangjiao:{type:'boss'},zhouyu:{type:'size'},
@@ -299,7 +310,6 @@ const RECRUIT={lubu:{type:'boss'},zhangjiao:{type:'boss'},zhouyu:{type:'size'},
  zhangliao:{type:'city',city:'수춘'},daqiao:{type:'city',city:'수춘'},dianwei:{type:'city',city:'완'},simayi:{type:'city',city:'낙양'},dongzhuo:{type:'city',city:'낙양'},
  luxun:{type:'city',city:'건업'},sunce:{type:'city',city:'건업'},huanggai:{type:'city',city:'시상'},xiaoqiao:{type:'city',city:'시상'}};
 const RECRUIT_CAP=2; // 한 시즌에 성 점령(size·city)으로 영입할 수 있는 장수 수. 보스·세력 멸망 영입은 세지 않는다
-DRAFT_HEROES.forEach(([k,name,h,cls])=>{const [atk,def,mv,rng,vis]=DRAFT_ST[cls];GENS[k]={name,h,cls,atk,def,mv,rng,vis,lv0:3,sk:{...DRAFT_SK[cls]},draft:true}});
 for(const n in HERO_KEYS)HERO_KEYS[n].forEach(k=>{const g=GENS[k];g.nation=n;g.c=g.c||NATIONS[n].c;g.passive=g.passive||null;g.skills=g.skills||[];g.bonds=g.bonds||[];g.officer=null;g.draft=!!g.draft;
  g.recruit=START_KEYS.includes(k)?{type:'start'}:RECRUIT[k]||{type:'none'}});
 GENS.zhangjiao.bossTwin=true; // 월드 보스 장각과 같은 인물. 장각 토벌전에는 출전할 수 없다
@@ -365,7 +375,7 @@ function heroStatus(k){
  if(inBattle(k))return{code:'march',label:'출정 중',sortie:false,defend:false};
  if(W.used[k])return{code:'back',label:'귀환 중',sortie:false,defend:false};
  if(h.def===W.t)return{code:'guard',label:'방어 참전',sortie:false,defend:false};
- if((W.back||{})[k])return{code:'back',label:'귀환 직후',sortie:true,defend:false};
+ if((W.back||{})[k])return{code:'back',label:f>=FAT.max?'귀환 직후 · 탈진':'귀환 직후',sortie:f<FAT.max,defend:false};
  if(f>=FAT.max)return{code:'spent',label:`탈진 ${f}`,sortie:false,defend:true};
  if(f>=FAT.tired)return{code:'tired',label:`피로 ${f}`,sortie:true,defend:true};
  return{code:'idle',label:'',sortie:true,defend:true}}

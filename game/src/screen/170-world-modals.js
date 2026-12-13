@@ -1,0 +1,22 @@
+async function diplomacy(){
+ const n=counts();
+ const rows=[1,2,3].map(o=>{const alive=!W.elim[o];const tr=W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0);
+  const st=allied(o)?'<b class="good">동맹</b>':W.truce[o]?`유예 ${W.truce[o]}시간`:'경쟁';
+  return`<tr><td><span style="color:${LORDS[o].color}">■</span> ${LORDS[o].name}</td><td>${alive?n[o]||0:'멸망'}</td><td>${alive?fmt(tr):'-'}</td><td>${st}</td><td>${alive?(allied(o)?`<button data-dis="${o}">해체</button>`:`<button data-pro="${o}">동맹 제안</button>`):''}</td></tr>`}).join('');
+ const p=modal('외교',`<div class="scroll"><table><tr><th>군주</th><th>성</th><th>병력</th><th>관계</th><th></th></tr>${rows}</table></div><p class="sub">동맹은 동시에 한 곳만 맺을 수 있습니다. 해체하면 1시간 동안 서로 공격하지 않고, 3시간 뒤 새 동맹을 맺을 수 있습니다.</p><p id="dmsg"></p>`,['닫기'],{onOpen:b=>{
+  b.querySelectorAll('[data-pro]').forEach(x=>x.onclick=()=>{const o=+x.dataset.pro;const m=b.querySelector('#dmsg');
+   if(W.alliance){m.innerHTML=`<span class="bad">이미 ${LORDS[W.alliance.with].name}과(와) 동맹 중입니다. 두 번째 동맹은 맺을 수 없습니다.</span>`;return}
+   if(W.allyCd>0){m.innerHTML=`<span class="bad">동맹 해체 후 ${W.allyCd}시간 뒤에 새 동맹을 맺을 수 있습니다.</span>`;return}
+   const mine0=n[0]||0,theirs=n[o]||0;const ok=W.boss||mine0<=theirs+1;
+   if(ok){W.alliance={with:o,since:W.t};m.innerHTML=`<span class="good">${LORDS[o].name}이(가) 동맹을 수락했습니다.</span>`;log(`${LORDS[o].name}과(와) 동맹 체결`,'g');renderTop()}
+   else m.innerHTML=`${LORDS[o].name}: "지금 손잡을 이유가 없소." (공동의 적이 나타나면 다시 제안해 보세요)`});
+  b.querySelectorAll('[data-dis]').forEach(x=>x.onclick=()=>{const o=+x.dataset.dis;W.alliance=null;W.truce[o]=1;W.allyCd=3;b.querySelector('#dmsg').innerHTML=`${LORDS[o].name}과(와) 동맹을 해체했습니다. 양쪽에 알렸고 1시간 뒤부터 다시 경쟁합니다.`;log(`${LORDS[o].name}과(와) 동맹 해체`);renderTop()})}});
+ await p;renderWorldUI();
+}
+function rosterModal(){
+ const rows=ORDER.map(k=>{const g=GENS[k],r=R[k];return`<div class="brow" style="grid-template-columns:auto 1fr;${r.owned?'':'opacity:.45'}">${medal(k)}<div><b>${g.name}</b> <small class="sub">${r.owned?`Lv${r.lv} · ${CLS[g.cls].n} · 공 ${Math.round(g.atk*lvMul(k))} 방 ${Math.round(g.def*lvMul(k))} 이동 ${g.mv}`:'미보유 · '+recruitText(k)}${g.officer?' · 태수 시 '+g.officer.desc.replace('문관 · ',''):''}${W&&r.owned&&heroStatus(k).label?` · <span class="bad">${heroStatus(k).label}</span>`:''}${W&&r.owned&&hs(k).fat&&heroStatus(k).code!=='tired'&&heroStatus(k).code!=='spent'?` · 피로 ${hs(k).fat}`:''}</small><br><small><b style="color:var(--gold2)">${g.sk.name}</b> ${g.sk.desc}</small>${r.owned?`<div class="bar" style="height:4px"><i style="width:${r.exp/(r.lv*1.2)}%;background:var(--gold)"></i></div>`:''}</div></div>`}).join('');
+ const civ=Object.keys(OFFICERS).filter(k=>!GENS[k]).map(k=>{const at=W&&govOf(k);return`<div class="brow" style="grid-template-columns:auto 1fr">${govMedal(k)}<div><b>${govName(k)}</b> <small class="sub">${OFFICERS[k].desc}</small><br><small class="sub">${at?`${at.name} 태수`:'대기 · 성 화면에서 태수로 임명'}</small></div></div>`}).join('');
+ modal('개인 영지 · 장수',`<p class="sub">장수 레벨과 영입한 장수는 시즌이 끝나도 남습니다. 패배해도 장수를 잃지 않고 3시간 동안 부상으로 쉽니다.</p>${rows}<h3 style="margin:12px 0 4px">문관 (태수 전용)</h3>${civ}`,['닫기']);
+}
+
+/* ================= BATTLE ================= */

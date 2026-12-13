@@ -1,0 +1,9 @@
+{
+  "name": "cheonha",
+  "private": true,
+  "description": "천하쟁패. game/src 의 조각을 이어 붙여 단일 파일 game/index.html 을 만든다.",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tools/test.cjs"
+  }
+}

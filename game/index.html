@@ -155,6 +155,51 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  #title .roster{margin:9px auto 12px}
  #title .go{min-height:42px;padding:7px 20px}
 }
+#duel{position:fixed;inset:0;z-index:30;background:#100e0c;color:#fff1d2;display:grid;grid-template-rows:auto minmax(154px,1fr) auto;overflow:auto;text-align:center;isolation:isolate}
+.duelHeader{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:calc(6px + env(safe-area-inset-top)) 4vw 6px;background:#130f0a;border-bottom:1px solid #95723f;color:#edc785}
+.duelHeader b{letter-spacing:.12em}.duelHeader span{font-size:12px;letter-spacing:0}
+#dRound{color:#f7e7c2;font-weight:bold;font-variant-numeric:tabular-nums}
+#dExit{padding:4px 10px;min-height:32px;font-size:13px}
+.arena{position:relative;overflow:hidden;background:linear-gradient(100deg,#1d6551,#172520 47%,#4a211b 52%,#872619)}
+.heroSide{overflow:hidden;position:absolute;inset:0 46% 0 0;clip-path:polygon(0 0,99.6% 0,84.6% 100%,0 100%);background:#143831}
+.heroSide.right{inset:0 0 0 46%;clip-path:polygon(15.4% 0,100% 0,100% 100%,.4% 100%);background:#591b14}
+.heroSide>div{position:absolute;width:max(100%, min(70vh,85vw));aspect-ratio:1;left:50%;top:46%;transform:translate(-50%,-24%);background:var(--faces) 0 0/400% 200%;filter:contrast(1.08)}
+.right>div{background-position:33.3333% 100%}
+.arena:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#100e0c 0%,transparent 39%,transparent 88%,#09070860),linear-gradient(90deg,#04231fe6,transparent 28%,#0001 47%,transparent 70%,#380a0ace);pointer-events:none}
+.fighter{position:absolute;bottom:6%;left:5%;text-align:left;text-shadow:0 2px 6px black;z-index:2}
+.fighter.foe{left:auto;right:5%;text-align:right}
+.fighter strong{display:block;font:900 clamp(30px,6vw,72px)/1.15 "Noto Serif KR",serif;letter-spacing:.07em}
+.fighter small,.fighter output{font-size:clamp(12px,1.6vw,16px);font-weight:bold;color:#97ebcb}
+.foe small,.foe output{color:#ffb497}
+#dSeal{position:absolute;z-index:3;left:50%;top:48%;width:clamp(50px,9vw,100px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);display:grid;place-items:center;box-shadow:0 0 0 4px #23130bd9,0 0 0 5px #a67a38,0 0 40px black;background:#27130df5;border:1px solid #edc676}
+#dSeal span{transform:rotate(-45deg);font:900 clamp(26px,5vw,58px) serif;color:#ffdc89}
+#dFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.duelFoot{position:relative;background:radial-gradient(ellipse at top,#362317,transparent 75%);padding:10px 3vw max(12px,env(safe-area-inset-bottom))}
+#dText{font:700 clamp(17px,2.3vw,26px)/1.45 "Noto Serif KR",serif;margin:5px auto 10px;word-break:keep-all}
+#dText small{display:block;font:14px/1.55 system-ui;color:#e3c79a}
+#dActions,#dHistory{display:flex;justify-content:center;gap:8px;margin:auto;max-width:770px}
+#dActions button{flex:1;min-height:51px;max-width:265px;font-size:16px;font-weight:700;padding:6px 4px}
+#dActions small{display:block;font-size:12px;font-weight:400}
+#dTip{font-size:13px;color:#c5b69a;margin-top:9px;word-break:keep-all}
+#dHistory span{font-size:12px;color:#f5d99f;padding:2px 6px;border-bottom:1px solid #80663b}
+#dClock{position:absolute;top:0;left:0;right:0;height:3px;background:#5e4124}
+#dClock i{display:block;height:100%;background:#ffd27c;transform-origin:left}
+@media(max-height:490px){
+ .duelFoot{padding:5px 3vw 6px}#dText{margin:2px auto 5px;font-size:17px}#dText small,#dTip{font-size:12px}
+ #dActions button{min-height:40px;padding:3px;font-size:14px}#dTip{margin-top:4px}
+ .fighter strong{font-size:32px}#dHistory span{padding:0 5px}
+}
+@media(orientation:portrait){
+ .arena{display:grid;grid-template-rows:1fr 1fr}
+ .heroSide,.heroSide.right{position:relative;inset:auto;clip-path:none;border-bottom:1px solid #cb9b57;overflow:hidden}
+ .heroSide>div{width:max(100%,44vh);top:43%}
+ .fighter{bottom:54%;left:4%}.fighter.foe{bottom:4%;right:4%}
+ #dSeal{top:50%}#dActions{gap:5px}#dActions button{font-size:14px}#dActions small{font-size:11px}
+ #dHistory{gap:3px}#dHistory span{padding:1px 3px;font-size:11px}
+ .duelHeader b{font-size:0}.duelHeader span{font-size:12px}
+}
+.heroSide{container-type:size}
+.heroSide>div{width:max(100%,100cqh);top:min(0px,calc(43% - max(24cqw,24cqh)));transform:translateX(-50%)}
 </style>
 
 <canvas id="cv"></canvas>
@@ -175,6 +220,7 @@ th{color:var(--gold);font-weight:500;font-size:12px}
   <div class="roster" id="troster"></div>
   <button class="pri go" id="resumeBtn" hidden>이어하기</button>
   <button class="pri go" id="goBtn">천하통일 전장 입장</button>
+  <button class="go" id="duelBtn">일기토 연습</button>
   <div class="rec" id="trec"></div>
   <div class="rules">
    <div><b>보급</b>도로로 이어진 아군 성끼리 식량을 함께 쓴다. 끊기면 고립된 성은 자기 비축분으로 버틴다.</div>
@@ -182,6 +228,24 @@ th{color:var(--gold);font-weight:500;font-size:12px}
    <div><b>민심</b>무리한 징병과 연속 출진은 반란을 부른다. 구휼·협상·진압으로 막는다.</div>
    <div><b>동맹·재기</b>동맹은 한 곳만. 마지막 성을 잃어도 유랑군으로 다시 일어선다.</div>
   </div>
+ </div>
+</div>
+<div id="duel" hidden role="dialog" aria-modal="true" aria-label="호로관 일기토 연습">
+ <div class="duelHeader"><b>虎牢關　<span>호로관 · 모의전</span></b><div id="dRound"></div><button id="dExit">나가기 ×</button></div>
+ <div class="arena">
+  <div class="heroSide left"><div></div></div>
+  <div class="heroSide right"><div></div></div>
+  <div class="fighter"><small>蜀　·　무력 96</small><strong>관우</strong><output id="dMe"></output></div>
+  <div class="fighter foe"><small>무력 100　·　群</small><strong>여포</strong><output id="dFoe"></output></div>
+  <div id="dSeal"><span>對</span></div>
+  <canvas id="dFx"></canvas>
+ </div>
+ <div class="duelFoot">
+  <div id="dClock"><i></i></div>
+  <div id="dHistory"></div>
+  <div id="dText" aria-live="polite"></div>
+  <div id="dActions"></div>
+  <div id="dTip"></div>
  </div>
 </div>
 <div id="modal" hidden><div id="mbox"></div></div>
@@ -1668,6 +1732,136 @@ $('#resumeBtn').onclick=async()=>{
   await resolveEvents(context.remaining);
  }else await settleSortie(res,context);
 };
+// Isolated practice mode. Never spend campaign items or consume the world RNG.
+{
+ const root=$('#duel'),panel=$('#dActions'),clock=$('#dClock i');
+ const labels=['공격','방어','집중','필살기'];
+ const counters=[2,0,1];
+ let hand,enemy,round,scores,charged,logbook,timeout,animation,aiMove,phase;
+ const random=n=>Math.floor(Math.random()*n);
+ function clearDuel(){
+  clearTimeout(timeout);cancelAnimationFrame(animation);
+  const canvas=$('#dFx');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  clock.style.transform='scaleX(1)';
+ }
+ function button(text,action,primary=false,disabled=false){
+  const b=document.createElement('button');
+  b.innerHTML=text;b.disabled=disabled;b.onclick=action;
+  if(primary)b.className='pri';
+  panel.appendChild(b);
+ }
+ function screen(seal,title,detail,tip){
+  clearDuel();
+  $('#dSeal span').textContent=seal;
+  $('#dRound').textContent=round===0?'일기토':round===4?'연장전':'제 '+round+'합';
+  $('#dMe').textContent='기력 '+hand+'　'+scores[0]+'승';
+  $('#dFoe').textContent=scores[1]+'승　기력 '+enemy;
+  $('#dText').innerHTML=title+'<small>'+detail+'</small>';
+  $('#dTip').textContent=tip;
+  $('#dHistory').innerHTML=logbook.map((s,i)=>'<span>'+(i+1)+'합 '+s+'</span>').join('');
+  panel.replaceChildren();
+ }
+ function resetDuel(){
+  hand=enemy=60;round=0;scores=[0,0];charged=[false,false];logbook=[];phase='invite';
+ }
+ function menu(){
+  button('다시 도전',offer,true);
+  button('도전장 사용',()=>{resetDuel();accept()});
+  button('인접 연습',encounter);
+ }
+ function encounter(){
+  resetDuel();
+  if(random(100)<15){offer();return}
+  screen('遇','관우와 여포가 마주쳤다','이번에는 여포가 도전하지 않았다.','인접 연습은 매번 새 상황이야. 도전장을 쓰면 바로 승부를 시작해.');
+  button('다시 접근 · 15%',encounter);
+  button('도전장 사용',()=>accept(),true);
+ }
+ function offer(){
+  resetDuel();
+  screen('對','“관우, 나와 겨룰 배짱은 있느냐?”','여포가 일기토를 신청했다.','3합 승부 · 동점이면 연장 1합 · 연습 결과는 본편에 저장되지 않아.');
+  button('도전 수락',accept,true);
+  button('거절 · 기력 −15',()=>{
+   hand-=15;
+   screen('退','승부를 피했다','관우의 기력 60 → 45','거절해도 병력은 줄지 않아. 새 연습에서는 기력이 초기화돼.');
+   menu();
+  });
+ }
+ function accept(){round=1;choose()}
+ function choose(){
+  phase='choose';
+  // Commit the opponent's action before enabling input.
+  aiMove=charged[1]&&random(3)!==0?3:[0,0,1,2][random(4)];
+  screen(['','壹','貳','參','決'][round],'다음 수를 골라라',
+   '관우 '+(charged[0]?'필살기 준비':'대기')+'　·　여포 '+(charged[1]?'필살기 준비':'대기'),
+   '5초 뒤 자동 방어 · 필살기는 공격과 집중을 이기지만 방어에 막혀.');
+  ['집중 제압','공격 반격','방어 제압','집중 후 사용'].forEach((s,i)=>{
+   button(labels[i]+'<small>'+s+'</small>',()=>reveal(i),i===3&&charged[0],i===3&&!charged[0]);
+  });
+  const start=performance.now();
+  function tick(){
+   const left=Math.max(0,5000-(performance.now()-start));
+   clock.style.transform='scaleX('+(left/5000)+')';
+   $('#dRound').textContent=(round===4?'연장전':round+'합')+'　'+Math.ceil(left/1000)+'초';
+   if(left>0)animation=requestAnimationFrame(tick);
+  }
+  tick();timeout=setTimeout(()=>reveal(1,true),5000);
+ }
+ function beats(a,b){return a===3?b===0||b===2:b===3?a===1:counters[a]===b}
+ function reveal(move,auto=false){
+  if(phase!=='choose')return;
+  phase='reveal';
+  const win=move===aiMove?0:beats(move,aiMove)?1:-1;
+  if(win)scores[win>0?0:1]++;
+  [move,aiMove].forEach((m,i)=>{if(m===2)charged[i]=true;if(m===3)charged[i]=false});
+  const result=win>0?'승':win<0?'패':'무';
+  logbook.push(result);
+  screen(win>0?'勝':win<0?'敗':'和','관우 '+labels[move]+'　·　여포 '+labels[aiMove],
+   (auto?'시간 초과로 자동 방어. ':'')+(win>0?'관우가 한 합을 따냈다.':win<0?'여포가 한 합을 따냈다.':'두 장수가 맞섰다.'),
+   '관우 '+scores[0]+'승　·　여포 '+scores[1]+'승');
+  const final=round===4||(round===3&&scores[0]!==scores[1]);
+  button(final?'결과 확인':round===3?'연장전 시작':'다음 합',()=>{
+   if(final)finishDuel();else{round++;choose()}
+  },true);
+  sparks();
+ }
+ function sparks(){
+  if(reduceMotion.matches)return;
+  const canvas=$('#dFx'),c=canvas.getContext('2d');
+  const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight;
+  const start=performance.now();
+  function draw(t){
+   c.clearRect(0,0,w,h);const p=Math.min(1,(t-start)/650);
+   if(p>=1)return;
+   c.save();c.translate(w/2,h/2);c.globalAlpha=1-p;
+   for(let i=0;i<54;i++){
+    const a=i*2.4,r=25+Math.sin(p*1.5)*(40+i%8*24);
+    c.strokeStyle=i%3?'#ffe5a3':'#ff7434';c.lineWidth=i%3+1;
+    c.beginPath();c.moveTo(r*Math.cos(a),r*Math.sin(a)+55*p*p);
+    c.lineTo((r+11)*Math.cos(a),(r+11)*Math.sin(a)+55*p*p);c.stroke();
+   }
+   c.restore();animation=requestAnimationFrame(draw);
+  }
+  animation=requestAnimationFrame(draw);
+ }
+ function finishDuel(){
+  const diff=scores[0]-scores[1];
+  hand+=diff>0?30:diff<0?-25:5;
+  enemy+=diff<0?30:diff>0?-25:5;
+  screen(diff>0?'勝':diff<0?'敗':'和',diff>0?'관우 승리':diff<0?'여포 승리':'무승부',
+   '관우 기력 60 → '+hand+'　·　여포 기력 60 → '+enemy,
+   '모의전에서는 행동의 상성으로만 판정해. 무력 수치는 참고용이야.');
+  menu();
+ }
+ function closeDuel(){
+  clearDuel();phase='closed';root.hidden=true;$('#title').inert=false;$('#duelBtn').focus();
+ }
+ $('#duelBtn').onclick=()=>{
+  root.hidden=false;$('#title').inert=true;offer();$('#dExit').focus();
+ };
+ $('#dExit').onclick=closeDuel;
+ root.onkeydown=e=>{if(e.key==='Escape')closeDuel()};
+}
+
 function start(data){
  loadRoster();genMountains();resize();
  if(data&&data.W&&data.R){W=data.W;R=data.R;}else W=newWorld();

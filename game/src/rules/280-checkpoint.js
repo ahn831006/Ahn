@@ -26,7 +26,7 @@ function checkpoint(){
 function normalizeSave(d){ORDER.forEach(k=>{if(!d.R[k])d.R[k]=defaultR(k)});d.W.hs=d.W.hs||{};d.W.back=d.W.back||{};d.W.recruits=d.W.recruits||0;d.W.cities.forEach(c=>{c.forts=c.forts||{tower:0,bastion:0}});return d}
 // 장수 변경 기록 번호(hv)가 큰 쪽의 장수·아이템 상태를 쓴다. 강제 종료로 두 저장 중 하나만 쓰인 경우를 맞춘다.
 function syncHeroState(d){const a=d.STATS.hv||0,b=STATS.hv||0;
- if(a>b){R=d.R;STATS=d.STATS;Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)})}
+ if(a>b){R=d.R;STATS=d.STATS;normStats();Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)})}
  else if(a<b){d.R=R;d.STATS=STATS}}
 function readCheckpoint(){
  try{
@@ -42,7 +42,7 @@ function readCheckpoint(){
 $('#resumeBtn').onclick=async()=>{
  const d=pending;if(!d)return;
  pending=null;
- W=d.W;R=d.R;STATS=d.STATS;Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)});sel=d.sel;seed=d.seed;
+ W=d.W;R=d.R;STATS=d.STATS;normStats();Object.keys(R).forEach(k=>{if(!heroOf(k)){delete R[k];return}normR(k);normInst(k)});sel=d.sel;seed=d.seed;
  Object.assign(camW,d.camW);Object.assign(camB,d.camB);
  $('#title').hidden=true;
  const b=d.battle;

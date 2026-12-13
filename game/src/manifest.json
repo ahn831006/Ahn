@@ -14,6 +14,7 @@
   "rules/045-growth.js",
   "rules/046-instances.js",
   "rules/047-traits.js",
+  "rules/048-recruit.js",
   "rules/050-hero-status.js",
   "screen/060-ui-helpers.js",
   "screen/070-camera-input.js",

@@ -37,6 +37,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   assert.match(await title(p), /시즌|천하통일/);
   let bonus = await bonusOf(p);
   assert.equal((await perm(p)).stats.seasons, 1); assert.equal(await camp(p), null, '저장이 확인된 뒤 시즌 진행 저장을 지운다');
+  { const tix = (await perm(p)).stats.recruitTix, shown = +(await p.innerText('#mbox')).match(/모집권 (\d+)장/)[1]; assert.ok([1, 2, 3].includes(tix), '시즌 순위별 모집권 1~3장'); assert.equal(shown, tix, '안내한 수와 받은 수가 같다'); } // 모집 rev1
   assert.deepEqual(await gy(p), once(b0, bonus), '보상 경험치는 한 번');
   // E. 보상 중복 방지: 지워졌어야 할 시즌 진행 저장이 남아 있어도(지우기 전 종료) 다시 정산되지 않는다
   await p.evaluate(() => { const g = __game; localStorage.setItem('cheonha.campaign.v1', JSON.stringify({ v: 1, W: { ...g.W, over: false }, R: g.R, STATS: { ...g.STATS, seasons: 0 }, sel: -1, seed: 1, camW: {}, camB: {}, battle: null })); });

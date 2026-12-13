@@ -100,6 +100,37 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   assert.equal(b.R[mage].pts.int, 3, '이어하기를 누르기 전에도 최신 상태를 읽는다');
   assert.equal(await p.evaluate(m => __game.R[m].pts.int, mage), 3);
 
+  // 1-7. (GPT 재검증) 시즌 저장은 쓰였는데 영구 저장과 되돌리는 쓰기까지 계속 실패하는 경우.
+  //      안내는 '확인 중', 어느 경로로 복구해도 결과는 하나(적용: 재설정권 1장 차감, 후보 대기), 두 번 차감되지 않는다
+  const holdCase = async () => p.evaluate(m => {
+    const g = __game, R = g.R[m]; window.__iv = []; if (!window.__ivOn) { window.__ivOn = 1; g.BEV.on('hero:iv', e => window.__iv.push(e.value)); }
+    g.heroTx(() => { R.ivPend = null; R.ivFree.ldr = 0; R.iv.ldr = .09; g.STATS.ivTix = 2; return true; });
+    const real = Storage.prototype.setItem; window.__real = real; let n = 0; Storage.prototype.setItem = function (k, v) { if (++n >= 2) throw new Error('quota'); return real.call(this, k, v); };
+    const out = g.ivRoll(m, 'ldr', .07), err = g.heroErr, hold = g.heroHold;
+    const again = g.ivRoll(m, 'pow', .05), err2 = g.heroErr, other = g.allocStat(m, 'int', 1);       // 확인이 끝나기 전의 재시도와 다른 변경
+    const mem = { tix: g.STATS.ivTix, pend: R.ivPend }, evDuring = window.__iv.length;
+    Storage.prototype.setItem = real;                                                               // 저장 차단을 푼다
+    return { out, err, hold, again, err2, other, mem, evDuring };
+  }, mage);
+  const want = { stat: 'ldr', old: .09, value: .07 };
+  // 경로 B: 창을 닫고 정상 자동 저장이 한 번 돈 뒤 다시 켠다
+  r = await holdCase();
+  assert.equal(r.out, false); assert.match(r.err, /확인하는 중/); assert.equal(r.hold, true);
+  assert.deepEqual([r.again, r.other], [false, false], '확인이 끝나기 전에는 다른 변경을 받지 않는다'); assert.match(r.err2, /확인하는 중/);
+  assert.deepEqual(r.mem, { tix: 1, pend: want }, '메모리는 기록된 쪽(적용)과 같다'); assert.equal(r.evDuring, 0, '확정 전에는 이벤트를 내지 않는다');
+  r = await p.evaluate(m => { const g = __game; g.checkpoint(); return { hold: g.heroHold, tix: g.STATS.ivTix, ev: window.__iv.slice(), perm: JSON.parse(localStorage.getItem('cheonha.v1')).stats.ivTix, camp: JSON.parse(localStorage.getItem('cheonha.campaign.v1')).STATS.ivTix }; }, mage);
+  assert.deepEqual(r, { hold: false, tix: 1, ev: [.07], perm: 1, camp: 1 }, '자동 저장 때 기록이 끝나고 한 번만 차감된다');
+  await killAndResume();
+  const pathB = await p.evaluate(m => ({ tix: __game.STATS.ivTix, pend: __game.R[m].ivPend }), mage);
+  // 경로 A: 저장이 풀리자마자 바로 다시 켠다
+  r = await holdCase();
+  assert.equal(r.hold, true);
+  await killAndResume();
+  const pathA = await p.evaluate(m => ({ tix: __game.STATS.ivTix, pend: __game.R[m].ivPend, hold: __game.heroHold }), mage);
+  assert.deepEqual(pathB, { tix: 1, pend: want }); assert.deepEqual(pathA, { tix: 1, pend: want, hold: false }, '두 복구 경로의 결과가 같다');
+  r = await p.evaluate(m => { const g = __game; const ok = g.ivDecide(m, false); return { ok, tix: g.STATS.ivTix, ldr: g.R[m].iv.ldr }; }, mage);
+  assert.deepEqual(r, { ok: true, tix: 1, ldr: .09 }, '복구 뒤 정상 동작, 추가 차감 없음');
+
   // 2-1. 방어전 직접 지휘: 일반 여포(50)와 마법사 여포(30)가 함께 뽑히지 않는다
   r = await p.evaluate(async mage => {
     const g = __game, W = g.W, c = W.cities[W.capital];

@@ -38,7 +38,7 @@ function growModal(k){
   STAT_KEYS.map(s=>`<div class="brow" style="grid-template-columns:1fr auto auto"><div><b>${STAT_NAME[s]} ${statRaw(k,s)}</b> <small class="sub">${statText(k,s)}</small><br><small class="sub">${STAT_DESC[s]}</small></div><button data-st="${s}" data-n="1" ${r.free?'':'disabled'}>+1</button><button data-st="${s}" data-n="5" ${r.free>=5?'':'disabled'}>+5</button></div>`).join('')+
   `<p class="sub">한 능력치에 50점을 넘게 찍으면 효율이 줄어듭니다 (70% → 45% → 25%).</p>`+traitHtml(k)+
   `<p class="sub">능력치와 특성을 다시 고르려면 초기화권이 필요합니다. 보유 ${resetTix()}장 <button id="gReset" ${resetTix()&&(STAT_KEYS.some(s=>r.pts[s])||r.traits.length)?'':'disabled'}>초기화</button></p>`;
- const bind=b=>{const mb=b.querySelector('.mbody');mb.innerHTML=body();
+ const bind=b=>{resolveHeroHold();const mb=b.querySelector('.mbody');mb.innerHTML=body();
   mb.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{allocStat(k,x.dataset.st,+x.dataset.n);bind(b)});
   mb.querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>{pickTrait(k,x.dataset.tr);bind(b)});
   mb.querySelector('#gReroll')?.addEventListener('click',()=>{rerollTraits(k);bind(b)});mb.querySelector('#gAwk')?.addEventListener('click',()=>{awaken(k);bind(b)});

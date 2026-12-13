@@ -5,7 +5,9 @@ function clearCheckpoint(){
  try{localStorage.removeItem(SAVE_KEY)}catch{}
 }
 function checkpoint(){
- if(!W||W.over||!$('#modal').hidden)return;
+ if(!W||W.over)return;
+ if(heroHold&&!resolveHeroHold())return;   // 결과 불명인 장수 변경이 있으면 그 기록부터 끝낸다. 끝나기 전에는 자동 저장하지 않는다
+ if(!$('#modal').hidden)return;
  let battle=null;
  if(scene==='battle'){
   if(B.done||B.anim||B.phase!=='p'||B.selU)return;
@@ -59,3 +61,4 @@ $('#resumeBtn').onclick=async()=>{
   await resolveEvents(context.remaining);
  }else await settleSortie(res,context);
 };
+expose({checkpoint});

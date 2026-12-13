@@ -1,0 +1,32 @@
+# rev1: main 에 합쳐질 때마다 단일 파일 index.html 을 만들어 play 브랜치에 올린다.
+# play 브랜치에는 index.html 하나만 있다. 저장소 설정에서 GitHub Pages 를 play 브랜치로 켜면 주소로 바로 실행된다.
+name: 단일 파일 배포
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: deploy-play
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 빌드
+        run: node tools/build.cjs dist/index.html
+      - name: play 브랜치에 올리기
+        run: |
+          cd dist
+          git init -q -b play
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -q -m "배포: ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" play

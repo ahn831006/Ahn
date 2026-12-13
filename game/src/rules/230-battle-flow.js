@@ -2,9 +2,9 @@
 async function endPlayerPhase(){
  if(B.done||B.phase!=='p'||B.anim)return;cancelSel();
  if(checkBattle(true))return;
- B.phase='a';renderActs(true);setHint('동맹군 행동 중…');
+ B.phase='a';BEV.emit('phase',{side:'a'});renderActs(true);setHint('동맹군 행동 중…');
  for(const u of B.units.filter(u=>u.side==='a'&&!u.dead)){await aiAct(u);if(checkBattle())return}
- B.phase='e';markHidden('e');setHint('적군 행동 중…');renderBTop();
+ B.phase='e';markHidden('e');BEV.emit('phase',{side:'e'});setHint('적군 행동 중…');renderBTop();
  for(const u of B.units.filter(u=>u.side==='e')){if(u.dead)continue;u.defend=false;await aiAct(u);if(checkBattle())return}
  towerFire();if(checkBattle())return;
  if(checkBattle(false,true))return;
@@ -16,7 +16,7 @@ async function endPlayerPhase(){
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fireNext){t.fire=t.fireNext;t.fireNext=0}}
  B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,u.mp+15);if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
  if(checkBattle())return;
- computeVision();markHidden('p');B.phase='p';const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
+ computeVision();markHidden('p');B.phase='p';BEV.emit('round:start',{round:B.round});BEV.emit('phase',{side:'p'});const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
 }
 function objText(){const k=B.cfg.kind;const g=B.gates.filter(g=>g.hp>0).length;
  if(k==='siege')return g===2?`목표: 성문 하나를 부수고 관청 점령 · ${B.round}/${B.maxRound}라운드`:`목표: 관청(금색 깃발) 점령 · ${B.round}/${B.maxRound}라운드`;
@@ -31,7 +31,7 @@ function checkBattle(endOfPlayer,endOfEnemy){
  if(k==='defense'&&endOfEnemy){const o=unitAt(2,2);if(o&&o.side==='e'){endBattle(false);return true}}
  return false}
 async function endBattle(win){
- if(B.done)return;B.done=true;$('#top').hidden=true;B.hl.clear();renderActs(true);setHint(win?'승리!':'패배…');
+ if(B.done)return;B.done=true;BEV.emit('battle:end',{win,kind:B.cfg.kind,round:B.round,units:B.units.map(uref)});$('#top').hidden=true;B.hl.clear();renderActs(true);setHint(win?'승리!':'패배…');
  const pu=B.units.filter(u=>u.side==='p');const pTroops=pu.filter(u=>!u.dead).reduce((a,u)=>a+u.troops,0);const eTroops=B.units.filter(u=>u.side==='e'&&!u.dead).reduce((a,u)=>a+u.troops,0);
  const dead=pu.filter(u=>u.dead&&u.key).map(u=>u.key);const ups=[];
  pu.forEach(u=>{if(!u.key)return;const e=Math.round(u.dmgDealt/8+(u.kills||0)*60+(win?50:15));if(gainExp(u.key,e))ups.push(GENS[u.key].name);u.expGain=e});saveRoster();

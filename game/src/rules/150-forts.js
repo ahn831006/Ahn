@@ -25,7 +25,7 @@ const towersAlive=()=>(B.towers||[]).filter(t=>B.gates[t.gate]&&B.gates[t.gate].
 function towerFire(){
  for(const t of towersAlive()){const g=B.gates[t.gate];
   const tg=B.units.filter(u=>!u.dead&&u.side!==defSide()&&!(defSide()==='p'&&u.side==='a')&&man(u.x,u.y,g.x,g.y)<=FORT.tower.rng).sort((a,b)=>man(a.x,a.y,g.x,g.y)-man(b.x,b.y,g.x,g.y))[0];
-  if(!tg)continue;B.fx.push({k:'ring',x:g.x,y:g.y,r:1,t0:now(),dur:500,c:'#f3d98f'});floatText(g.x,g.y,'방어탑 사격','#f3d98f',-20);hurt(tg,FORT.tower.dmg)}}
+  if(!tg)continue;B.fx.push({k:'ring',x:g.x,y:g.y,r:1,t0:now(),dur:500,c:'#f3d98f'});floatText(g.x,g.y,'방어탑 사격','#f3d98f',-20);BEV.emit('tower:fire',{gate:t.gate,x:g.x,y:g.y,target:uref(tg),dmg:FORT.tower.dmg});hurt(tg,FORT.tower.dmg)}}
 function recruit(c){const n=recBatch(c),g=Math.round(n*.6),f=Math.round(n*.4);
  if(W.gold<g){log('금화가 부족합니다.','w');return}if(!takeFood(c.id,f)){log('보급망의 식량이 부족합니다.','w');return}
  W.gold-=g;c.troops+=n;c.training+=n;const heavy=c.pop<SIZE[c.size].pop*.6;c.pop=Math.max(2000,c.pop-n*4);c.morale=Math.max(0,c.morale-(heavy?12:5));

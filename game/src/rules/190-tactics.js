@@ -23,9 +23,10 @@ function dmgCalc(a,d,mul=1){
 }
 function hurt(d,n,src){
  n=Math.min(n,d.troops);d.troops-=n;floatText(d.x,d.y,'-'+fmt(n),'#ff7a5c');
+ BEV.emit('hit',{target:uref(d),src:uref(src),dmg:n,killed:d.troops<=0});
  if(src){src.dmgDealt+=n;if(src.side!=='e')src.mp=Math.min(100,src.mp+6)}
  d.mp=Math.min(100,d.mp+4);
- if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
+ if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
   if(d.side==='e'&&!unitVisible(d)){}}
 }
 function attackTargetsFrom(u,x,y){

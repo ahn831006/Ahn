@@ -7,7 +7,7 @@ function skillArea(u,sk,tx,ty){
  return a;
 }
 async function doSkill(u,tx,ty){
- const sk=u.sk;u.mp-=sk.cost;await cutscene(u);if(unitVisible(u))floatText(u.x,u.y,sk.name,'#ffdb76',-15);
+ const sk=u.sk;u.mp-=sk.cost;BEV.emit('skill',{unit:uref(u),skill:{name:sk.name,type:sk.type},tx,ty});await cutscene(u);if(unitVisible(u))floatText(u.x,u.y,sk.name,'#ffdb76',-15);
  if(sk.type==='self'){const a=skillArea(u,sk);B.fx.push({k:'ring',x:u.x,y:u.y,r:sk.r,t0:now(),dur:700,c:sk.stun?'#f3d98f':'#ff5a3a'});await sleep(250);
   for(const [x,y] of a){const o=unitAt(x,y);if(o&&foe(o,u)){hurt(o,dmgCalc(u,o,sk.mul),u);if(sk.stun&&!o.dead){o.stun=sk.stun;floatText(o.x,o.y,'기절','#f3d98f',-16)}}}}
  else if(sk.type==='line'){const a=skillArea(u,sk,tx,ty);B.fx.push({k:'dragon',pts:[[u.x,u.y],...a],t0:now(),dur:900});await sleep(420);
@@ -23,18 +23,19 @@ async function doSkill(u,tx,ty){
   for(const o of tg){B.fx.push({k:'bolt',x:o.x,y:o.y,t0:now(),dur:500});await sleep(160);hurt(o,dmgCalc(u,o,sk.mul),u)}}
  await sleep(500);
 }
-function hitGate(g,u,mul=1){const n=Math.round((u.troops*.2+60)*u.atk/60*mul*(0.9+rnd()*.2));g.hp=Math.max(0,g.hp-n);floatText(g.x,g.y,'성문 -'+fmt(n),'#ffb27a');
+function hitGate(g,u,mul=1){const n=Math.round((u.troops*.2+60)*u.atk/60*mul*(0.9+rnd()*.2));g.hp=Math.max(0,g.hp-n);floatText(g.x,g.y,'성문 -'+fmt(n),'#ffb27a');BEV.emit('gate:hit',{gate:B.gates.indexOf(g),x:g.x,y:g.y,dmg:n,hp:g.hp,max:g.max,by:uref(u)});
  if(u.side!=='e')u.mp=Math.min(100,u.mp+6);
- if(g.hp<=0){B.m[g.y][g.x]=mkTile('rubble');B.m[g.y][g.x].ex=1;floatText(g.x,g.y,'성문 돌파!','#f3d98f',-20);log(B.cfg.kind==='defense'?'성문이 부서졌습니다! 관청을 지키세요.':'성문을 돌파했습니다! 관청을 점령해야 성이 넘어옵니다.',B.cfg.kind==='defense'?'w':'g');computeVision()}}
+ if(g.hp<=0){B.m[g.y][g.x]=mkTile('rubble');B.m[g.y][g.x].ex=1;floatText(g.x,g.y,'성문 돌파!','#f3d98f',-20);BEV.emit('gate:break',{gate:B.gates.indexOf(g),x:g.x,y:g.y,by:uref(u)});log(B.cfg.kind==='defense'?'성문이 부서졌습니다! 관청을 지키세요.':'성문을 돌파했습니다! 관청을 점령해야 성이 넘어옵니다.',B.cfg.kind==='defense'?'w':'g');computeVision()}}
 async function doAttack(a,tg){
  setFace(a,tg.x-a.x,tg.y-a.y);
  await lunge(a,tg.x,tg.y);
  if(tg.g){hitGate(tg.g,a);return}
  const d=tg.u;
- if(a.cls==='heal'){const n=Math.round(d.max*.15);d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
+ if(a.cls==='heal'){const n=Math.round(d.max*.15);d.troops=Math.min(d.max,d.troops+n);a.mp=Math.min(100,a.mp+8);floatText(d.x,d.y,'+'+fmt(n),'#7fe0a8');BEV.emit('heal',{healer:uref(a),target:uref(d),amount:n});B.fx.push({k:'heal',x:d.x,y:d.y,t0:now(),dur:800});return}
  const tc=tac(a,d);if(tc.label)floatText(d.x,d.y,tc.label+'!','#f3d98f',-34);
+ BEV.emit('attack',{attacker:uref(a),target:uref(d),angle:tc.ang,surprise:tc.sur&&!a.hidF,ambush:tc.sur&&!!a.hidF,mul:tc.mul,noCounter:tc.noCounter,label:tc.label});
  hurt(d,dmgCalc(a,d,tc.mul),a);a.hid=false;a.hidF=false;await sleep(180);
  const dist=man(a.x,a.y,d.x,d.y);
  if(!d.dead)setFace(d,a.x-d.x,a.y-d.y);
- if(!tc.noCounter&&!d.dead&&d.stun<=0&&d.rng>=dist&&d.cls!=='heal'){await lunge(d,a.x,a.y);hurt(a,dmgCalc(d,a,.5),d)}
+ if(!tc.noCounter&&!d.dead&&d.stun<=0&&d.rng>=dist&&d.cls!=='heal'){BEV.emit('counter',{attacker:uref(d),target:uref(a)});await lunge(d,a.x,a.y);hurt(a,dmgCalc(d,a,.5),d)}
 }

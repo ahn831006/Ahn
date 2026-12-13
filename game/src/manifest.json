@@ -6,8 +6,10 @@
  "scripts": [
   "screen/000-canvas.js",
   "rules/010-util.js",
+  "rules/012-events.js",
   "data/020-world-data.js",
   "data/030-heroes.js",
+  "data/035-lines.js",
   "rules/040-roster-save.js",
   "rules/050-hero-status.js",
   "screen/060-ui-helpers.js",

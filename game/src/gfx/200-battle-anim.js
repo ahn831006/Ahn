@@ -8,6 +8,7 @@ function motion(kind,dur,params){
  if(effectsOn())B.fx.push({k:kind,t0:now(),dur,...params});
 }
 async function moveAnim(u,path){
+ if(path.length)BEV.emit('move',{unit:uref(u),from:[u.x,u.y],to:path[path.length-1],path:path.map(p=>[p[0],p[1]])});
  for(const [x,y] of path){
   const sx=u.fx,sy=u.fy;setFace(u,x-u.x,y-u.y);
   const visible=unitVisible(u);

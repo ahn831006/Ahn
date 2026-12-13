@@ -69,6 +69,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/hero-recruit.test.cjs` — 영입 표, 보스·세력·성 점령 영입 순서와 시즌 상한, 점령으로 실제 영입, 새 장수의 레벨 저장
 - `node game/tests/forts.test.cjs` — 방어탑·보루 건설 조건, 설계도 소모와 저장, 방어탑 사격과 성문 연동, 보루 방어 보너스, 성 규모별 성문 내구
 - `node game/tests/tactics.test.cjs` — 방향 판정, 기습·매복·측면·후방 보정, 은신 판정, 실제 공격에서 반격 유무와 피해 차이
+- `node game/tests/events.test.cjs` — 전투 이벤트 순서와 값(기습·정면·격파), 구독 오류 격리, 대사 데이터
 
 ## 조작
 

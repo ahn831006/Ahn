@@ -46,6 +46,7 @@ function realmChronicle(){
  modal('전황과 기록',`<div class="realmBox"><h3>시즌 ${W.season} · ${W.t}시간째</h3>
  ${lords.map(o=>`<div class="realmLine"><span><i style="background:${oColor(o)}"></i>${o?oName(o):'아군'} ${o&&allied(o)?' · 동맹':''}</span><b>${n[o]||0}개 성</b></div>`).join('')}
  ${W.boss?`<p class="bad">황건적 봉기 · ${W.cities[W.boss.city].name}</p>`:''}
+ ${rwHistory()}
  <h3>최근 소식</h3>${realmNotes.slice().reverse().map(e=>`<p>${safe(e)}</p>`).join('')||'<p>이번 접속 중 새 소식이 없습니다.</p>'}</div>`,['닫기']);
 }
 function realmCities(){

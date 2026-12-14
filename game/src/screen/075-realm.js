@@ -49,12 +49,68 @@ function realmChronicle(){
  ${rwHistory()}
  <h3>최근 소식</h3>${realmNotes.slice().reverse().map(e=>`<p>${safe(e)}</p>`).join('')||'<p>이번 접속 중 새 소식이 없습니다.</p>'}</div>`,['닫기']);
 }
+// GPT · 국가 내정은 현재 시간의 보급망과 태수 상태만 읽는다.
 function realmCities(){
- const cities=mine(),risk=c=>c.rebel>0?3:isolated(c)?2:supply(c.id).net<0?1:0;
- cities.sort((a,b)=>risk(b)-risk(a));
- const rows=cities.map(c=>`<button data-fief="${c.id}"><b>${c.name}${c.id===W.capital?' · 수도':''}</b><span>${['안정','식량 감소','고립','반란 위험'][risk(c)]}　민심 ${Math.round(c.morale)}</span></button>`);
- modal('내정 · 보유 성',`<div class="realmBox">${rows.join('')||'보유한 성이 없습니다. 유랑군 주둔지에서 재기를 준비하세요.'}</div>`,['닫기'],{onOpen:b=>{
-  b.querySelectorAll('[data-fief]').forEach(el=>el.onclick=()=>{b.querySelector('.mbtns button').click();realmPick(+el.dataset.fief,true)});
+ if(busy||W.over||scene!=='world'||!$('#modal').hidden)return;
+ const own=mine(),nets=new Map(),capital=W.cities[W.capital];
+ for(const c of own){
+  if(nets.has(c.id))continue;
+  const net=supply(c.id);
+  for(const id of net.cp)nets.set(id,net);
+ }
+ const rows=own.map(c=>{
+  const sp=nets.get(c.id),cut=capital?.owner===0&&!sp.cp.includes(W.capital);
+  const falling=sp.net<0,empty=sp.stock+sp.net<=0,low=c.morale<30;
+  const priority=c.rebel>0?0:empty?1:low?2:cut?3:falling?4:5;
+  const notes=[];
+  if(c.rebel>0)notes.push('반란 '+c.rebel+'시간 남음');
+  else if(low)notes.push('반란 조짐');
+  if(empty)notes.push('다음 턴 식량난');
+  else if(falling)notes.push('약 '+Math.ceil(sp.eta)+'시간 뒤 식량 고갈');
+  if(cut)notes.push('수도와 단절');
+  return {c,sp,priority,cut,notes};
+ });
+ rows.sort((a,b)=>a.priority-b.priority||a.c.rebel-b.c.rebel||
+  a.sp.eta-b.sp.eta||a.c.morale-b.c.morale||a.c.id-b.c.id);
+ const groups=[
+  ['all','전체',rows],
+  ['risk','주의',rows.filter(r=>r.notes.length)],
+  ['cut','고립',rows.filter(r=>r.cut)],
+  ['vacant','태수 없음',rows.filter(r=>!r.c.gov)]
+ ];
+ const signed=n=>(n>0?'+':'')+(n!==0&&Math.abs(n)<1?n.toFixed(2):fmt(n));
+ function cityRow({c,sp,priority,notes}){
+  const gov=c.gov?govName(c.gov)+' · '+(govAway(c)||POLICY[c.policy||'bal'].n):'태수 없음';
+  const mark=c.id===W.capital?'<small>수도</small>':'';
+  return `<button type="button" class="adCity" data-fief="${c.id}" data-level="${priority<3?'urgent':notes.length?'watch':'safe'}">
+   <span class="adTop"><b>${c.name}</b>${mark}<span>${gov}</span><i aria-hidden="true">›</i></span>
+   <span class="adStats"><span>민심 <b>${Math.floor(c.morale)}</b></span><span>병력 <b>${fmt(c.troops)}</b></span><span>성벽 <b>Lv.${c.b.wall}</b></span></span>
+   <span class="adFood">${realmIcon('rice')}${sp.cp.length>1?sp.cp.length+'개 성 공유':'자체 비축'} ${fmt(sp.stock)}<b>${signed(sp.net)}/시</b></span>
+   ${notes.length?`<span class="adNotes">${notes.map(n=>`<span>${n}</span>`).join('')}</span>`:''}
+  </button>`;
+ }
+ const tip=rows.length?'성을 선택하면 해당 성의 내정 관리로 이동합니다.':'유랑군으로 성을 점령하세요.';
+ const controls=groups.map(([id,name,items])=>`<button type="button" data-ad="${id}" aria-pressed="${id==='all'}">${name}<b>${items.length}</b></button>`).join('');
+ modal('국가 내정',`<section class="adBoard">
+   <header>${realmIcon('city')}<b>보유 성 ${own.length}개</b><span>보급망 ${new Set(nets.values()).size}개</span></header>
+   <nav aria-label="보유 성 필터">${controls}</nav>
+   <div class="adList" aria-live="polite"></div>
+   <small>${tip}</small></section>`,['닫기'],{onOpen:b=>{
+   const list=b.querySelector('.adList'),filters=b.querySelectorAll('[data-ad]');
+   function show(key){
+    const items=groups.find(([id])=>key===id)[2];
+    filters.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.ad===key)));
+    list.innerHTML=items.map(cityRow).join('')||'<p>'+(own.length?'해당하는 성이 없습니다.':'아직 점령한 성이 없습니다.')+'</p>';
+    list.scrollTop=0;
+   }
+   filters.forEach(t=>t.onclick=()=>show(t.dataset.ad));
+   list.onclick=e=>{
+    const el=e.target.closest('[data-fief]');if(!el)return;
+    const id=Number(el.dataset.fief);
+    if(W.cities[id]?.owner!==0)return;
+    b.querySelector('.mbtns button').click();realmPick(id,true);
+   };
+   show('all');
  }});
 }
 function realmPick(id,manage=false){

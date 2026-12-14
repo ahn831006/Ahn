@@ -52,6 +52,8 @@ async function check(browser,missing){
   for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++)vis(x,y,1);
   for(let i=0;i<5;i++)Object.assign(cell(10+i,8),{t:'forest',h:0,v:(i+.5)/5});
   for(let i=0;i<3;i++)Object.assign(cell(10+i,7),{t:'plain',h:0,v:(i+.5)/6});
+  // 전투 화면 rev3 부터 화면 밖의 칸은 그리지 않는다. 모든 지형 그림을 한 화면에 넣으려고 전장 전체가 보이게 물린다 (Claude · 2026-12-14)
+  Object.assign(__game.camB,{x:0,y:352,z:.4});
   return values;
  });
  assert.deepEqual(masks,[0,6,6,15]);

@@ -1,4 +1,5 @@
-/* ---- 전투 움직임 rev3 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+/* ---- 전투 움직임 rev4 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+   rev4: 효과음 연결(gfx/196-battle-sound.js). 화면에 보이는 움직임에만 소리를 낸다
    rev3: 필살기 효과 보강. 둘레를 치는 필살기(장비의 포효 등)는 범위 전체가 화면에 들어오게 카메라를 맞추고, 충격파·빛기둥·바위·문양·칼날의 호를 전장 위에 또렷하게 그린다
    규칙(rules/)은 여기의 함수를 불러 "보여 주기"만 맡긴다. 여기서는 병력·기력·사기·난수(rnd)를 건드리지 않는다.
    연출을 보여 주지 않을 때(연출 끔, 움직임 줄이기, 시뮬레이션, 보이지 않는 부대)에는 rev1 과 같은 시간만 기다린다. */
@@ -57,6 +58,7 @@ async function moveAnim(u,path){
    r=rigOf(u);r.state='run';followCam(x,y);
    const ease=n===1?easeIO:i===0?(t=>Math.pow(t,1.5)):i===n-1?(t=>1-Math.pow(1-t,1.5)):(t=>t);
    await tween(ms,k=>{u.fx=sx+(x-sx)*k;u.fy=sy+(y-sy)*k;
+    sfx(mounted?'hoof':'step',0,mounted?92:165);
     if(ST.t-dustT>(mounted?48:115)){dustT=ST.t;const [px,py]=unitPoint(u);fxDust(px-r.F[0]*.3,py-r.F[1]*.3,mounted?2:1,mounted?1.25:.7)}},ease);
   }
   u.fx=u.x=x;u.fy=u.y=y;i++;
@@ -76,7 +78,7 @@ async function lunge(a,tx,ty,hit=0,look=null){
  camSave();camFocus(a.x,a.y,tx,ty,1.1);focusOn(a,target);
  if(ranged){
   ra.atkT=.5;await vwait(130);
-  volley(a,ra,from,target&&target.ox?unitPoint(target):to);
+  volley(a,ra,from,target&&target.ox?unitPoint(target):to);sfx(a.cls==='arc'?'arrow':a.cls==='heal'?'heal':'orb');
   await vwait(a.cls==='arc'?340:300);
  }else{
   const close=Math.hypot(a.ox,a.oy)>.2||(target&&Math.hypot(target.ox,target.oy)>.2); // 이미 맞붙어 있다(반격·연속 공격)
@@ -85,6 +87,7 @@ async function lunge(a,tx,ty,hit=0,look=null){
    ra.state='run';
    await tween(120,k=>{a.ox=-dx*.13*k;a.oy=-dy*.13*k},easeOut);               // 한 발 물렀다가
    await tween(mounted?165:205,k=>{const q=lerp(-.13,reach,k);a.ox=dx*q;a.oy=dy*q; // 달려든다
+    sfx(mounted?'hoof':'step',0,mounted?70:110);
     if(ST.t-dustT>45){dustT=ST.t;const [px,py]=unitPoint(a);fxDust(px,py,mounted?2:1,1.2)}},easeIn);
    ra.state='idle';
   }else{
@@ -92,7 +95,7 @@ async function lunge(a,tx,ty,hit=0,look=null){
    await tween(95,k=>{a.ox=bx-dx/n*.12*k;a.oy=by-dy/n*.12*k},easeOut);
    await tween(85,k=>{const q=lerp(-.12,.07,k);a.ox=bx+dx/n*q;a.oy=by+dy/n*q},easeIn);
   }
-  ra.atkT=.36;if(rt)rt.atkT=Math.max(rt.atkT,.3);                              // 양쪽 병사가 맞붙는다
+  ra.atkT=.36;if(rt)rt.atkT=Math.max(rt.atkT,.3);sfx(look?'thrust':'slash',0,0); // 양쪽 병사가 맞붙는다
   const [hx,hy]=[lerp(from[0],to[0],.82),lerp(from[1],to[1],.82)-17];
   fxSlash(hx,hy,ang+[-.75,.62,-1.25][hit%3],mounted?58:50,col,.22);
   if(mounted)fxSlash(hx,hy+4,ang+.2,40,'#ffffff',.18,.04);
@@ -120,24 +123,25 @@ function hitFx(d,n,src,seen){
  if(SIM.fast)return;
  const r=rigOf(d),big=n>=d.max*.2||d.troops<=0,p=unitPoint(d);let dir=[0,-1];
  if(src){const q=unitPoint(src),l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;dir=[(p[0]-q[0])/l,(p[1]-q[1])/l]}
- r.big=big;r.dir=dir;
+ r.big=big;r.dir=dir;ST.bigAt=big&&seen?d.x+','+d.y:'';
+ if(seen)sfx(d.troops<=0?'fall':'hit',big,40);
  if(!seen||!fxOn())return;
  r.flash=1;r.kx+=dir[0]*(big?10:5.5);r.ky+=dir[1]*(big?10:5.5);
  fxSparks(p[0],p[1]-17,big?16:8,Math.atan2(dir[1],dir[0]),'#ffe9a8');fxDust(p[0],p[1],big?6:3,1.1);
  fxRing(p[0],p[1],big?42:27,'#fff3c4',big?3:2,.32);
  hitStop(big?92:52);shake(big?.4:.2);if(big)punch(.022);
- const last=ST.texts[ST.texts.length-1];if(last&&last.kind==='dmg'&&last.gx===d.x&&last.gy===d.y)last.big=big;
 }
 // 치유
-function healFx(x,y,c='150,255,190'){if(!fxOn()||!seenTile(x,y))return;const [px,py]=tileP(x,y);fxRing(px,py,30,`rgb(${c})`,2.5,.6);fxGlow(px,py-18,34,c,.7);fxPillar(px,py,110,24,c,.85);fxWave(px,py,34,c,.6,.1,16);fxLeaf(px,py-6,9,`rgb(${c})`);for(let i=0;i<5;i++)fxArrow(px+rr(-16,16),py-2,px+rr(-10,10),py-46,2,rr(.5,.8),i*.06,'mote')}
+function healFx(x,y,c='150,255,190'){if(seenTile(x,y))sfx('heal',0,120);if(!fxOn()||!seenTile(x,y))return;const [px,py]=tileP(x,y);fxRing(px,py,30,`rgb(${c})`,2.5,.6);fxGlow(px,py-18,34,c,.7);fxPillar(px,py,110,24,c,.85);fxWave(px,py,34,c,.6,.1,16);fxLeaf(px,py-6,9,`rgb(${c})`);for(let i=0;i<5;i++)fxArrow(px+rr(-16,16),py-2,px+rr(-10,10),py-46,2,rr(.5,.8),i*.06,'mote')}
 // 성문이 맞았을 때, 부서졌을 때
 function gateFx(g,broken){
- if(!fxOn()||!B.vis[g.y*B.N+g.x])return;const [gx,gy]=iso(g.x,g.y,2),x=gx+(g.x===8?8:-8),y=gy+22;
+ if(!B.vis[g.y*B.N+g.x])return;sfx('gate',broken,0);
+ if(!fxOn())return;const [gx,gy]=iso(g.x,g.y,2),x=gx+(g.x===8?8:-8),y=gy+22;
  fxDebris(x,y,broken?22:8,['#8a6b3e','#5a4226','#b08a52']);fxDust(x,y+8,broken?14:5,1.4);fxSparks(x,y,broken?14:7,-1.57,'#ffd9a0',2.4);fxCrack(x,y+12,rr(-.4,.4),18);
  hitStop(broken?110:60);shake(broken?.6:.3);
  if(broken){fxRing(x,y+10,70,'#ffe2a8',4,.6);flash(.32,'#fff2d0');fxSmoke(x,y,4)}}
 // 방어탑 사격
-function towerFx(g,tg){if(!fxOn()||!unitVisible(tg)||!B.vis[g.y*B.N+g.x])return;const [gx,gy]=iso(g.x,g.y,2),p=unitPoint(tg);for(let i=0;i<6;i++)fxArrow(gx+rr(-8,8),gy-26,p[0]+rr(-12,12),p[1]-8+rr(-6,6),rr(16,26),rr(.2,.27),i*.03);fxGlow(gx,gy-26,16,'255,230,160',.25)}
+function towerFx(g,tg){if(!fxOn()||!unitVisible(tg)||!B.vis[g.y*B.N+g.x])return;sfx('arrow');const [gx,gy]=iso(g.x,g.y,2),p=unitPoint(tg);for(let i=0;i<6;i++)fxArrow(gx+rr(-8,8),gy-26,p[0]+rr(-12,12),p[1]-8+rr(-6,6),rr(16,26),rr(.2,.27),i*.03);fxGlow(gx,gy-26,16,'255,230,160',.25)}
 /* ---- 필살기 ---- */
 // 장수마다의 필살기 모습. fx: 효과 종류, c1·c2: 빛깔(r,g,b), col: 컷인 띠 색. 없는 장수는 유형과 병종으로 정한다
 const SKILL_LOOK={
@@ -174,7 +178,7 @@ async function skillIntro(u){
  camSave();const fit=u.sk.type==='self'?Math.min(camB.z,VW/((2*u.sk.r+1)*64*.95)):0; // 둘레를 치는 필살기: 화면을 당기지 않는다. 범위가 화면보다 넓을 때만 그만큼 물린다
  const z=fit||clamp(Math.max(camB.z,camHome())*1.12,camB.z,2.3),[cx,cy]=camAim(x,y-(fit?4:20),z);camGo(cx,cy,z);
  focusOn(u);fxRing(x,y,36,`rgb(${look.c1})`,3,.55);fxRing(x,y,52,`rgb(${look.c1})`,2,.7,.12);fxGlow(x,y-20,46,look.c1,.6);rigOf(u).atkT=.5;
- ST.cut={t:0,life:short?.66:1.28,short,name:u.name,title:u.sk.name,col:look.col,art:cutArt(u)};
+ ST.cut={t:0,life:short?.66:1.28,short,name:u.name,title:u.sk.name,col:look.col,art:cutArt(u)};sfx('cut',0,0);
  await vwait(short?560:1140,'cut');
  return look}
 function skipCutNow(){if(!ST.cut)return false;ST.cut=null;ST.waiters.filter(w=>w.tag==='cut').forEach(w=>w.r());return true}
@@ -185,7 +189,7 @@ async function castSelf(u,look,tiles){
  if(!look){await sleep(250);return}
  const [x,y]=unitPoint(u),rad=(u.sk.r+.55)*34,col=`rgb(${look.c1})`,r=rigOf(u);r.atkT=.8;
  const seen=tiles.filter(([a,b])=>seenTile(a,b)),foes=seen.filter(([a,b])=>{const o=unitAt(a,b);return o&&foe(o,u)&&unitVisible(o)});focusOn(...foes.map(([a,b])=>unitAt(a,b)));
- const far=([a,b])=>Math.hypot(a-u.x,b-u.y);
+ const far=([a,b])=>Math.hypot(a-u.x,b-u.y);sfx(SFX[look.fx]?look.fx:'aura',0,0);
  if(look.fx==='roar'){
   fxGlow(x,y-22,46,look.c1,.5);fxStreaks(x,y-22,26,rad*.25,rad*1.35,look.c1,.46);
   for(let i=0;i<3;i++){fxWave(x,y,rad*(1+i*.15),look.c1,.58,i*.1,32-i*6);fxRing(x,y,rad*(1+i*.15),col,3,.58,i*.1)}
@@ -225,6 +229,7 @@ async function castLine(u,look,tiles){
  const at=k=>{let d=k*len;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const q=seg[i]?Math.min(1,d/seg[i]):1;return[lerp(pts[i][0],pts[i+1][0],q),lerp(pts[i][1],pts[i+1][1],q)]}d-=seg[i]}return pts[pts.length-1]};
  const rb={pts:[pts[0]],c1:look.c1,c2:look.c2||'255,255,255',t:0,hold:.5,life:.95,w:look.fx==='arrow'?.45:look.fx==='charge'?.8:1.15,wob:look.fx==='dragon'?4.2:0,head:look.fx==='dragon'};ST.ribbons.push(rb);
  const rb2=look.fx==='dragon'?{...rb,w:.5,wob:-6.5,head:false,c1:look.c2||look.c1}:null;if(rb2)ST.ribbons.push(rb2); // 용의 두 번째 가닥(같은 길을 반대로 감는다)
+ sfx(look.fx==='dragon'?'dragon':look.fx==='arrow'?'arrowBig':'charge',0,0);
  if(look.fx!=='charge'){fxStreaks(x,y-17,14,8,44,look.c1,.32);fxWave(x,y,30,look.c1,.35,0,14)}
  let gT=0;
  const ang=Math.atan2(pts[pts.length-1][1]-pts[0][1],pts[pts.length-1][0]-pts[0][0]),last=seen[seen.length-1];let hitI=0;
@@ -241,7 +246,7 @@ async function castArea(u,look,tiles,tx,ty){
  const seen=tiles.filter(([a,b])=>seenTile(a,b));
  if(!fxOn()||!seen.length){await sleep(300);return}
  const lk=look||skillLook(u),c=tileP(tx,ty);if(look)rigOf(u).atkT=.7;focusOn(...seen.map(([a,b])=>unitAt(a,b)).filter(o=>o&&unitVisible(o)));
- const [cx,cy]=camAim(c[0],c[1]-10,camB.z);camSave();camGo(cx,cy,camB.z);await vwait(150);
+ const [cx,cy]=camAim(c[0],c[1]-10,camB.z);camSave();camGo(cx,cy,camB.z);await vwait(150);sfx(lk.fx==='storm'?'thunder':'fire',0,0);
  if(lk.fx==='storm'){ST.dark=.45;seen.forEach(([a,b],i)=>{const p=tileP(a,b);setTimeout(()=>{if(fxOn()){fxBolt(p[0],p[1],lk.c1,170);fxWave(p[0],p[1],30,lk.c1,.34,0,14);fxPillar(p[0],p[1],120,9,'235,225,255',.28)}},i*38)});await vwait(210);fxWave(c[0],c[1],(u.sk.r+.9)*36,lk.c1,.5,0,26);flash(.4,'#e8dcff');shake(.55)}
  else{if(lk.wind)for(let i=0;i<10;i++)fxArrow(c[0]+140+rr(-30,30),c[1]-70+rr(-60,60),c[0]-60+rr(-40,40),c[1]+rr(-40,40),4,rr(.3,.45),i*.02,'orb','#ffd9a0');
   seen.forEach(([a,b],i)=>{const p=tileP(a,b);fxArrow(p[0]+70+rr(-10,10),p[1]-150,p[0],p[1]+10,6,.24,i*.022,'orb')});
@@ -250,7 +255,9 @@ async function castArea(u,look,tiles,tx,ty){
   fxWave(c[0],c[1],(u.sk.r+.9)*36,'255,170,80',.55,0,30);fxStreaks(c[0],c[1]-8,18,12,(u.sk.r+.8)*34,'255,200,120',.4);flash(.28,'#ffb060');shake(.5)}
  await vwait(60)}
 // 낙뢰 (토벌전 장각)
-function boltFx(o){if(!fxOn()||!unitVisible(o))return;const p=unitPoint(o);fxBolt(p[0],p[1],'255,240,150',190);fxWave(p[0],p[1],34,'255,240,150',.36,0,16);fxPillar(p[0],p[1],130,9,'255,250,210',.26);flash(.3,'#fff6c8');shake(.35)}
+function boltFx(o){if(unitVisible(o))sfx('thunder',0,100);if(!fxOn()||!unitVisible(o))return;const p=unitPoint(o);fxBolt(p[0],p[1],'255,240,150',190);fxWave(p[0],p[1],34,'255,240,150',.36,0,16);fxPillar(p[0],p[1],130,9,'255,250,210',.26);flash(.3,'#fff6c8');shake(.35)}
 // 시험·촬영용
 expose({centerOn,panTo,doSkill:(u,x,y)=>doSkill(u,x,y),settle,skillLook,get labelBoxes(){return plates.map(p=>({id:p.u.id,x:p.x-p.w/2,y:p.top,w:p.w,h:p.h}))},
- rigInfo:u=>{const r=rigOf(u);return{n:r.n,live:liveSol(r).length,shown:!!r.shown,state:r.state,alpha:r.alpha,kind:r.kind}}});
+ rigInfo:u=>{const r=rigOf(u),L=liveSol(r);return{n:r.n,live:L.length,shown:!!r.shown,state:r.state,alpha:r.alpha,kind:r.kind,sq:r.sq??1,crowd:r.crowd||0,art:r.shownArt||null,
+  spread:L.reduce((m,q)=>Math.max(m,Math.abs(q.x-r.ax)/32+Math.abs(q.y-r.ay)/16),0)}},
+ setDirSheet,dirOf});

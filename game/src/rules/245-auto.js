@@ -1,8 +1,8 @@
 /* ---- 자동 전투 진행 rev1 (밸런스 시뮬레이션용) · tools/sim.cjs ----
    아군도 AI 로 움직여 전투 하나를 끝까지 진행한다. 실제 플레이에서는 쓰지 않는다. */
 async function autoBattle(cfg){
- SIM.fast=true;B.skipCut=true;const stat={chain:{p:0,e:0},kills:{p:0,e:0},surprise:{p:0,e:0},rout:{p:0,e:0},desert:{p:0,e:0},leader:{p:0,e:0}};
- const offs=[BEV.on('chain',e=>stat.chain[e.unit.side==='e'?'e':'p']++),BEV.on('retreat',e=>{if(e.by)stat.kills[e.by.side==='e'?'e':'p']++}),BEV.on('attack',e=>{if(e.surprise||e.ambush)stat.surprise[e.attacker.side==='e'?'e':'p']++}),BEV.on('rout',e=>stat.rout[e.unit.side==='e'?'e':'p']++),BEV.on('desert',e=>stat.desert[e.unit.side==='e'?'e':'p']+=e.lost),BEV.on('leader:down',e=>stat.leader[e.side]++)];
+ SIM.fast=true;B.skipCut=true;const stat={chain:{p:0,e:0},kills:{p:0,e:0},surprise:{p:0,e:0},rout:{p:0,e:0},desert:{p:0,e:0},leader:{p:0,e:0},duel:{n:0,win:0,lose:0}};
+ const offs=[BEV.on('duel:end',e=>{stat.duel.n++;if(e.win>0)stat.duel.win++;else if(e.win<0)stat.duel.lose++}),BEV.on('chain',e=>stat.chain[e.unit.side==='e'?'e':'p']++),BEV.on('retreat',e=>{if(e.by)stat.kills[e.by.side==='e'?'e':'p']++}),BEV.on('attack',e=>{if(e.surprise||e.ambush)stat.surprise[e.attacker.side==='e'?'e':'p']++}),BEV.on('rout',e=>stat.rout[e.unit.side==='e'?'e':'p']++),BEV.on('desert',e=>stat.desert[e.unit.side==='e'?'e':'p']+=e.lost),BEV.on('leader:down',e=>stat.leader[e.side]++)];
  const done=runBattle(cfg);B.skipCut=true;const start={p:B.units.filter(u=>u.side==='p').reduce((a,u)=>a+u.troops,0),e:B.units.filter(u=>u.side==='e').reduce((a,u)=>a+u.troops,0)};
  let guard=0;
  while(!B.done&&guard++<200){

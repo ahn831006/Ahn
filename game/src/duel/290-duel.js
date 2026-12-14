@@ -1,4 +1,5 @@
 // Isolated practice mode. Never spend campaign items or consume the world RNG.
+// rev3 (Claude · 2026-12-14): 본편 전투의 일기토 화면(stageBattle). 판정은 rules/215-duel-battle.js 가 하고 여기서는 보여 주기만 한다. 연습 모드는 그대로다.
 // rev2 (Claude · 2026-12-14): 세로 화면 확대, 타격 멈춤, 판정·승수·결과 연출, 장수별 필살기 효과, 전투와 같은 소리 설정. 판정 규칙은 그대로다.
 {
  const root=$('#duel'),panel=$('#dActions'),clock=$('#dClock i');
@@ -106,6 +107,10 @@
  const feet=[[278,301,295,305,675,670,672,664,1057,1057,1049,1049],
              [313,326,307,318,700,700,699,690,1075,1063,1073,1084]];
  let exchange=null,watch=false;
+ // rev3: 장수별 일기토 그림. 정식 그림이 오면 여기에 한 줄을 더한다(img: 12칸 그림, feet: 칸마다 발이 닿는 높이, top9: 물러나는 칸의 윗선). docs/그래픽_요청.md F
+ const DUEL_SHEETS={guanyu:{img:green,feet:feet[0],top9:672},lubu:{img:red,feet:feet[1],top9:712}};
+ const duelSheet=(key,side)=>DUEL_SHEETS[key]||(side?DUEL_SHEETS.lubu:DUEL_SHEETS.guanyu); // 그림이 없는 장수는 임시로 아군은 녹색, 적은 붉은색 기마 그림을 쓴다
+ let names=['관우','여포'],sheets=null,fxMine='dragon',battleMode=null; // 연습은 관우 대 여포 고정. 본편은 stageBattle 이 바꿔 끼운다
  const span=(n,a,b)=>Math.max(0,Math.min(1,(n-a)/(b-a)));
  function smooth(n,a,b){const x=span(n,a,b);return x*x*(3-2*x)}
  function mounted(c,w,h,d,now){
@@ -165,9 +170,9 @@
    c.save();c.scale(i?-1:1,1);c.translate(x,i?-5:0);
    c.fillStyle='#341a10aa';c.beginPath();c.ellipse(0,-2,137,14,0,0,7);c.fill();
    if(m===2||m===3)glow(0,-155,192,i?'#ff4e19c9':'#38ffddce');
-   const atlas=i?red:green,ratio=atlas.width/1448;
-   const top=pose===9?(i?712:672):362*Math.floor(pose/4);
-   const height=feet[i][pose]-top+4;
+   const sh=(sheets||[DUEL_SHEETS.guanyu,DUEL_SHEETS.lubu])[i],atlas=sh.img,ratio=atlas.width/1448;
+   const top=pose===9?sh.top9:362*Math.floor(pose/4);
+   const height=sh.feet[pose]-top+4;
    const bob=reduceMotion.matches?0:pose===4?Math.sin(now*.004+i*3)*2:pose<4?-Math.abs(Math.sin(t*.023))*10:0;
    c.drawImage(atlas,((pose%4)*362+2)*ratio,top*ratio,358*ratio,height*ratio,-179,4-height+bob,358,height-bob*(pose===4?1:0));
    if(approach>0){
@@ -223,14 +228,14 @@
    // 필살기: 청룡(관우)은 푸른 용의 띠가 가로지르고, 무쌍(여포)은 붉은 칼날이 세 번 지나간다
    if(special&&!reduceMotion.matches){const q=span(raw,930,impact+freeze+120),dir=winner?-1:1,x0=cx-dir*w*.42,x1=cx+dir*w*.46,y0=gy-size*190;
     if(q>0&&q<1){c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
-     if(winner===0){for(const [lw,col] of [[26,'rgba(40,200,130,.35)'],[11,'rgba(170,255,215,.75)'],[3.5,'rgba(255,255,255,.95)']]){c.beginPath();for(let k=0;k<=24;k++){const u=k/24*q,x=x0+(x1-x0)*u,y=y0+Math.sin(u*9-raw*.012)*size*46*(1-u*.5);k?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=col;c.lineWidth=lw*size*1.6;c.stroke()}
+     if(winner===0&&fxMine==='dragon'){for(const [lw,col] of [[26,'rgba(40,200,130,.35)'],[11,'rgba(170,255,215,.75)'],[3.5,'rgba(255,255,255,.95)']]){c.beginPath();for(let k=0;k<=24;k++){const u=k/24*q,x=x0+(x1-x0)*u,y=y0+Math.sin(u*9-raw*.012)*size*46*(1-u*.5);k?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=col;c.lineWidth=lw*size*1.6;c.stroke()}
       const hx=x0+(x1-x0)*q,hy=y0+Math.sin(q*9-raw*.012)*size*46*(1-q*.5);glow(hx,hy,size*120,'#c8ffe6');}
-     else for(let k=0;k<3;k++){const u=span(q,k*.22,.5+k*.22);if(u<=0||u>=1)continue;c.beginPath();c.strokeStyle=`rgba(255,${120+k*30},70,${Math.sin(u*Math.PI)})`;c.lineWidth=size*(14-k*3);c.arc(cx+dir*w*.1,gy-size*170,size*(210+k*26),Math.PI*(dir>0?1.15:-.15)+dir*u*1.5,Math.PI*(dir>0?1.15:-.15)+dir*(u*1.5+.75),dir<0);c.stroke()}
+     else for(let k=0;k<3;k++){const u=span(q,k*.22,.5+k*.22);if(u<=0||u>=1)continue;c.beginPath();c.strokeStyle=winner?`rgba(255,${120+k*30},70,${Math.sin(u*Math.PI)})`:`rgba(${255-k*40},${225-k*10},${120+k*60},${Math.sin(u*Math.PI)})`;c.lineWidth=size*(14-k*3);c.arc(cx+dir*w*.1,gy-size*170,size*(210+k*26),Math.PI*(dir>0?1.15:-.15)+dir*u*1.5,Math.PI*(dir>0?1.15:-.15)+dir*(u*1.5+.75),dir<0);c.stroke()}
      c.restore()}}
    // 맞는 순간의 번쩍임과 판정
    const a=raw-impact;
    if(a>=0&&a<260&&!quiet){c.fillStyle=special?'#fff1cf':'#ffffff';c.globalAlpha=(1-a/260)*(special?.5:.3);c.fillRect(0,0,w,h);c.globalAlpha=1}
-   if(a>=freeze+60){const p=Math.min(1,(a-freeze-60)/160),txt=winner<0?'맞대결':(winner?'여포':'관우')+' 한 합 승리',col=winner<0?'#f1e3c2':winner?'#ff8a70':'#7ff0c8';
+   if(a>=freeze+60){const p=Math.min(1,(a-freeze-60)/160),txt=winner<0?'맞대결':names[winner]+' 한 합 승리',col=winner<0?'#f1e3c2':winner?'#ff8a70':'#7ff0c8';
     word(txt,cx,h*.26,tall?30:26,col,p,2.1-1.1*(1-Math.pow(1-p,3)))}
   }
   // 승패 결과: 빛살과 큰 글자
@@ -307,8 +312,8 @@
   clearDuel();
 
   $('#dRound').textContent=round===0?'일기토':round===4?'연장전':'제 '+round+'합';
-  $('#dMe').textContent='기력 '+hand+'　'+scores[0]+'승';
-  $('#dFoe').textContent=scores[1]+'승　기력 '+enemy;
+  $('#dMe').textContent=battleMode?scores[0]+'승':'기력 '+hand+'　'+scores[0]+'승';
+  $('#dFoe').textContent=battleMode?scores[1]+'승':scores[1]+'승　기력 '+enemy;
   $('#dText').innerHTML=title+'<small>'+detail+'</small>';
   $('#dTip').textContent=tip;
   $('#dHistory').innerHTML=logbook.map((s,i)=>'<span>'+(i+1)+'합 '+s+'</span>').join('');
@@ -408,9 +413,62 @@
  function closeDuel(){
   exchange=null;watch=false;token++;clearDuel();phase='closed';root.hidden=true;$('#title').inert=false;$('#duelBtn').focus();
  }
+
+ // ---- rev3: 본편 전투의 일기토 화면 ----
+ // 판정·저장은 rules/215-duel-battle.js 의 duelStep 이 한다. 이 화면은 수를 받아 넘기고 결과를 보여 줄 뿐이라, 연출을 건너뛰어도 결과가 같다.
+ const headLabel=root.querySelector('.duelHeader span'),cards=[...root.querySelectorAll('.fighter')],card0=cards.map(c=>c.innerHTML),head0=headLabel.textContent;
+ function bSync(){const rec=battleMode.rec;scores=rec.scores.slice();charged=rec.charged.slice();round=Math.min(4,rec.picks.length+1);
+  logbook=rec.picks.map((m,i)=>m===rec.foe[i]?'무':duelBeats(m,rec.foe[i])?'승':'패')}
+ function stageBattle(rec,a,d){return new Promise(done=>{
+  const key=a.key?pkOf(a.key):null,fi=FACE[key];
+  token++;clearDuel();resetDuel();battleMode={rec,done,skipAll:false};names=[a.name,d.name];fxMine=key==='guanyu'?'dragon':'arcs';
+  sheets=[duelSheet(key,0),duelSheet(d.boss?'zhangjiao':null,1)];
+  headLabel.textContent=(B.cfg.title||'전투')+' · 일기토';
+  cards[0].innerHTML=(Number.isInteger(fi)?`<i class="med face${fi>=8?' extra':''}" style="--face:${faceStyle(fi)}"></i>`:`<i class="med">${a.h||a.name[0]}</i>`)+`<strong></strong><output id="dMe"></output>`;
+  cards[1].innerHTML=`<i class="med">${d.h||d.name[0]}</i><strong></strong><output id="dFoe"></output>`;
+  cards.forEach((c,i)=>c.querySelector('strong').textContent=names[i]);
+  root.classList.add('inBattle');root.hidden=false;watch=false;exchange=null;walk=null;focus=1;phase='battle';syncSound();bSync();
+  screen('',rec.picks.length?`${names[0]} 대 ${names[1]} · 이어서 겨룬다`:`${names[0]}, ${names[1]}에게 일기토를 걸었다`,'3합 승부 · 동점이면 연장 1합 · 그래도 동점이면 무승부',
+   `이기면 아군 사기가 오릅니다(${names[0]} +${DUEL_CFG.morSelf}, 그 밖의 아군 +${DUEL_CFG.morAll}). 지거나 비겨도 불이익은 없습니다.`);
+  button('승부 시작',bChoose,true);button('자동 대결',()=>{watch=true;bChoose()});button('자동 · 연출 없이',()=>{watch=true;battleMode.skipAll=true;bChoose()});
+  panel.firstElementChild.focus()})}
+ function bChoose(){
+  const rec=battleMode.rec;if(rec.done){bFinish();return}
+  bSync();phase='choose';
+  if(watch){bReveal(duelAutoPick(rec));return}
+  screen('','다음 수를 골라라',names[0]+' '+(charged[0]?'필살기 준비':'대기')+'　·　'+names[1]+' '+(charged[1]?'필살기 준비':'대기'),'필살기는 공격과 집중을 이기지만 방어에 막힙니다. 시간 제한은 없습니다.');
+  ['집중 제압','공격 반격','방어 제압','집중 후 사용'].forEach((t,i)=>button(labels[i]+'<small>'+t+'</small>',()=>bReveal(i),i===3&&charged[0],i===3&&!charged[0]))}
+ function bReveal(move){
+  if(phase!=='choose'||!battleMode)return;phase='reveal';
+  const r=duelStep(battleMode.rec,move);if(!r){bFinish();return} // 여기서 결과가 확정되고 저장된다. 아래는 보여 주기
+  const moves=r.moves,winner=r.winner,block=winner>=0&&moves[winner]===1,focusWin=winner>=0&&moves[winner]===2,special=winner>=0&&moves[winner]===3;
+  round=r.i===3?4:r.i+1;
+  screen('',block?'막고 반격':focusWin?'빈틈 포착':special?(winner?'적장의 필살':fxMine==='dragon'?'청룡 승천':'필살 일격'):winner<0?'맞대결':'돌격',
+   names[0]+' '+labels[moves[0]]+'　·　'+names[1]+' '+labels[moves[1]],watch?'자동 대결 중':'');
+  const finish=()=>{exchange=null;bSettle(r)};
+  if(battleMode.skipAll){finish();return}
+  exchange={last:0,start:performance.now(),moves,winner,block,focusWin,special};
+  button('연출 건너뛰기',finish);button('끝까지 건너뛰기',()=>{battleMode.skipAll=true;if(!watch)watch=true;finish()});
+  timeout=setTimeout(finish,reduceMotion.matches?200:(block||special?2500:1980)+(special?260:180))}
+ function bSettle(r){
+  const rec=battleMode.rec;bSync();round=rec.picks.length;
+  screen('',names[0]+' '+labels[r.moves[0]]+'　·　'+names[1]+' '+labels[r.moves[1]],r.winner===0?names[0]+'이(가) 한 합을 따냈다.':r.winner===1?names[1]+'이(가) 한 합을 따냈다.':'두 장수가 맞섰다.',names[0]+' '+scores[0]+'승　·　'+names[1]+' '+scores[1]+'승');
+  const next=rec.done?bFinish:bChoose;
+  if(watch){if(battleMode.skipAll){next();return}button('직접 고르기',()=>{watch=false;next()});timeout=setTimeout(next,950)}
+  else button(rec.done?'결과 확인':rec.picks.length===3?'연장전 시작':'다음 합',next,true)}
+ function bFinish(){
+  const rec=battleMode.rec,diff=rec.win;bSync();round=rec.picks.length;
+  if(battleMode.skipAll){bClose();return}
+  finale={txt:diff>0?names[0]+' 승리':diff<0?names[1]+' 승리':'무승부',sub:`${scores[0]} 대 ${scores[1]}`,col:diff>0?'#ffe08a':diff<0?'#ff8a70':'#e6dcc6',ray:diff>0?'#ffd76a':diff<0?'#ff5a3a':'#cfc6b0',start:performance.now()};if(diff>0)sfx('banner',0,0);
+  screen('',finale.txt,diff>0?`아군 사기가 오릅니다 · ${names[0]} +${DUEL_CFG.morSelf}, 그 밖의 아군 +${DUEL_CFG.morAll}`:'전투에는 영향이 없습니다.','전장으로 돌아가 원래 공격을 이어 갑니다.');
+  button('전장으로',bClose,true);panel.firstElementChild.focus()}
+ function bClose(){
+  const m=battleMode;if(!m)return;battleMode=null;exchange=null;watch=false;token++;clearDuel();phase='closed';finale=null;focus=0;
+  root.hidden=true;root.classList.remove('inBattle');names=['관우','여포'];sheets=null;fxMine='dragon';headLabel.textContent=head0;cards.forEach((c,i)=>c.innerHTML=card0[i]);m.done()}
+ duelStage=stageBattle;
  $('#duelBtn').onclick=()=>{
   root.hidden=false;$('#title').inert=true;syncSound();setup();$('#dExit').focus();
  };
  $('#dExit').onclick=closeDuel;
- root.onkeydown=e=>{if(e.key==='Escape')closeDuel()};
+ root.onkeydown=e=>{if(e.key==='Escape'&&!battleMode)closeDuel()};
 }

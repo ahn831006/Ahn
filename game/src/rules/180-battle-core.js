@@ -60,7 +60,7 @@ function runBattle(cfg){
   computeVision();
   B.units.forEach(u=>{const f=B.units.filter(o=>foe(o,u)).sort((a,b)=>man(a.x,a.y,u.x,u.y)-man(b.x,b.y,u.x,u.y))[0];if(f)setFace(u,f.x-u.x,f.y-u.y)});markHidden('p');
   const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=camHome();
-  initMorale(cfg);
+  initMorale(cfg);duelInit();
   scene='battle';showBattleUI();setHint(objText());checkpoint();
   turnBanner(cfg.title,'#f3d98f',cfg.kind==='siege'?'공성전 · 아래에서 위로 진격':cfg.kind==='defense'?'방어전 · 관청을 지켜라':'토벌전 · 적장을 쓰러뜨려라');
   BEV.emit('battle:start',{kind:cfg.kind,title:cfg.title,size:B.N,units:B.units.map(uref),towers:B.towers.length,bastion:B.bastion});

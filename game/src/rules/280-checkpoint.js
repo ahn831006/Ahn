@@ -11,8 +11,8 @@ function checkpoint(){
  let battle=null;
  if(scene==='battle'){
   if(B.done||B.anim||B.phase!=='p'||B.selU)return;
-  const {cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled}=B;
-  battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled,fallen:B.fallen.map(u=>u.id)};
+  const {cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled,duels,dz}=B;
+  battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled,duels,dz,fallen:B.fallen.map(u=>u.id)}; /* duels·dz: 본편 일기토 기록과 씨앗 */
  }else if(scene!=='world'||busy)return;
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle}));
@@ -53,7 +53,7 @@ $('#resumeBtn').onclick=async()=>{
   B={...b,resolve,phase:'p',state:'idle',hl:new Map(),vis:new Uint8Array(b.N*b.N),
    fallen:b.fallen.map(id=>b.units.find(u=>u.id===id)).filter(Boolean),
    fx:[],done:false,selU:null,reach:null,undo:null,preview:null};
-  scene='battle';stageReset();computeVision();clampCam();showBattleUI();setHint(objText());
+  scene='battle';stageReset();computeVision();clampCam();showBattleUI();setHint(objText());duelResume();
  });
  const context=b.cfg.resume;
  if(b.cfg.kind==='defense'){

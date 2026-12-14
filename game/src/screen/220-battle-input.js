@@ -57,7 +57,7 @@ function selectUnit(u){B.selU=u;B.state='move';B.reach=reach(u);B.undo={x:u.x,y:
 function cancelSel(){if(B.selU&&B.selU.moved&&B.undo){const u=B.selU;u.x=u.fx=B.undo.x;u.y=u.fy=B.undo.y;u.moved=false;computeVision()}B.selU=null;B.state='idle';B.hl.clear();hideUnit();renderActs();setHint(objText())}
 async function doMove(u,x,y){B.anim=true;B.hl.clear();renderActs(true);const p=B.reach.path(x,y);await moveAnim(u,p);u.moved=true;B.anim=false;openActions();if(portrait()&&!onScreen(u.x,u.y))centerOn(u.x,u.y)}
 function openActions(){const u=B.selU;B.state='act';B.hl.clear();attackTargetsFrom(u,u.x,u.y).forEach(t=>B.hl.set(t.x+','+t.y,u.cls==='heal'?'h':'a'));renderActs();showUnit(u);const tips=attackTargetsFrom(u,u.x,u.y).filter(t=>t.u&&u.cls!=='heal').map(t=>{const l=tac(u,t.u).label;return l?`${t.u.name} ${l}`:''}).filter(Boolean);setHint(`${u.name}: 행동을 고르세요${tips.length?' · '+tips.join(', ')+' 가능':u.hid?' · 적에게 들키지 않음':''}`)}
-async function execAttack(u,tg){B.anim=true;B.hl.clear();renderActs(true);await doAttack(u,tg);finishAct(u)}
+async function execAttack(u,tg){B.anim=true;B.hl.clear();renderActs(true);await attackCmd(u,tg);finishAct(u)} /* attackCmd: 조건이 맞으면 일기토를 먼저 연다(rules/215) */
 function finishAct(u){u.acted=!grantChain(u);B.anim=false;B.selU=null;B.state='idle';B.hl.clear();computeVision();hideUnit();renderActs();setHint(objText());checkBattle();checkpoint();
  if(!B.done&&B.units.every(o=>o.dead||o.side!=='p'||o.acted))setHint('모든 부대가 행동했습니다. 턴 종료를 누르세요.');
  if(!B.done&&u.chain&&!u.acted)setHint(chainHint(u))}

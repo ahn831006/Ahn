@@ -17,7 +17,7 @@ const claimed=k=>!!STATS.rewards?.[k];
 // 저장에서 읽은 STATS 를 보정한다. 예전 저장은 "보유한 인물의 조건 영입은 받은 것"으로 옮긴다(그때는 보유가 곧 수령이었다)
 function normStats(){
  if(!STATS.rewards){STATS.rewards={};ORDER.forEach(k=>{if(R[k]?.owned&&GENS[k].recruit.type!=='start')STATS.rewards[k]=true})}
- STATS.rlog=Array.isArray(STATS.rlog)?STATS.rlog:[];STATS.rbatch=STATS.rbatch||0;STATS.pulls=STATS.pulls||0}
+ STATS.rlog=Array.isArray(STATS.rlog)?STATS.rlog:[];STATS.rbatch=STATS.rbatch||0;STATS.pulls=STATS.pulls||0;normItems()}
 const ownedCount=()=>heroIds().length;
 const unseenBatches=()=>STATS.rlog.filter(b=>!b.seen);
 // 본 묶음만 개수 제한으로 정리한다. 안 본 묶음은 지우지 않는다

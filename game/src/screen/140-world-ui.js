@@ -1,25 +1,46 @@
-/* ---- world UI ---- */
+/* 전황 자원과 고정 명령대. 병력과 보급 수치는 기존 규칙만 참조한다. */
 function renderTop(){
- const n=counts();
- $('#top').innerHTML=`<span class="ttl">천하쟁패</span><span class="chip">시즌 ${W.season} · <b>${Math.min(W.t,SEASON_H)}</b>/${SEASON_H}시간</span>
-  <span class="chip">금화 <b>${fmt(W.gold)}</b></span><span class="chip ${W.fatigue>40?'bad':''}">피로도 <b>${Math.round(W.fatigue)}</b></span><span class="chip">보유 성 <b>${n[0]||0}</b>/16</span>
-  ${W.alliance?`<span class="chip opt">동맹 <b style="color:${LORDS[W.alliance.with].color}">${LORDS[W.alliance.with].name}</b></span>`:''}
-  <span class="sp"></span><button id="bGen">장수</button><button id="bDip">외교</button><button class="pri" id="bEnd">턴 종료 ▸</button>`;
+ const totals=counts(),own=mine(),food=own.reduce((sum,c)=>sum+c.food,0);
+ const metric=(icon,label,value)=>`<span class="resource" aria-label="${label} ${value}">${realmIcon(icon)}<span>${label}<b>${value}</b></span></span>`;
+ $('#top').innerHTML=`<div class="realmBar">
+  <span class="season"><b>시즌 ${W.season}</b><span>${Math.min(W.t,SEASON_H)} / ${SEASON_H}시</span></span>
+  ${metric('coin','금화',fmt(W.gold))}${metric('rice','총 식량',fmt(food))}${metric('city','보유 성',own.length+'/'+W.cities.length)}
+  <button id="mapPrefs" aria-label="환경 설정">${realmIcon('gear')}</button>
+  <i style="width:${Math.min(100,100*W.t/SEASON_H)}%"></i>
+ </div>`;
+ const tool=(id,icon,label)=>`<button id="${id}" aria-label="${label}" title="${label}">${realmIcon(icon)}</button>`;
+ const cmd=(id,icon,label)=>`<button id="${id}">${realmIcon(icon)}${label}</button>`;
+ $('#rank').innerHTML=`<section class="mapTools" aria-label="지도 조작">
+  ${tool('mAll','map','전체 지도')}${tool('mHome','home','아군 위치')}${tool('mIn','plus','확대')}${tool('mOut','minus','축소')}</section>
+  <button class="realmFlag" id="front" aria-label="전황과 피로도">${realmIcon('fan')} 피로 ${Math.round(W.fatigue)}${W.alliance?' · '+LORDS[W.alliance.with].name+' 동맹':''}</button>
+  <div class="mapKey" aria-label="세력별 보유 성">${LORDS.map((l,i)=>`<span><i style="background:${atlasPalette[i]}"></i>${oName(i)} <b>${totals[i]||0}</b></span>`).join('')}</div>
+  <nav aria-label="전장 메뉴">${cmd('bGen','heroes','장수')}${cmd('bCities','city','내정')}${cmd('bDip','treaty','외교')}${cmd('bHistory','scroll','기록')}
+  <button id="bEnd">턴 종료 <span>›</span></button></nav>`;
  $('#bEnd').onclick=endTurn;$('#bDip').onclick=diplomacy;$('#bGen').onclick=()=>rosterModal();
- const rk=[0,1,2,3].map(o=>({o,n:n[o]||0})).sort((a,b)=>b.n-a.n);
- $('#rank').innerHTML=rk.map(r=>`<div><i style="background:${oColor(r.o)}"></i>${r.o===0?'나':LORDS[r.o].name}<span style="margin-left:auto;color:var(--gold2)">${r.n}</span></div>`).join('')+(W.boss?`<div><i style="background:${OWN[9].color}"></i>황건적<span style="margin-left:auto">${n[9]||0}</span></div>`:'');
+ $('#mapPrefs').onclick=realmSettings;$('#front').onclick=$('#bHistory').onclick=realmChronicle;
+ $('#bCities').onclick=realmCities;$('#mAll').onclick=realmOverview;$('#mHome').onclick=realmHome;
+ $('#mIn').onclick=()=>realmZoom(1.28);$('#mOut').onclick=()=>realmZoom(1/1.28);
 }
 function renderWorldUI(){if(scene!=='world')return;queueMicrotask(checkpoint);renderTop();if(sel>=0)renderSide()}
 function renderSide(){
  const c=W.cities[sel],s=$('#side');s.hidden=false;const S=SIZE[c.size];
- let h=`<button class="x" id="sx">닫기</button><h2>${c.name}</h2><div class="sub"><span style="color:${oColor(c.owner)}">■</span> ${c.owner===0?'아군':oName(c.owner)} · ${S.n}${c.id===W.capital&&c.owner===0?' · 수도':''}</div>`;
+ const same=s.dataset.city===String(sel);
+ if(!same){s.scrollTop=0;s.classList.remove('expanded')}
+ s.dataset.city=sel;
+ const ours=c.owner===0;
+ let h=`<header class="cityHead">
+ <div class="cityMark" style="--sx:${['s','m','l','c'].indexOf(c.size)%2*100}%;--sy:${['l','c'].includes(c.size)?100:0}%"></div>
+ <div><h2>${c.name} ${ours&&c.id===W.capital?'<small>수도</small>':''}</h2>
+ <span style="color:${oColor(c.owner)}">◆</span> ${oName(c.owner)} · ${S.n}${isolated(c)?' · 고립':''}</div>
+ ${ours?`<button id="manage">${s.classList.contains('expanded')?'접기':'내정 관리'}</button>`:''}
+ <button id="sx" aria-label="성 정보 닫기">${realmIcon('close')}</button></header>`;
  if(W.wander&&(W.wander.at===c.id||ADJ[W.wander.at].includes(c.id))){h+=wanderBox(c)}
  if(c.owner===0){
   const sp=supply(c.id),iso=isolated(c);const avail=Math.max(0,c.troops-c.training);
   h+=`<div class="grid2"><div class="stat"><small>병력</small><b>${fmt(c.troops)}</b>${c.training?` <small>훈련 중 ${fmt(c.training)}</small>`:''}</div>
    <div class="stat"><small>민심</small><b class="${c.morale<30?'bad':c.morale>65?'good':''}">${Math.round(c.morale)}</b>${c.rebel?` <small class="bad">반란 ${c.rebel}시간</small>`:''}</div>
    <div class="stat"><small>인구</small><b>${fmt(c.pop)}</b></div><div class="stat"><small>성벽</small><b>Lv${c.b.wall}</b>${c.wallDmg>0?` <small class="bad">손상 ${Math.round(c.wallDmg*100)}%</small>`:''}</div></div>
-   ${govBox(c)}
+   <div class="fiefMore">${govBox(c)}
    <div class="box"><h3>식량 · 보급</h3>이 성 비축 <b>${fmt(c.food)}</b> / ${fmt(foodCap(c))} · 생산 ${fmt(foodProd(c))} · 소비 ${fmt(foodUse(c))}<br>
    ${sp.cp.length>1?`도로로 이어진 <b>${sp.cp.length}개 성</b>이 ${fmt(sp.stock)}을 공유`:'<span class="bad">연결된 아군 성 없음 · 자체 비축으로 버팀</span>'}<br>
    시간당 <b class="${sp.net<0?'bad':'good'}">${sp.net>=0?'+':''}${fmt(sp.net)}</b>${sp.net<0?` · <span class="bad">${Math.floor(sp.eta)}시간 뒤 고갈</span>`:''}
@@ -27,9 +48,9 @@ function renderSide(){
    <div class="box"><h3>내정 · 금화 ${fmt(W.gold)}</h3>${BLD.map(([k,n,e])=>{const lv=c.b[k];const cost=bCost(lv+1);return`<div class="brow"><span class="nm">${n} ${lv}</span><span class="ef">${bEff(c,k)}</span>${lv>=5?'<button disabled>최고</button>':`<button data-b="${k}" ${W.gold<cost?'disabled':''}>${fmt(cost)}금</button>`}</div>`}).join('')}</div>
    <div class="box"><h3>방어 시설 · 설계도 ${bpCount()}장</h3>${Object.keys(FORT).map(k=>{const d=FORT[k],n=fortsOf(c)[k],why=fortBlock(c,k);return`<div class="brow"><span class="nm">${d.n} ${n}/${d.max}</span><span class="ef">${k==='tower'?`성문 근처 ${d.rng}칸의 적을 매 라운드 사격`:`관청 주변 수비 +${Math.round(d.def*100)}% · 설계도 ${d.bp}장`}</span><button data-fort="${k}" ${why?'disabled':''} title="${why}">${n>=d.max?'완료':fmt(d.cost)+'금'}</button></div>`}).join('')}</div>
    <div class="acts"><button id="aRec">징병 +${fmt(recBatch(c))}</button><button id="aRel">구휼</button>${c.wallDmg>0?'<button id="aRep">성벽 수리</button>':''}</div>
-   <div class="sub" style="margin-top:6px;font-size:12px">징병 ${fmt(recBatch(c)*.6)}금·식량 ${fmt(recBatch(c)*.4)} · 구휼 식량 600 → 민심 +15</div>`;
+   <div class="sub" style="margin-top:6px;font-size:12px">징병 ${fmt(recBatch(c)*.6)}금·식량 ${fmt(recBatch(c)*.4)} · 구휼 식량 600 → 민심 +15</div></div>`;
   const tg=attackTargets(c.id);
-  if(tg.length)h+=`<div class="box"><h3>출진 가능한 이웃 성 · 출진 병력 ${fmt(avail)}</h3><div class="acts">${tg.map(t=>`<button class="warn" data-atk="${t}">${W.cities[t].name} <small style="color:${oColor(W.cities[t].owner)}">${oName(W.cities[t].owner)}</small></button>`).join('')}</div></div>`;
+  if(tg.length)h+=`<div class="marchList"><h3>출진 <small>병력 ${fmt(avail)}</small></h3><div class="acts">${tg.map(t=>`<button class="route" data-atk="${t}">${W.cities[t].name} <small style="color:${oColor(W.cities[t].owner)}">${oName(W.cities[t].owner)}</small></button>`).join('')}</div></div>`;
   if(c.fresh)h+=`<div class="sub">이번 시간에 점령한 성이라 다음 시간부터 출진할 수 있습니다.</div>`;
  }else{
   const known=c.scout>=W.t||ADJ[c.id].some(n=>W.cities[n].owner===0)||(W.wander&&(W.wander.at===c.id||ADJ[W.wander.at].includes(c.id)));
@@ -42,6 +63,14 @@ function renderSide(){
   else if(!W.wander&&!allied(c.owner))h+=`<div class="sub">아군 성과 도로로 이어져야 공격할 수 있습니다.</div>`;
  }
  s.innerHTML=h;
+ const more=s.querySelector('.fiefMore');
+ if(more)s.append(more);
+ const manage=$('#manage');
+ if(manage)manage.onclick=()=>{
+  const open=s.classList.toggle('expanded');manage.textContent=open?'접기':'내정 관리';
+  s.scrollTop=open?Math.max(0,more.offsetTop-64):0;
+  focusCity(c,true);
+ };
  $('#sx').onclick=closeSide;
  s.querySelectorAll('[data-fort]').forEach(b=>b.onclick=()=>{if(buildFort(c,b.dataset.fort))renderWorldUI()});
  s.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,cost=bCost(c.b[k]+1);if(W.gold<cost)return;W.gold-=cost;c.b[k]++;log(`${c.name} ${BLD.find(x=>x[0]===k)[1]} Lv${c.b[k]}`);renderWorldUI()});

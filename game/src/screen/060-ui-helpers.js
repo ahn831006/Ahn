@@ -1,5 +1,10 @@
 /* ---------------- ui helpers ---------------- */
-function log(msg,cls=''){const el=document.createElement('div');el.textContent=msg;if(cls)el.className=cls;const L=$('#log');L.appendChild(el);while(L.children.length>4)L.firstChild.remove();setTimeout(()=>el.remove(),9000)}
+function log(msg,cls=''){
+ if(scene==='world'){
+  realmNotes.push(Math.min(W.t,SEASON_H)+'시 · '+msg);
+  if(realmNotes.length>24)realmNotes.shift();
+ }
+ const el=document.createElement('div');el.textContent=msg;if(cls)el.className=cls;const L=$('#log');L.appendChild(el);while(L.children.length>4)L.firstChild.remove();setTimeout(()=>el.remove(),scene==='world'?4200:9000)}
 // Portrait indices remain stable when the recruitment order changes.
 const FACE={...Object.fromEntries("liubei machao huangzhong pangtong caocao xiahoudun xiahouyuan zhangliao dianwei xuchu simayi guojia sunquan sunce huanggai ganning luxun daqiao xiaoqiao diaochan dongzhuo yuanshao".split(" ").map((k,i)=>[k,i+8])),guanyu:0,zhangfei:1,zhaoyun:2,zhuge:3,huatuo:4,lubu:5,zhouyu:6,zhangjiao:7};
 function faceStyle(i){if(i>=8)return (i-8)%5*25+"% "+Math.floor((i-8)/5)*25+"%";return (i%4)*100/3+'% '+Math.floor(i/4)*100+'%'}

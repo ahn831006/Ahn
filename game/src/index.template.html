@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>천하쟁패 프로토타입</title>
+<title>천하쟁패 · 천하통일 전장</title>
 <style>
 /*{{STYLE}}*/
 </style>
@@ -17,22 +17,37 @@
 </div>
 <div id="cut" hidden><div class="in"><span class="med" id="cutMed"></span><div><div class="nm" id="cutName"></div><div class="sk" id="cutSk"></div></div></div></div>
 <div id="title">
- <div class="in">
-  <h1>천하쟁패</h1>
-  <div class="kr">천하통일 전장</div>
-  <p class="lead">무작위로 배정된 성 하나에서 출발해 48시간 안에 16개 성을 모두 차지하라. 통일하지 못하면 종료 시점에 가장 많은 성을 가진 군주가 승리한다.</p>
-  <div class="roster" id="troster"></div>
-  <button class="pri go" id="resumeBtn" hidden>이어하기</button>
-  <button class="pri go" id="goBtn">천하통일 전장 입장</button>
-  <button class="go" id="duelBtn">일기토 연습</button>
-  <div class="rec" id="trec"></div>
-  <div class="rules">
-   <div><b>보급</b>도로로 이어진 아군 성끼리 식량을 함께 쓴다. 끊기면 고립된 성은 자기 비축분으로 버틴다.</div>
-   <div><b>공성</b>성문을 부수고 관청까지 점령해야 성 주인이 바뀐다. 성 안은 시야가 닿아야 보인다.</div>
-   <div><b>민심</b>무리한 징병과 연속 출진은 반란을 부른다. 구휼·협상·진압으로 막는다.</div>
-   <div><b>동맹·재기</b>동맹은 한 곳만. 마지막 성을 잃어도 유랑군으로 다시 일어선다.</div>
-  </div>
+ <div class="dawnMist" aria-hidden="true"></div><div id="dawnSparks" aria-hidden="true"></div>
+ <button id="tPrefs" aria-label="환경 설정"></button>
+ <div class="brand">
+  <h1 aria-label="천하쟁패">
+   <svg viewBox="0 0 444 118" aria-hidden="true">
+    <defs>
+     <linearGradient id="leaf" x2=".08" y2="1">
+      <stop stop-color="#fff7ce"/><stop offset=".29" stop-color="#ffecad"/><stop offset=".62" stop-color="#e1a548"/><stop offset=".8" stop-color="#ffeaae"/><stop offset="1" stop-color="#b6752f"/>
+     </linearGradient>
+     <filter id="grain" x="-10%" width="120%"><feTurbulence type="fractalNoise" baseFrequency=".27 .42" numOctaves="3" seed="21" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.8" xChannelSelector="R" yChannelSelector="G"/></filter>
+    </defs>
+    <g fill="url(#leaf)" filter="url(#grain)" transform="translate(14 3) skewX(-6)">
+     <path d="M26 6L52 10 42 22 25 12ZM7 28Q32 25 56 17L67 25 49 30Q34 57 0 69L27 36 13 39ZM35 43Q55 42 64 57L53 60 31 47ZM70 10L89 4Q84 31 86 72L75 76 72 47 56 53 52 45 73 37ZM22 70L38 67 36 90Q63 86 93 80L96 94 31 105 21 98Z"/>
+     <path d="M117 8L145 13 136 25 118 16ZM97 38L151 24 159 34 106 49ZM133 40C173 36 148 88 122 91C94 94 99 51 133 40ZM128 51C113 58 111 86 130 76C143 67 150 45 128 51ZM163 7L183 3 179 46 196 41 201 53 180 57 175 100 164 109Z" fill-rule="evenodd"/>
+     <path d="M206 21L245 10 252 19Q235 50 197 65L229 29 213 34ZM228 39Q245 35 255 50L246 57 225 44ZM252 11L268 8 267 31 278 28 276 5 293 1 288 63 278 67 277 38 266 43 263 61 254 63ZM257 62C310 60 291 107 248 110C207 113 209 67 257 62ZM254 73C228 77 223 103 252 99C278 95 289 67 254 73Z" fill-rule="evenodd"/>
+     <path d="M302 27L348 14 356 21 350 26 310 38ZM311 39L325 35 324 65 314 69ZM335 33L349 29 341 62 330 66ZM299 73L356 56 360 64 309 86ZM355 14L371 8 371 45 382 42 381 8 398 2 394 102 384 111 381 54 370 57 366 90 355 98Z"/>
+    </g>
+    <g transform="translate(414 58) rotate(5)"><rect width="25" height="39" rx="3" fill="#a22513" stroke="#f3ae69"/><path d="M3 3H22V36H3Z" fill="none" stroke="#ffca85"/><text x="12" y="17" fill="#ffe3ab" text-anchor="middle" font-size="13" font-weight="bold">三<tspan x="12" dy="15">國</tspan></text></g>
+   </svg>
+  </h1>
+  <div class="subTitle">천하통일 전장</div>
  </div>
+ <div class="entry">
+  <div id="trec"></div>
+  <button class="start" id="resumeBtn" hidden>이어하기</button>
+  <button class="start" id="goBtn">새 시즌 시작</button>
+  <nav aria-label="메인 메뉴">
+   <button id="tHeroes">보유 장수</button><button id="duelBtn">일기토 연습</button><button id="tGuide">게임 안내</button>
+  </nav>
+ </div>
+ <div id="troster" hidden></div>
 </div>
 <div id="duel" hidden role="dialog" aria-modal="true" aria-label="호로관 일기토 연습">
  <div class="duelHeader"><b><span>호로관 · 모의전</span></b><div id="dRound"></div><button id="dSound" aria-pressed="false">소리 꺼짐</button><button id="dExit">나가기 ×</button></div>

@@ -1,4 +1,5 @@
-/* ---- 전투 움직임 rev2 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+/* ---- 전투 움직임 rev3 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+   rev3: 필살기 효과 보강. 둘레를 치는 필살기(장비의 포효 등)는 범위 전체가 화면에 들어오게 카메라를 맞추고, 충격파·빛기둥·바위·문양·칼날의 호를 전장 위에 또렷하게 그린다
    규칙(rules/)은 여기의 함수를 불러 "보여 주기"만 맡긴다. 여기서는 병력·기력·사기·난수(rnd)를 건드리지 않는다.
    연출을 보여 주지 않을 때(연출 끔, 움직임 줄이기, 시뮬레이션, 보이지 않는 부대)에는 rev1 과 같은 시간만 기다린다. */
 const now=()=>performance.now();
@@ -96,6 +97,7 @@ async function lunge(a,tx,ty,hit=0,look=null){
   fxSlash(hx,hy,ang+[-.75,.62,-1.25][hit%3],mounted?58:50,col,.22);
   if(mounted)fxSlash(hx,hy+4,ang+.2,40,'#ffffff',.18,.04);
   fxSparks(hx,hy,7,ang,'#ffe9a8');
+  if(look){const q=unitPoint(a);fxGhost(ra.art.mv,q[0]-dx*9,q[1]-dy*4.5,ra.art.h,ra.face>0,.26);fxStreaks(hx,hy,10,6,42,look.c1,.28);fxSlash(hx,hy,ang+[.9,-.8,1.4][hit%3],46,'#ffffff',.2,.05);fxWave(to[0],to[1],26,look.c1,.3,0,12)}
  }
  if(a.cls!=='heal')B.fx.push({k:'impact',t0:now(),dur:900});                    // 타격 표지(시험·기록용)
 }
@@ -127,7 +129,7 @@ function hitFx(d,n,src,seen){
  const last=ST.texts[ST.texts.length-1];if(last&&last.kind==='dmg'&&last.gx===d.x&&last.gy===d.y)last.big=big;
 }
 // 치유
-function healFx(x,y,c='150,255,190'){if(!fxOn()||!seenTile(x,y))return;const [px,py]=tileP(x,y);fxRing(px,py,30,`rgb(${c})`,2.5,.6);fxGlow(px,py-18,34,c,.7);fxLeaf(px,py-6,9,`rgb(${c})`);for(let i=0;i<5;i++)fxArrow(px+rr(-16,16),py-2,px+rr(-10,10),py-46,2,rr(.5,.8),i*.06,'mote')}
+function healFx(x,y,c='150,255,190'){if(!fxOn()||!seenTile(x,y))return;const [px,py]=tileP(x,y);fxRing(px,py,30,`rgb(${c})`,2.5,.6);fxGlow(px,py-18,34,c,.7);fxPillar(px,py,110,24,c,.85);fxWave(px,py,34,c,.6,.1,16);fxLeaf(px,py-6,9,`rgb(${c})`);for(let i=0;i<5;i++)fxArrow(px+rr(-16,16),py-2,px+rr(-10,10),py-46,2,rr(.5,.8),i*.06,'mote')}
 // 성문이 맞았을 때, 부서졌을 때
 function gateFx(g,broken){
  if(!fxOn()||!B.vis[g.y*B.N+g.x])return;const [gx,gy]=iso(g.x,g.y,2),x=gx+(g.x===8?8:-8),y=gy+22;
@@ -169,7 +171,8 @@ function cutArt(u){
 async function skillIntro(u){
  if(!shownUnit(u))return null;
  const look=skillLook(u),short=ST.cutSeen.has(u.id),[x,y]=unitPoint(u);ST.cutSeen.add(u.id);
- camSave();const z=clamp(Math.max(camB.z,camHome())*1.12,camB.z,2.3),[cx,cy]=camAim(x,y-20,z);camGo(cx,cy,z);
+ camSave();const fit=u.sk.type==='self'?Math.min(camB.z,VW/((2*u.sk.r+1)*64*.95)):0; // 둘레를 치는 필살기: 화면을 당기지 않는다. 범위가 화면보다 넓을 때만 그만큼 물린다
+ const z=fit||clamp(Math.max(camB.z,camHome())*1.12,camB.z,2.3),[cx,cy]=camAim(x,y-(fit?4:20),z);camGo(cx,cy,z);
  focusOn(u);fxRing(x,y,36,`rgb(${look.c1})`,3,.55);fxRing(x,y,52,`rgb(${look.c1})`,2,.7,.12);fxGlow(x,y-20,46,look.c1,.6);rigOf(u).atkT=.5;
  ST.cut={t:0,life:short?.66:1.28,short,name:u.name,title:u.sk.name,col:look.col,art:cutArt(u)};
  await vwait(short?560:1140,'cut');
@@ -177,17 +180,41 @@ async function skillIntro(u){
 function skipCutNow(){if(!ST.cut)return false;ST.cut=null;ST.waiters.filter(w=>w.tag==='cut').forEach(w=>w.r());return true}
 async function skillOutro(u){
  if(fxOn()){await vwait(430);ST.dark=0;await settle(u)}else{ST.dark=0;await sleep(500);await settle(u)}}
-// 자기 둘레를 치는 필살기 (포효·회전 베기·지진·기세·봉쇄)
+// 자기 둘레를 치는 필살기 (포효·회전 베기·지진·기세·봉쇄). 효과는 실제 범위 칸 위에 그린다
 async function castSelf(u,look,tiles){
  if(!look){await sleep(250);return}
- const [x,y]=unitPoint(u),rad=(u.sk.r+.55)*34,col=`rgb(${look.c1})`,r=rigOf(u);r.atkT=.7;
- const foes=tiles.filter(([a,b])=>{const o=unitAt(a,b);return o&&foe(o,u)&&unitVisible(o)});focusOn(...foes.map(([a,b])=>unitAt(a,b)));
- if(look.fx==='roar'){for(let i=0;i<3;i++)fxRing(x,y,rad*(1+i*.12),col,4-i,.5,i*.09);for(let i=0;i<9;i++)fxCrack(x,y,i/9*6.283+rr(-.2,.2),rad*.8);fxDust(x,y,12,2);shake(.5);punch(.03)}
- else if(look.fx==='whirl'){for(let i=0;i<8;i++){const a=i/8*6.283;fxSlash(x+Math.cos(a)*rad*.62,y-16+Math.sin(a)*rad*.31,a+1.57,54,col,.26,i*.028)}fxRing(x,y,rad,col,3,.4,.1);fxSparks(x,y-16,22,0,'#fff0c0',3.2);if(look.ember)for(const [a,b] of tiles){const [px,py]=tileP(a,b);fxFlame(px,py,4,1);fxEmber(px,py,3)}shake(.42)}
- else if(look.fx==='quake'){for(let i=0;i<13;i++)fxCrack(x,y,i/13*6.283+rr(-.2,.2),rad*.9);fxRing(x,y,rad,col,5,.55);fxRing(x,y,rad*.7,'#ffffff',2,.4,.1);for(const [a,b] of tiles){if(!seenTile(a,b))continue;const [px,py]=tileP(a,b);fxDebris(px,py,3);fxDust(px,py,2,1.3)}flash(.22,col);shake(.6);punch(.035)}
- else if(look.fx==='seal'){fxRing(x,y,rad,col,2.5,.7);fxRing(x,y,rad*.6,col,2,.6,.1);for(const [a,b] of foes){const [px,py]=tileP(a,b);fxBolt(px,py,look.c1,90)}if(look.petal)for(const [a,b] of tiles){if(!seenTile(a,b))continue;const [px,py]=tileP(a,b);fxLeaf(px,py-8,3,'#ffc2dc')}shake(.25)}
- else{fxRing(x,y,rad,col,3,.7);fxRing(x,y,rad*.72,'#ffffff',2,.55,.12);fxGlow(x,y-18,rad*1.2,look.c1,.6);fxLeaf(x,y-10,14,col);for(const [a,b] of foes){const [px,py]=tileP(a,b);fxGlow(px,py-14,22,look.c1,.4)}shake(.25)}
- await vwait(250)}
+ const [x,y]=unitPoint(u),rad=(u.sk.r+.55)*34,col=`rgb(${look.c1})`,r=rigOf(u);r.atkT=.8;
+ const seen=tiles.filter(([a,b])=>seenTile(a,b)),foes=seen.filter(([a,b])=>{const o=unitAt(a,b);return o&&foe(o,u)&&unitVisible(o)});focusOn(...foes.map(([a,b])=>unitAt(a,b)));
+ const far=([a,b])=>Math.hypot(a-u.x,b-u.y);
+ if(look.fx==='roar'){
+  fxGlow(x,y-22,46,look.c1,.5);fxStreaks(x,y-22,26,rad*.25,rad*1.35,look.c1,.46);
+  for(let i=0;i<3;i++){fxWave(x,y,rad*(1+i*.15),look.c1,.58,i*.1,32-i*6);fxRing(x,y,rad*(1+i*.15),col,3,.58,i*.1)}
+  for(let i=0;i<10;i++)fxCrack(x,y,i/10*6.283+rr(-.2,.2),rad*.85);
+  for(let i=0;i<14;i++){const a=i/14*6.283;fxDust(x+Math.cos(a)*rad*.55,y+Math.sin(a)*rad*.28,2,1.8)}
+  for(const t of foes){const q=tileP(...t);fxWave(q[0],q[1],28,'255,255,255',.32,.1+far(t)*.06,12);fxDebris(q[0],q[1],4)}
+  shake(.45)} // 화면 전체 번쩍임·확대는 쓰지 않는다(전장의 충격파로 보여 준다)
+ else if(look.fx==='whirl'){
+  fxArc(x,y-15,rad*.82,0,1.4,look.c1,.48);fxArc(x,y-15,rad*.82,3.1416,1.4,look.c1,.48);fxArc(x,y-15,rad*.5,1.57,-1.2,'255,255,255',.4,.05);
+  fxWave(x,y,rad*1.08,look.c1,.46,.14,20);fxSparks(x,y-16,24,0,'#fff0c0',3.2);
+  for(const t of foes){const q=tileP(...t),a=Math.atan2(q[1]-y,q[0]-x);fxSlash(q[0],q[1]-16,a+1.2,52,col,.24,.1);fxSlash(q[0],q[1]-16,a-1.2,44,'#ffffff',.2,.17)}
+  if(look.ember)for(const t of seen){const q=tileP(...t);fxFlame(q[0],q[1],5,1.1);fxEmber(q[0],q[1],3)}
+  shake(.46)}
+ else if(look.fx==='quake'){
+  for(let i=0;i<13;i++)fxCrack(x,y,i/13*6.283+rr(-.2,.2),rad*.9);
+  fxWave(x,y,rad*1.1,look.c1,.62,0,36);fxRing(x,y,rad,col,5,.55);
+  for(const t of seen){const q=tileP(...t),d=far(t)*.07;for(let i=0;i<3;i++)fxSpike(q[0],q[1],30,d+i*.03);fxDust(q[0],q[1],2,1.3)}
+  for(const t of foes){const q=tileP(...t);fxDebris(q[0],q[1],6)}
+  shake(.55)}
+ else if(look.fx==='seal'){
+  fxRune(x,y,rad,look.c1,1.15);fxWave(x,y,rad,look.c1,.7,0,18);
+  for(const t of foes){const q=tileP(...t);fxRune(q[0],q[1],23,look.c1,.95,.1);fxPillar(q[0],q[1],72,14,look.c1,.5,.14);fxBolt(q[0],q[1],look.c1,80)}
+  if(look.petal)for(const t of seen){const q=tileP(...t);fxLeaf(q[0],q[1]-10,4,'#ffc2dc')}
+  shake(.28)}
+ else{
+  fxPillar(x,y,150,34,look.c1,.85);fxWave(x,y,rad,look.c1,.7,.1,26);fxWave(x,y,rad*.7,'255,255,255',.55,.2,14);fxLeaf(x,y-10,14,col);
+  for(const t of foes){const q=tileP(...t);fxPillar(q[0],q[1],80,16,look.c1,.5,.16+far(t)*.04);fxGlow(q[0],q[1]-14,22,look.c1,.4)}
+  shake(.28)}
+ await vwait(270)}
 // 한 줄을 꿰뚫는 필살기 (용·돌파·화살)
 async function castLine(u,look,tiles){
  const seen=tiles.filter(([a,b])=>seenTile(a,b));
@@ -196,30 +223,34 @@ async function castLine(u,look,tiles){
  r.lookAt=[Math.sign(seen[0][0]-u.x),Math.sign(seen[0][1]-u.y)]; // 그림만 그쪽을 본다. 규칙의 방향(u.fdx)은 건드리지 않는다
  const seg=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])),len=seg.reduce((a,b)=>a+b,0)||1;
  const at=k=>{let d=k*len;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const q=seg[i]?Math.min(1,d/seg[i]):1;return[lerp(pts[i][0],pts[i+1][0],q),lerp(pts[i][1],pts[i+1][1],q)]}d-=seg[i]}return pts[pts.length-1]};
- const rb={pts:[pts[0]],c1:look.c1,c2:look.c2||'255,255,255',t:0,hold:.5,life:.95,w:look.fx==='arrow'?.45:look.fx==='charge'?.8:1,wob:look.fx==='dragon'?3.6:0,head:look.fx==='dragon'};ST.ribbons.push(rb);
+ const rb={pts:[pts[0]],c1:look.c1,c2:look.c2||'255,255,255',t:0,hold:.5,life:.95,w:look.fx==='arrow'?.45:look.fx==='charge'?.8:1.15,wob:look.fx==='dragon'?4.2:0,head:look.fx==='dragon'};ST.ribbons.push(rb);
+ const rb2=look.fx==='dragon'?{...rb,w:.5,wob:-6.5,head:false,c1:look.c2||look.c1}:null;if(rb2)ST.ribbons.push(rb2); // 용의 두 번째 가닥(같은 길을 반대로 감는다)
+ if(look.fx!=='charge'){fxStreaks(x,y-17,14,8,44,look.c1,.32);fxWave(x,y,30,look.c1,.35,0,14)}
+ let gT=0;
  const ang=Math.atan2(pts[pts.length-1][1]-pts[0][1],pts[pts.length-1][0]-pts[0][0]),last=seen[seen.length-1];let hitI=0;
  camFocus(u.x,u.y,last[0],last[1],1);focusOn(...seen.map(([a,b])=>unitAt(a,b)).filter(o=>o&&unitVisible(o)));
  if(look.fx==='charge')r.state='run';
- await tween(look.fx==='arrow'?210:look.fx==='charge'?300:400,k=>{const p=at(k);rb.pts.push(p);rb.t=Math.min(rb.t,.1);
-  if(look.fx==='charge'){u.ox=(last[0]-u.x)*k;u.oy=(last[1]-u.y)*k;fxDust(p[0],p[1]+17,1,1.5)}
-  else if(look.fx==='dragon')fxSparks(p[0],p[1],2,ang+3.14,`rgb(${look.c2})`,1.6);
-  while(hitI<seen.length&&k>=(hitI+.8)/seen.length){const q=pts[hitI+1];fxSlash(q[0],q[1],ang+(hitI%2?.7:-.7),look.fx==='arrow'?30:52,`rgb(${look.c2||look.c1})`,.24);fxRing(q[0],q[1]+17,24,`rgb(${look.c1})`,2,.3);hitI++}},look.fx==='charge'?easeIn:t=>t);
- r.state='idle';shake(.4)}
+ await tween(look.fx==='arrow'?210:look.fx==='charge'?300:420,k=>{const p=at(k);rb.pts.push(p);rb.t=Math.min(rb.t,.1);if(rb2)rb2.t=rb.t;
+  if(look.fx==='charge'){u.ox=(last[0]-u.x)*k;u.oy=(last[1]-u.y)*k;fxDust(p[0],p[1]+17,1,1.5);if(ST.t-gT>38){gT=ST.t;fxGhost(r.art.mv,p[0],p[1]+17,r.art.h,r.face>0,.3)}}
+  else if(look.fx==='dragon'){fxSparks(p[0],p[1],2,ang+3.14,`rgb(${look.c2})`,1.6);if(ST.t-gT>30){gT=ST.t;fxLeaf(p[0],p[1],1,`rgb(${look.c2})`);fxGlow(p[0],p[1],16,look.c1,.25)}}
+  while(hitI<seen.length&&k>=(hitI+.8)/seen.length){const q=pts[hitI+1];fxSlash(q[0],q[1],ang+(hitI%2?.7:-.7),look.fx==='arrow'?30:52,`rgb(${look.c2||look.c1})`,.24);fxWave(q[0],q[1]+17,28,look.c1,.34,0,13);hitI++}},look.fx==='charge'?easeIn:t=>t);
+ const e=pts[pts.length-1];fxWave(e[0],e[1]+17,50,look.c1,.48,0,24);fxStreaks(e[0],e[1],16,10,58,look.c2||look.c1,.36);fxSparks(e[0],e[1],14,ang,`rgb(${look.c2||look.c1})`,1.2);
+ r.state='idle';shake(.45)}
 // 한 구역에 떨어지는 필살기 (화공·벼락)
 async function castArea(u,look,tiles,tx,ty){
  const seen=tiles.filter(([a,b])=>seenTile(a,b));
  if(!fxOn()||!seen.length){await sleep(300);return}
  const lk=look||skillLook(u),c=tileP(tx,ty);if(look)rigOf(u).atkT=.7;focusOn(...seen.map(([a,b])=>unitAt(a,b)).filter(o=>o&&unitVisible(o)));
  const [cx,cy]=camAim(c[0],c[1]-10,camB.z);camSave();camGo(cx,cy,camB.z);await vwait(150);
- if(lk.fx==='storm'){ST.dark=.45;seen.forEach(([a,b],i)=>{const p=tileP(a,b);setTimeout(()=>{if(fxOn()){fxBolt(p[0],p[1],lk.c1,170);fxRing(p[0],p[1],26,`rgb(${lk.c1})`,2,.3)}},i*38)});await vwait(210);flash(.4,'#e8dcff');shake(.55)}
+ if(lk.fx==='storm'){ST.dark=.45;seen.forEach(([a,b],i)=>{const p=tileP(a,b);setTimeout(()=>{if(fxOn()){fxBolt(p[0],p[1],lk.c1,170);fxWave(p[0],p[1],30,lk.c1,.34,0,14);fxPillar(p[0],p[1],120,9,'235,225,255',.28)}},i*38)});await vwait(210);fxWave(c[0],c[1],(u.sk.r+.9)*36,lk.c1,.5,0,26);flash(.4,'#e8dcff');shake(.55)}
  else{if(lk.wind)for(let i=0;i<10;i++)fxArrow(c[0]+140+rr(-30,30),c[1]-70+rr(-60,60),c[0]-60+rr(-40,40),c[1]+rr(-40,40),4,rr(.3,.45),i*.02,'orb','#ffd9a0');
   seen.forEach(([a,b],i)=>{const p=tileP(a,b);fxArrow(p[0]+70+rr(-10,10),p[1]-150,p[0],p[1]+10,6,.24,i*.022,'orb')});
   await vwait(250);
-  for(const [a,b] of seen){const p=tileP(a,b);fxFlame(p[0],p[1],8,1.3);fxEmber(p[0],p[1],5);fxGlow(p[0],p[1]-10,34,'255,170,70',.5);fxSmoke(p[0],p[1],1)}
-  fxRing(c[0],c[1],(u.sk.r+.8)*36,'#ffb060',4,.5);flash(.28,'#ffb060');shake(.5)}
+  seen.forEach(([a,b],i)=>{const p=tileP(a,b);fxFlame(p[0],p[1],8,1.3);fxEmber(p[0],p[1],5);fxGlow(p[0],p[1]-10,34,'255,170,70',.5);fxSmoke(p[0],p[1],1);fxPillar(p[0],p[1],70+rr(0,26),22,'255,140,50',.6,rr(0,.12))});
+  fxWave(c[0],c[1],(u.sk.r+.9)*36,'255,170,80',.55,0,30);fxStreaks(c[0],c[1]-8,18,12,(u.sk.r+.8)*34,'255,200,120',.4);flash(.28,'#ffb060');shake(.5)}
  await vwait(60)}
 // 낙뢰 (토벌전 장각)
-function boltFx(o){if(!fxOn()||!unitVisible(o))return;const p=unitPoint(o);fxBolt(p[0],p[1],'255,240,150',190);flash(.3,'#fff6c8');shake(.35)}
+function boltFx(o){if(!fxOn()||!unitVisible(o))return;const p=unitPoint(o);fxBolt(p[0],p[1],'255,240,150',190);fxWave(p[0],p[1],34,'255,240,150',.36,0,16);fxPillar(p[0],p[1],130,9,'255,250,210',.26);flash(.3,'#fff6c8');shake(.35)}
 // 시험·촬영용
 expose({centerOn,panTo,doSkill:(u,x,y)=>doSkill(u,x,y),settle,skillLook,get labelBoxes(){return plates.map(p=>({id:p.u.id,x:p.x-p.w/2,y:p.top,w:p.w,h:p.h}))},
  rigInfo:u=>{const r=rigOf(u);return{n:r.n,live:liveSol(r).length,shown:!!r.shown,state:r.state,alpha:r.alpha,kind:r.kind}}});

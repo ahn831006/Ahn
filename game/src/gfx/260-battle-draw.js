@@ -379,6 +379,7 @@ function drawBattle(){
  // 맞붙은 부대에 조명: 전장을 살짝 어둡게 덮고 그 부대들만 다시 그린다
  if(ST.fk>.02){
   c.save();c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=`rgba(4,8,10,${.44*ST.fk})`;c.fillRect(0,0,VW,VH);c.restore();
+  drawGroundFx(c); // rev2: 고리·균열·문양이 어두운 덮개에 가려지지 않게 다시 그린다
   const ff=[];for(const u of ST.focus){const r=RIGS.get(u);if(r&&r.shown&&B.units.includes(u)){drawUnitBase(c,u,r,1);unitFigures(c,u,r,ff)}}
   ff.sort((a,b)=>a.y-b.y);for(const f of ff)f.f();
  }

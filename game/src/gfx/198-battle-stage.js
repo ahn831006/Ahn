@@ -1,9 +1,11 @@
-/* ---- 전투 무대 rev1 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+/* ---- 전투 무대 rev2 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+   rev2: 필살기 효과 보강 — 충격파(fxWave), 방사선(fxStreaks), 빛기둥(fxPillar), 잔상(fxGhost), 솟는 바위(fxSpike), 바닥 문양(fxRune), 칼날의 호(fxArc)
    연출 시계, 카메라 연출, 효과(먼지·불꽃·베기·화살·숫자·낙뢰·용), 화면 전체 효과(섬광·필살기 컷인·차례 띠).
    이 파일의 어떤 것도 전투 규칙이나 규칙용 난수(rnd)를 건드리지 않는다. 효과의 무작위는 Math.random 만 쓴다.
    좌표는 전장 좌표(iso() 가 돌려주는 값)다. 보이지 않는 칸에서는 효과를 만들지 않는다(안개 속 적 위치 보호). */
 const ST={t:0,last:0,hitstop:0,slow:0,skip:false,shake:0,punch:0,flash:0,flashC:'#fff',dark:0,dk:0,cut:null,banner:null,cutSeen:new Set(),focus:[],fk:0,
- parts:[],texts:[],rings:[],slashes:[],arrows:[],stamps:[],bolts:[],ribbons:[],cracks:[],waiters:[],frames:[]};
+ parts:[],texts:[],rings:[],slashes:[],arrows:[],stamps:[],bolts:[],ribbons:[],cracks:[],waves:[],streaks:[],pillars:[],ghosts:[],spikes:[],runes:[],arcs:[],waiters:[],frames:[]};
+const FX_LISTS=['parts','texts','rings','slashes','arrows','stamps','bolts','ribbons','cracks','waves','streaks','pillars','ghosts','spikes','runes','arcs'];
 const rr=(a,b)=>a+Math.random()*(b-a);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -12,7 +14,7 @@ const easeIn=t=>t*t;
 const backOut=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
 // 연출을 실제로 보여 주는가. 연출 끔·움직임 줄이기·시뮬레이션·건너뛰기 중에는 보여 주지 않는다
 const fxOn=()=>!SIM.fast&&!ST.skip&&effectsOn();
-function stageReset(){for(const k of['parts','texts','rings','slashes','arrows','stamps','bolts','ribbons','cracks'])ST[k].length=0;
+function stageReset(){for(const k of FX_LISTS)ST[k].length=0;
  ST.hitstop=ST.slow=ST.shake=ST.punch=ST.flash=ST.dark=ST.dk=ST.fk=0;ST.focus=[];ST.cut=null;ST.banner=null;ST.skip=false;ST.cutSeen=new Set();CAMFX.on=false;CAMFX.saved=null;
  const w=ST.waiters.splice(0),f=ST.frames.splice(0);w.forEach(x=>x.r());f.forEach(r=>r())}
 /* ---- 연출 시계: 타격 멈춤(hitstop) 동안에는 시간이 흐르지 않아 움직임 전체가 잠깐 멎는다 ---- */
@@ -72,6 +74,20 @@ function fxCrack(x,y,ang,len=30){if(fxOn())ST.cracks.push({x,y,a:ang,len,seed:Ma
 function fxBolt(x,y,c='255,240,150',h=150){if(!fxOn())return;const pts=[];let px=x+rr(-18,18),py=y-h;pts.push([px,py]);while(py<y-8){py+=rr(12,22);px+=(x-px)*.35+rr(-9,9);pts.push([px,Math.min(py,y)])}ST.bolts.push({pts,c,t:0,life:.34});fxGlow(x,y-6,34,c,.3);fxSparks(x,y-4,10,-1.57,'#fff7c4',3.14)}
 // 화살·기탄. kind: arrow 화살 · orb 기탄(책사) · mote 치유의 기운
 function fxArrow(x0,y0,x1,y1,h=26,dur=.3,delay=0,kind='arrow',c='#f6ecc8'){if(fxOn())ST.arrows.push({x0,y0,x1,y1,h,dur,t:-delay,kind,c,hit:false})}
+// 충격파: 둘레가 밝은 고리가 퍼져 나간다. 부대 위에 그려서 전장에서 또렷이 보인다
+function fxWave(x,y,r,c='255,235,190',dur=.5,delay=0,th=24){if(fxOn())ST.waves.push({x,y,r,c,dur,th,t:-delay})}
+// 방사선: 바깥으로 터져 나가는 선
+function fxStreaks(x,y,n,r0,r1,c='255,240,200',dur=.4,delay=0){if(!fxOn())return;const L=[];for(let i=0;i<n;i++)L.push([i/n*6.283+rr(-.12,.12),rr(.7,1.15),rr(.25,.5)]);ST.streaks.push({x,y,L,r0,r1,c,dur,t:-delay})}
+// 빛기둥
+function fxPillar(x,y,h=120,w=26,c='255,230,150',dur=.6,delay=0){if(fxOn())ST.pillars.push({x,y,h,w,c,dur,t:-delay})}
+// 잔상: 장수 그림을 그 자리에 잠깐 남긴다
+function fxGhost(art,x,y,h,flip,life=.3){if(fxOn()&&art&&art.img)ST.ghosts.push({img:art.img,sx:art.sx,sy:art.sy,sw:art.sw,x,y,h,flip,life,t:0})}
+// 땅에서 솟는 바위
+function fxSpike(x,y,h=26,delay=0){if(fxOn())ST.spikes.push({x:x+rr(-9,9),y:y+rr(-4,4),h:h*rr(.75,1.2),tilt:rr(-.25,.25),w:rr(7,11),t:-delay,life:.95})}
+// 바닥의 문양
+function fxRune(x,y,r,c='140,200,255',dur=1,delay=0){if(fxOn())ST.runes.push({x,y,r,c,dur,t:-delay})}
+// 휘두르는 칼날의 호. turns: 도는 바퀴 수(음수면 반대로)
+function fxArc(x,y,r,a0,turns,c='255,240,200',dur=.42,delay=0){if(fxOn())ST.arcs.push({x,y,r,a0,turns,c,dur,t:-delay})}
 // 큰 글자 도장 (격파, 기습 같은 짧은 말)
 function fxStamp(x,y,txt,c='#ffd76a',sz=13){if(fxOn())ST.stamps.push({x,y,txt,c,sz,t:0,life:1.15})}
 /* ---- 떠오르는 글자: 피해·회복 숫자와 짧은 말. 같은 칸에 겹치면 위로 쌓는다 ---- */
@@ -95,7 +111,7 @@ function stageStep(){
  ST.shake=Math.max(0,ST.shake-s*2.4);ST.punch=Math.max(0,ST.punch-s*.6);ST.flash=Math.max(0,ST.flash-s*3.4);ST.dk=lerp(ST.dk,ST.dark,1-Math.pow(.002,s));ST.fk=lerp(ST.fk,ST.focus.length&&fxOn()?1:0,1-Math.pow(.0015,Math.max(s,.016)));
  const step=(arr,f)=>{for(let i=arr.length-1;i>=0;i--){const p=arr[i];p.t+=s;if(p.t<0)continue;if(f)f(p);if(p.t>=(p.life||p.dur))arr.splice(i,1)}};
  step(ST.parts,p=>{p.x+=p.vx*s;p.y+=p.vy*s;if(p.k==='dust'||p.k==='smoke'){p.vx*=.94;p.vy*=.96}else if(p.k==='spark'){p.vy+=300*s}else if(p.k==='deb'){p.vy+=p.g*s}else if(p.k==='ember'){p.vx+=rr(-40,40)*s}else if(p.k==='leaf'){p.vx+=Math.sin(ST.t/200+p.ph)*40*s}});
- step(ST.texts,p=>{p.y+=p.vy*s;p.vy*=.9});step(ST.rings);step(ST.slashes);step(ST.stamps);step(ST.bolts);step(ST.ribbons);step(ST.cracks);
+ step(ST.texts,p=>{p.y+=p.vy*s;p.vy*=.9});for(const k of['rings','slashes','stamps','bolts','ribbons','cracks','waves','streaks','pillars','ghosts','spikes','runes','arcs'])step(ST[k]);
  for(let i=ST.arrows.length-1;i>=0;i--){const a=ST.arrows[i];a.t+=s;if(a.t>=a.dur&&!a.hit){a.hit=true;if(a.kind==='arrow')fxDust(a.x1,a.y1,1,.5);else fxGlow(a.x1,a.y1-8,14,a.kind==='mote'?'150,255,190':'170,240,255',.22)}if(a.t>a.dur+.04)ST.arrows.splice(i,1)}
  if(ST.cut){ST.cut.t+=s;if(ST.cut.t>=ST.cut.life)ST.cut=null}
  if(ST.banner){ST.banner.t+=s;if(ST.banner.t>=ST.banner.life)ST.banner=null}
@@ -105,9 +121,29 @@ function stageStep(){
 function drawGroundFx(c){
  for(const k of ST.cracks){const g=Math.min(1,k.t/.16),a=k.t>1?1-(k.t-1)/.6:1;c.save();c.translate(k.x,k.y);c.scale(1,.5);c.rotate(k.a);c.beginPath();c.moveTo(6,0);let sd=k.seed;const rn=()=>{sd=(sd*9301+49297)%233280;return sd/233280};const n=8;for(let i=1;i<=n*g;i++)c.lineTo(6+k.len*i/n,(rn()-.5)*9);
   c.strokeStyle=`rgba(20,12,6,${.7*a})`;c.lineWidth=2.4;c.stroke();c.globalCompositeOperation='lighter';c.strokeStyle=`rgba(255,200,120,${.8*a*(1-Math.min(1,k.t/.5))})`;c.lineWidth=1.2;c.stroke();c.restore()}
+ for(const q of ST.runes){if(q.t<0)continue;const k=q.t/q.dur,a=Math.sin(Math.min(1,k)*Math.PI),rot=ST.t/650;c.save();c.translate(q.x,q.y);c.scale(1,.5);c.globalCompositeOperation='lighter';c.strokeStyle=`rgba(${q.c},${.9*a})`;
+  c.lineWidth=1.7;c.beginPath();c.arc(0,0,q.r,0,7);c.stroke();c.setLineDash([6,5]);c.lineWidth=1.2;c.beginPath();c.arc(0,0,q.r*.84,rot,rot+6.283);c.stroke();c.setLineDash([]);
+  for(const o of[0,3.1416]){c.beginPath();for(let i=0;i<=3;i++){const an=-rot*1.3+o+i*2.0944,px=Math.cos(an)*q.r*.84,py=Math.sin(an)*q.r*.84;i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+  const g=c.createRadialGradient(0,0,0,0,0,q.r);g.addColorStop(0,`rgba(${q.c},${.22*a})`);g.addColorStop(1,`rgba(${q.c},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,q.r,0,7);c.fill();c.restore()}
  for(const r of ST.rings){if(r.t<0)continue;const k=r.t/r.dur,rad=r.r*easeOut(k);c.save();c.translate(r.x,r.y);c.scale(1,.5);c.globalCompositeOperation='lighter';c.globalAlpha=1-k;c.strokeStyle=r.c;c.lineWidth=r.w*(1-k)+.6;c.beginPath();c.arc(0,0,rad,0,7);c.stroke();c.restore()}}
 /* ---- 그리기: 부대 위 효과 ---- */
 function drawAirFx(c){
+ for(const q of ST.ghosts){const a=1-q.t/q.life;c.save();c.globalCompositeOperation='lighter';drawFigure(c,q.img,q.sx,q.sy,q.sw,q.x,q.y,q.h,q.flip,a*.5);c.restore()}
+ for(const q of ST.spikes){if(q.t<0)continue;const g=backOut(Math.min(1,q.t/.14)),a=q.t>q.life-.3?Math.max(0,(q.life-q.t)/.3):1,h=q.h*g;c.save();c.translate(q.x,q.y);c.rotate(q.tilt);c.globalAlpha=a;
+  c.beginPath();c.moveTo(-q.w/2,0);c.lineTo(0,-h);c.lineTo(q.w/2,0);c.closePath();const gr=c.createLinearGradient(-q.w/2,0,q.w/2,0);gr.addColorStop(0,'#9a8a68');gr.addColorStop(.5,'#5e513b');gr.addColorStop(1,'#2e261a');c.fillStyle=gr;c.fill();
+  c.strokeStyle='rgba(255,232,190,.6)';c.lineWidth=.7;c.beginPath();c.moveTo(-q.w/2,0);c.lineTo(0,-h);c.stroke();c.restore()}
+ for(const p of ST.pillars){if(p.t<0)continue;const k=p.t/p.dur,a=Math.sin(Math.min(1,k*1.1)*Math.PI),w=p.w*(1.15-k*.45);c.save();c.globalCompositeOperation='lighter';
+  const g=c.createLinearGradient(p.x-w/2,0,p.x+w/2,0);g.addColorStop(0,`rgba(${p.c},0)`);g.addColorStop(.32,`rgba(${p.c},.5)`);g.addColorStop(.5,'rgba(255,255,255,.9)');g.addColorStop(.68,`rgba(${p.c},.5)`);g.addColorStop(1,`rgba(${p.c},0)`);c.fillStyle=g;
+  for(let i=0;i<6;i++){c.globalAlpha=a*(1-i/6.5);c.fillRect(p.x-w/2,p.y-p.h*(i+1)/6,w,p.h/6+.5)}
+  c.globalAlpha=1;const b=c.createRadialGradient(p.x,p.y,0,p.x,p.y,w*1.4);b.addColorStop(0,`rgba(${p.c},${.75*a})`);b.addColorStop(1,`rgba(${p.c},0)`);c.fillStyle=b;c.save();c.translate(p.x,p.y);c.scale(1,.5);c.beginPath();c.arc(0,0,w*1.4,0,7);c.restore();c.fill();c.restore()}
+ for(const w of ST.waves){if(w.t<0)continue;const k=w.t/w.dur,rad=Math.max(1,w.r*easeOut(k)),a=1-k;c.save();c.translate(w.x,w.y);c.scale(1,.5);c.globalCompositeOperation='lighter';
+  const g=c.createRadialGradient(0,0,Math.max(0,rad-w.th),0,0,rad+2);g.addColorStop(0,`rgba(${w.c},0)`);g.addColorStop(.72,`rgba(${w.c},${.4*a})`);g.addColorStop(.93,`rgba(255,255,255,${.85*a})`);g.addColorStop(1,`rgba(${w.c},0)`);
+  c.fillStyle=g;c.beginPath();c.arc(0,0,rad+2,0,7);c.fill();c.restore()}
+ for(const q of ST.arcs){if(q.t<0)continue;const k=q.t/q.dur,sg=Math.sign(q.turns)||1,head=q.a0+q.turns*6.283*easeOut(k),a=k<.75?1:1-(k-.75)/.25;c.save();c.translate(q.x,q.y);c.scale(1,.5);c.globalCompositeOperation='lighter';c.lineCap='round';
+  for(let i=0;i<7;i++){const f=i/7;c.strokeStyle=`rgba(${q.c},${a*(1-f)*.75})`;c.lineWidth=7.5-i*.9;c.beginPath();c.arc(0,0,q.r,head-sg*(f+.15)*1.7,head-sg*f*1.7,sg<0);c.stroke()}
+  c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=2.2;c.beginPath();c.arc(0,0,q.r,head-sg*.32,head,sg<0);c.stroke();c.restore()}
+ for(const q of ST.streaks){if(q.t<0)continue;const k=q.t/q.dur,e=easeOut(k),a=1-k;c.save();c.translate(q.x,q.y);c.scale(1,.62);c.globalCompositeOperation='lighter';c.lineCap='round';c.strokeStyle=`rgba(${q.c},${a*.85})`;c.lineWidth=1.7;c.beginPath();
+  for(const [an,m,len] of q.L){const r1=lerp(q.r0,q.r1,e)*m,r0=Math.max(q.r0*.6,r1-(q.r1-q.r0)*len*(1-k*.5));c.moveTo(Math.cos(an)*r0,Math.sin(an)*r0);c.lineTo(Math.cos(an)*r1,Math.sin(an)*r1)}c.stroke();c.restore()}
  for(const rb of ST.ribbons){const P=rb.pts;if(P.length<3)continue;const a=1-Math.max(0,(rb.t-rb.hold)/(rb.life-rb.hold)),W=rb.w||1;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
   for(const [w0,col] of [[13*W,`rgba(${rb.c1},${.42*a})`],[6*W,`rgba(${rb.c2},${.75*a})`],[2*W,`rgba(255,255,255,${.95*a})`]]){c.beginPath();for(let i=0;i<P.length;i++){const k=i/(P.length-1),wob=rb.wob?Math.sin(k*17-ST.t/55)*rb.wob*(1-k*.5):0;i?c.lineTo(P[i][0],P[i][1]+wob):c.moveTo(P[i][0],P[i][1]+wob)}c.strokeStyle=col;c.lineWidth=w0;c.stroke()}
   if(rb.head&&rb.t<rb.hold+.1){const [hx,hy]=P[P.length-1];const g=c.createRadialGradient(hx,hy,0,hx,hy,15);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.4,`rgba(${rb.c2},.8)`);g.addColorStop(1,`rgba(${rb.c1},0)`);c.fillStyle=g;c.beginPath();c.arc(hx,hy,15,0,7);c.fill();

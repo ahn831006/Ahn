@@ -27,7 +27,7 @@ function rosterModal(tab='owned',scroll=0){
   const g=heroOf(k),r=R[k],status=W?heroStatus(k):null;
   const fatigue=W&&hs(k).fat&&!['tired','spent'].includes(status.code)?`피로 ${hs(k).fat}`:'';
   const hint=[status?.label,fatigue].filter(Boolean).join(' · ');
-  const ready=[traitPicks(k)?'특성 선택 '+traitPicks(k):'',awkReady(k)?'각성 가능':''].filter(Boolean).join(' · ');
+  const ready=[traitPicks(k)?'특성 선택 '+traitPicks(k):'',awkReady(k)?(items().awkItem?'각성 가능':'각성 가능 레벨 · 아이템 필요'):''].filter(Boolean).join(' · ');
   return `<button class="hUnit" data-grow="${k}">
    ${r.variant&&SKILL_ART[r.variant]?`<img class="med face" alt="" src="${SKILL_ART[r.variant]}">`:medal(k)}
    <span><strong>${g.name}</strong> ${hallRank(gradeOf(k))} <small>Lv.${r.lv}</small>

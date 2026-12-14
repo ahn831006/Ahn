@@ -14,8 +14,9 @@ function renderTop(){
   ${tool('mAll','map','전체 지도')}${tool('mHome','home','아군 위치')}${tool('mIn','plus','확대')}${tool('mOut','minus','축소')}</section>
   <button class="realmFlag" id="front" aria-label="전황과 피로도">${realmIcon('fan')} 피로 ${Math.round(W.fatigue)}${W.alliance?' · '+LORDS[W.alliance.with].name+' 동맹':''}</button>
   <div class="mapKey" aria-label="세력별 보유 성">${LORDS.map((l,i)=>`<span><i style="background:${atlasPalette[i]}"></i>${oName(i)} <b>${totals[i]||0}</b></span>`).join('')}</div>
-  <nav aria-label="전장 메뉴">${cmd('bGen','heroes','장수')}${cmd('bCities','city','내정')}${cmd('bDip','treaty','외교')}${cmd('bHistory','scroll','기록')}
+  <nav aria-label="전장 메뉴">${cmd('bEstate','estate','영지')}${cmd('bGen','heroes','장수')}${cmd('bCities','city','내정')}${cmd('bDip','treaty','외교')}${cmd('bHistory','scroll','기록')}
   <button id="bEnd">턴 종료 <span>›</span></button></nav>`;
+ $('#bEstate').onclick=openEstate;
  $('#bEnd').onclick=endTurn;$('#bDip').onclick=diplomacy;$('#bGen').onclick=()=>rosterModal();
  $('#mapPrefs').onclick=realmSettings;$('#front').onclick=$('#bHistory').onclick=realmChronicle;
  $('#bCities').onclick=realmCities;$('#mAll').onclick=realmOverview;$('#mHome').onclick=realmHome;

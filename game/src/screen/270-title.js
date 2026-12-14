@@ -31,4 +31,4 @@ $('#goBtn').onclick=async()=>{
  log(`${c.name}에서 출발합니다. 이웃 성을 점령하세요.`,'g');
 };
 let drawPractice,lastWorldFrame=-Infinity;
-function frame(now=performance.now()){try{if(!$('#duel').hidden)drawPractice();else if(scene==='world'){if(now-lastWorldFrame>=30||ptrs.size){drawWorld();lastWorldFrame=now}}else if(scene==='battle')drawBattle();}catch(e){console.error(e)}requestAnimationFrame(frame)}
+function frame(now=performance.now()){try{if(!$('#duel').hidden)drawPractice();else if(scene==='world'&&estateRoot.hidden){if(now-lastWorldFrame>=30||ptrs.size){drawWorld();lastWorldFrame=now}}else if(scene==='battle')drawBattle();}catch(e){console.error(e)}requestAnimationFrame(frame)}

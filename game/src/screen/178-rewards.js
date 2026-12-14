@@ -156,6 +156,7 @@ function rwSaved(){
  if(!now.length||heroHold)return false;
  try{
   const saved=JSON.parse(localStorage.getItem('cheonha.v1'))?.stats;
+  if(scene==='title'&&!pending)return saved?.seasons===STATS.seasons&&JSON.stringify(saved.glog)===JSON.stringify(now);
   const campaign=JSON.parse(localStorage.getItem(SAVE_KEY))?.STATS;
   return [saved,campaign].every(s=>s?.seasons===STATS.seasons&&JSON.stringify(s.glog)===JSON.stringify(now));
  }catch{return false}

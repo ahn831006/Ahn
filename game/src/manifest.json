@@ -5,7 +5,8 @@
   "hero-hall.css",
   "awakening.css",
   "realm.css",
-  "rewards.css"
+  "rewards.css",
+  "estate.css"
  ],
  "scripts": [
   "screen/000-canvas.js",
@@ -53,6 +54,7 @@
   "rules/245-auto.js",
   "screen/250-battle-ui.js",
   "gfx/260-battle-draw.js",
+  "screen/268-estate.js",
   "screen/270-title.js",
   "rules/280-checkpoint.js",
   "duel/290-duel.js",

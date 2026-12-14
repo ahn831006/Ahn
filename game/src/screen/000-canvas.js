@@ -9,7 +9,7 @@ function resize(){const turned=VW>0&&portrait()!==(innerHeight>innerWidth);DPR=M
    if(portrait())frameArmy(true);
    else if(!B.units.some(u=>u.side==='p'&&!u.dead&&onScreen(u.x,u.y)))frameArmy();
   }
- }else if(turned&&scene==='world'&&sel>=0&&portrait())focusCity(W.cities[sel]);
+ }else if(turned&&scene==='world'&&sel>=0)focusCity(W.cities[sel]);
 }
 addEventListener('resize',resize);
 const topRO=new ResizeObserver(()=>{const h=$('#top').hidden?0:$('#top').getBoundingClientRect().height;document.documentElement.style.setProperty('--topH',Math.round(h)+'px')});topRO.observe($('#top'));

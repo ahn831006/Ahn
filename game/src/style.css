@@ -289,3 +289,14 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  body.inb #top .ttl{font-size:13px}
  body.inb #top .chip{font-size:10.5px}
 }
+
+/* ---- 전투 화면 rev3 (Claude · 2차 개선): 소리 단추 ---- */
+#bSnd.off{opacity:.55;text-decoration:line-through}
+@media (orientation:portrait){
+ body.inb #top button{padding:3px 7px}
+ body.inb #top #bEndP{padding:3px 9px}
+}
+@media (orientation:portrait){
+ body.inb #top .bsub{gap:9px}
+ body.inb #top .chip{letter-spacing:-.03em}
+}

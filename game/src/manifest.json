@@ -32,6 +32,7 @@
   "rules/190-tactics.js",
   "rules/195-chain.js",
   "rules/197-morale.js",
+  "gfx/196-battle-sound.js",
   "gfx/198-battle-stage.js",
   "gfx/199-battle-troops.js",
   "gfx/200-battle-anim.js",

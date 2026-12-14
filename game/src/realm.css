@@ -1,0 +1,137 @@
+/* GPT · 천하통일 전장. 전투 UI와 장수 창은 독립적으로 유지한다. */
+:root{--sealGold:#f5d599;--sumi:#111c1c;--edgeInk:#bc955d77;--hNav:calc(66px + env(safe-area-inset-bottom,0px));--serif:"Noto Serif KR","Noto Serif CJK KR",serif;--fortArt:url('asset:citadels.webp')}
+.realmIcon{width:23px;height:23px;display:inline-block;vertical-align:middle;flex:none;pointer-events:none}
+#title{display:block;isolation:isolate;overflow:hidden;padding:0;background:#091317 url('asset:dawn.webp') center 42%/cover no-repeat}
+#title:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#05141438,transparent 27%,transparent 58%,#030d1070 74%,#060c0ff5 100%)}
+#title .brand,#title .entry{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#title .brand{top:clamp(56px,12dvh,170px);width:min(88%,520px)}
+#title h1{filter:drop-shadow(0 3px 0 #52250e) drop-shadow(0 4px 7px #0a0803cc);line-height:0;margin:0}
+#title h1 svg{width:100%;overflow:visible}
+#title .subTitle{display:flex;align-items:center;justify-content:center;gap:11px;color:#ffe7ae;margin:12px 0 0;font:700 clamp(14px,4vw,20px) var(--serif);letter-spacing:.35em;text-shadow:0 2px 5px #000}
+#title .subTitle:before,#title .subTitle:after{content:'';height:5px;width:16%;clip-path:polygon(0 42%,86% 42%,90% 0,100% 50%,90% 100%,86% 58%,0 58%);background:linear-gradient(90deg,#ffe3a133,#fff1c6)}
+#title .subTitle:after{transform:rotate(180deg)}
+#tPrefs,.mapTools button,.realmFlag{background:linear-gradient(#162527ed,#0e1718f5);border:1px solid #dbb87b9c;color:#ffe3a8;box-shadow:0 2px 4px #0006,inset 0 0 0 2px #080d0c75}
+#tPrefs{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;padding:0;border-radius:50%;width:41px;height:41px}
+#title .entry{width:min(85%,390px);bottom:max(4dvh,env(safe-area-inset-bottom));display:grid;gap:10px}
+#trec{font-size:12px;color:#fff2d5;text-shadow:0 1px 3px #000,0 0 8px #000;word-break:keep-all}
+#title .start,#rank #bEnd{position:relative;color:#2c1706;border-radius:4px;border:1px solid #faeebc;background:linear-gradient(115deg,#b77e35,transparent 29%,#fff1bc55 70%,#9e682d55),linear-gradient(#ffdf94,#ce9142);box-shadow:inset 0 0 0 2px #87501b,inset 0 0 0 3px #ffde84,0 3px 15px #000a;font:900 18px var(--serif);letter-spacing:.04em;min-height:54px}
+#title .start:before,#title .start:after{content:'◆';font:13px serif;color:#7c4117;position:absolute;top:50%;transform:translateY(-50%);left:15px}
+#title .start:after{left:auto;right:15px}
+#title #resumeBtn:not([hidden])+#goBtn{min-height:38px;font-size:14px;color:#ffe5ad;box-shadow:inset 0 0 0 2px #101715;background:#0a1515cf;border-color:#bc955d}
+#title #resumeBtn{font-size:clamp(14px,4vw,18px)}
+#title nav{display:flex;justify-content:center;align-items:center;margin-top:6px}
+#title nav button{flex:1;display:grid;justify-items:center;gap:5px;border:0;background:none;color:#f8e7c0;font-size:13px;padding:3px 0;line-height:1.4;text-shadow:0 1px 3px black}
+#title nav button+button{border-left:1px solid #f4d8a73d;border-radius:0}
+#title nav svg{color:var(--sealGold)}
+.dawnMist{position:absolute;inset:26% -24% 46%;pointer-events:none;background:radial-gradient(ellipse at 35% 60%,#fff0be4a,transparent 51%);animation:driftDawn 14s ease-in-out infinite alternate;mix-blend-mode:screen}
+#dawnSparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#dawnSparks i{position:absolute;bottom:0;width:2px;height:3px;background:#ffe99f;border-radius:100%;box-shadow:0 0 5px 1px #f98033;animation:floatDawn linear infinite}
+@keyframes driftDawn{from{transform:translateX(-14%);opacity:.4}to{transform:translateX(12%)}}
+@keyframes floatDawn{0%{transform:translate(0,-5dvh);opacity:0}32%{opacity:.85}80%,100%{transform:translate(60px,-56dvh);opacity:0}}
+#title.still :is(.dawnMist,#dawnSparks),body:has(#duel:not([hidden])) #title :is(.dawnMist,#dawnSparks){display:none}
+@media(prefers-reduced-motion:reduce){#title :is(.dawnMist,#dawnSparks){display:none}}
+.titleHeroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px 5px;max-height:57dvh;overflow:auto}
+.titleHeroes div{display:grid;justify-items:center;gap:5px;font-size:12px;color:#caba97}
+.titleHeroes b{font-size:14px;color:#ffe9b7}
+.realmBox h3{font:700 17px var(--serif);color:var(--sealGold);margin:16px 0 7px}
+.realmBox p{line-height:1.65;word-break:keep-all}
+.realmBox .realmLine,.realmBox label,.realmBox button{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #ae976342}
+.realmBox input{width:22px;height:22px;accent-color:#d4a058}
+.realmBox .realmLine i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:10px}
+.realmBox button{width:100%;margin:6px 0;padding:13px}
+.realmBox button b{color:var(--gold2)}
+.realmBox button span{font-size:12px}
+@media(max-height:670px){
+ #title .entry{gap:6px;bottom:max(14px,env(safe-area-inset-bottom))}
+ #title nav{margin:2px 0 0}
+ #title .start{min-height:45px}
+ #title .brand{top:11dvh;width:min(80%,345px)}
+ #title .subTitle{margin-top:6px}
+}
+@media(orientation:landscape),(min-aspect-ratio:4/5){
+ #title{background-size:56% auto;background-position:100% 43%}
+ #title:before{background:linear-gradient(90deg,#071515 40%,#071515ed 44%,transparent 66%)}
+ #title .brand,#title .entry{left:25%;width:min(42%,410px)}
+ #title .brand{top:18dvh}
+ #title .entry{bottom:max(10dvh,env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #title .brand{top:7dvh;width:min(39%,67dvh)}
+ #title .entry{bottom:4dvh;gap:5px;width:min(45%,390px)}
+ #title .subTitle{font-size:13px}
+ #title nav button,#trec{font-size:11px}
+ #title .start{font-size:15px;min-height:41px}
+}
+body:not(.inb) #top:has(.realmBar){display:block;padding:env(safe-area-inset-top,0px) 0 0;background:linear-gradient(105deg,#182b2b,#0e181b 80%);box-shadow:0 2px 13px #1210098c;border-color:#b78542;z-index:5}
+.realmBar{height:59px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;gap:4px;max-width:980px;margin:auto;color:#f9e9c5;font-variant-numeric:tabular-nums}
+.realmBar i{position:absolute;height:2px;bottom:-1px;left:0;background:#ffdc80}
+.realmBar .season{display:grid;padding-right:9px;border-right:1px solid var(--edgeInk);font-size:11px;color:#ede0c7}
+.realmBar .season b{font:700 15px var(--serif);color:var(--sealGold);letter-spacing:.03em}
+.realmBar .resource{display:flex;align-items:center;gap:5px;font-size:10.5px;color:#d2c8b4}
+.resource b{display:block;color:#ffefc5;font-size:13px;font-weight:700}
+.resource svg{color:#ffcf6b;width:19px}
+.resource:nth-of-type(3) svg{color:#bed792}
+.resource:nth-of-type(4) svg{color:#edceb0}
+#top #mapPrefs{border:0;background:none;padding:4px;color:#efdab3;width:34px}
+#rank:has(nav){display:block;top:auto;bottom:0;left:0;right:0;border:0;padding:0;border-top:1px solid #c59152;border-radius:0;height:var(--hNav);background:linear-gradient(180deg,#1b2b2b,#0a1315);box-shadow:0 -2px 16px #06101177;z-index:5}
+#rank nav{display:flex;align-items:center;justify-content:center;margin:auto;height:65px;max-width:840px;padding:4px 11px;gap:2px}
+#rank nav button:not(#bEnd){flex:1;display:grid;justify-items:center;gap:3px;padding:3px;color:#f0dfc3;background:none;border:0;font-size:12px}
+#rank nav button svg{width:25px;height:25px;color:#eac985}
+#rank #bEnd{margin-left:5px;min-height:45px;padding:5px 11px;font-size:16px}
+#bEnd span{font-size:19px}
+.mapTools{position:fixed;top:calc(var(--topH) + 12px);right:10px;display:grid;gap:7px}
+.mapTools button,.realmFlag{border-radius:50%;height:39px;width:39px;padding:0}
+#rank .realmFlag{position:fixed;top:calc(var(--topH) + 12px);left:10px;font-size:12px;border-radius:4px;width:auto;height:32px;min-height:32px;padding:4px 9px;display:flex;align-items:center;gap:5px}
+.realmFlag svg{width:17px}
+#side[data-city]{--headHeight:62px;top:auto;right:0;left:0;bottom:var(--hNav);max-height:min(39dvh,272px);border:0;border-top:1px solid #e4bc78;border-radius:14px 14px 0 0;width:auto;overscroll-behavior:contain;padding:0 14px 16px;scroll-padding-top:var(--headHeight);color:#eaddc7;background:linear-gradient(115deg,#20322ffc,#121c1d 45%,#142122fc);box-shadow:0 -4px 16px #07141975;scrollbar-width:thin;scrollbar-color:#97794a transparent}
+#side[data-city].expanded{max-height:min(70dvh,calc(100dvh - var(--topH) - var(--hNav) - 18px));z-index:6}
+#side[data-city] .cityHead{position:sticky;top:0;display:flex;align-items:center;gap:10px;min-height:var(--headHeight);margin:0 -14px;padding:5px 12px;background:linear-gradient(112deg,#273d35,#142220 55%,#0e1a1b);border-bottom:1px solid #d2b07559;z-index:2;font-size:12px;color:#d5ccb8}
+#side .cityHead .cityMark{width:56px;height:49px;background:var(--fortArt) var(--sx) var(--sy)/200% 200% no-repeat}
+#side .cityHead h2{font:700 21px var(--serif);color:#ffebbd}
+.cityHead h2 small{font:700 11px sans-serif;background:#892d1b;color:#ffe3ad;padding:2px 5px;border:1px solid #c47340;vertical-align:middle}
+.cityHead div:nth-child(2){flex:1}
+#manage{font-size:12px;min-height:36px;color:#fce1a7;padding:5px 9px;background:#30291b9c}
+#sx{padding:3px;color:#ecd6b0;border:0;background:none;min-width:34px}
+#sx svg{width:18px}
+#side[data-city] .grid2{display:flex;gap:0;border-bottom:1px solid #d2b07541;margin:0;padding:10px 0}
+#side[data-city] .stat{flex:1;border:0;border-right:1px solid #f8d79d32;border-radius:0;background:none;text-align:center;padding:0 2px;display:grid;justify-items:center}
+#side[data-city] .stat:last-child{border:0}
+#side .stat b{font-size:15px}
+#side .stat small{font-size:11px;color:#cdc5b1}
+#side .stat .bad{color:#ffa688}
+#side .marchList{display:flex;align-items:center;padding:10px 0 8px;gap:9px}
+#side .marchList h3{font:700 14px var(--serif);margin:0;color:#fff0c7;flex:none}
+#side .marchList small{display:block;font:11px sans-serif;color:#d2c4a6}
+#side .marchList .acts{flex:1;margin:0;gap:5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+#side .route{font-size:13px;min-height:42px;background:linear-gradient(#472c25,#301f1b);color:#ffe1bc;border-color:#a96a4a;padding:4px}
+#side .route small{font-size:10px;color:#edc7a8!important}
+#side .box{background:#0b1414a1}
+body:not(.inb):has(.realmBar) #side~#log{top:calc(var(--topH) + 52px);left:10px;width:min(calc(100% - 75px),338px);bottom:auto}
+body:not(.inb):has(.realmBar) #log div:not(:last-child){display:none}
+body:not(.inb):has(.realmBar) #log div{background:#0d1b1ceb;border-radius:2px;color:#f7e6c5;font-size:12px}
+@media(max-width:365px){
+ .realmBar{padding:0 6px}.realmBar .resource svg{display:none}
+ #rank #bEnd{font-size:14px;padding:5px 8px}
+ #side .cityHead .cityMark{width:46px;height:42px}
+ #side[data-city] .cityHead{gap:6px}
+}
+/* 접힌 상태의 높이는 출진 행까지. 아래 명령은 스크롤과 키보드로도 접근 가능하다. */
+@media(orientation:portrait),(max-width:679px){
+ #side[data-city]:not(.expanded) .fiefMore{height:0;display:flow-root}
+ #side[data-city]:not(.expanded):has(.fiefMore){padding-bottom:0}
+ #side[data-city]:not(.expanded):has(.fiefMore) .marchList .acts{grid-template-columns:repeat(auto-fit,minmax(39px,1fr))}
+}
+@media(orientation:landscape) and (min-width:680px){
+ #side[data-city],#side[data-city].expanded{top:var(--topH);right:0;left:auto;width:min(37%,395px);border-top:0;border-left:1px solid var(--edgeInk);border-radius:0;max-height:none}
+ #manage{display:none}
+ body:has(#side:not([hidden])) .mapTools{right:calc(min(37%,395px) + 10px)}
+}
+@media(max-height:600px){body:not(.inb):has(.realmBar) #side~#log{width:min(calc(100% - 115px),315px)}.mapTools{grid-template-columns:repeat(2,38px);gap:5px}#side[data-city]{--headHeight:53px}#side[data-city] .grid2{padding:6px 0}.realmBar{height:48px}}
+
+#rank .mapKey{display:none;pointer-events:none}
+@media(orientation:portrait){
+ body:has(#side[hidden]) .mapKey{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--hNav) + 16px);display:flex;gap:4vw;background:#0a1a1de6;color:#f2e9d2;border:1px solid var(--edgeInk);border-radius:5px;padding:10px 12px;white-space:nowrap;font-size:12px}
+ .mapKey i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:6px}
+ .mapKey b{color:#ffdf9f}
+ body:has(#side.expanded:not([hidden])) :is(.mapTools,.realmFlag,#log){visibility:hidden}
+}

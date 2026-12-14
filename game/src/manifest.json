@@ -3,7 +3,8 @@
  "styles": [
   "style.css",
   "hero-hall.css",
-  "awakening.css"
+  "awakening.css",
+  "realm.css"
  ],
  "scripts": [
   "screen/000-canvas.js",
@@ -21,6 +22,7 @@
   "rules/050-hero-status.js",
   "screen/060-ui-helpers.js",
   "screen/070-camera-input.js",
+  "screen/075-realm.js",
   "rules/080-governor.js",
   "rules/090-economy.js",
   "rules/100-world-ai.js",

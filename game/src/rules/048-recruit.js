@@ -43,6 +43,8 @@ function _recruitDraw(n){
   const key=pool[Math.min(pool.length-1,Math.floor(rrand()*pool.length))];
   const vk=Object.keys(VARIANTS).find(v=>VARIANTS[v].of===key&&VARIANTS[v].rate>0),variant=vk&&rrand()<VARIANTS[vk].rate?vk:null;
   const dup=ownedPerson(key),id=makeHero(key,{variant,bid});results.push(recruitSnap(id,bid,i,dup))}
+ // 다음 출진·정산 전에 장수를 내보내도 최초 10명 달성을 놓치지 않도록 모집과 같은 heroTx에서 기록한다.
+ if(ownedCount()>=10)grantItems(FIRST_NAME.heroes10,ITEM_CFG.firsts.heroes10,'first:heroes10');
  STATS.pulls+=n;STATS.rlog.push({bid,at:Date.now(),n,seen:false,results});pruneRecruitLog();
  const out={bid,results:results.map(copyRes),tixLeft:recruitTix()};
  hev('recruit:result',{bid,results:results.map(copyRes),tixLeft:out.tixLeft}); /* 신호는 반환값과도 따로 복사한다(받는 쪽이 고쳐도 서로 영향이 없다) */results.forEach(x=>hev('hero:gain',{id:x.id,key:x.key,variant:x.variant,grade:x.grade,iv:{...x.iv},dup:x.dup,bid}));

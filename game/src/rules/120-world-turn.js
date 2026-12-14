@@ -65,10 +65,7 @@ async function seasonEnd(unifier){
  itemSync();BEV.emit('season:report',seasonReport()); /* 연출 연결 rev2: 저장이 확인된 뒤에만 낸다 */
  clearCheckpoint();
  const head=unifier!=null?(unifier===0?'천하통일!':`${LORDS[unifier].name}의 천하통일`):(my===0?'시즌 1위':'시즌 종료');
- await modal(head,`<p>${unifier!=null?`${oName(unifier)}이(가) 16개 성을 모두 차지했습니다.`:`${SEASON_H}시간이 지났습니다. 보유 성 수로 순위를 정합니다 (동률이면 총 병력).`}</p>
-  <div class="scroll"><table><tr><th>순위</th><th>군주</th><th>성</th><th>병력</th></tr>${rank.map((r,i)=>`<tr${r.o===0?' style="color:var(--gold2)"':''}><td>${i+1}</td><td>${r.o===0?'나':LORDS[r.o].name}</td><td>${r.n}</td><td>${fmt(r.tr)}</td></tr>`).join('')}</table></div>
-  ${itemWin.items&&itemText(itemWin.items)?`<p id="itemWin">성장 아이템 · ${itemText(itemWin.items)}</p>`:itemWin.short?`<p id="itemWin" class="sub">${ITEM_CFG.minTurn}시간을 채우지 못한 시즌이라 성장 아이템 보상은 없습니다.</p>`:''}${firstWin.map(([n,it])=>`<p class="itemFirst">최초 달성 · ${n}: ${itemText(it)}</p>`).join('')}
-  <p>보상 · 모집권 ${tixWin}장 · 보유 장수 전원 경험치 +${bonus}${ups.length?` · 레벨 업: ${ups.map(k=>heroOf(k).name).join(', ')}`:''}</p><p class="sub">전장 영토와 건물은 초기화되고, 장수 레벨과 영입한 장수는 개인 영지에 남습니다.</p>`,['다음 시즌']);
+ await showSeasonRewards({head,unifier,rank,my,bonus,ups,tixWin,itemWin,firstWin,before:JSON.parse(endSnap)});
  W=newWorld();sel=-1;showTitle();
 }
 expose({checkEnd});

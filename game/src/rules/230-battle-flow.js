@@ -35,7 +35,7 @@ async function endBattle(win){
  if(B.done)return;B.done=true;BEV.emit('battle:end',{win,kind:B.cfg.kind,round:B.round,units:B.units.map(uref)});$('#top').hidden=true;B.hl.clear();renderActs(true);setHint(win?'승리!':'패배…');
  const pu=B.units.filter(u=>u.side==='p');const fled=B.fled||{p:0,e:0};const pTroops=pu.filter(u=>!u.dead).reduce((a,u)=>a+u.troops,0)+fled.p;const eTroops=B.units.filter(u=>u.side==='e'&&!u.dead).reduce((a,u)=>a+u.troops,0)+fled.e;
  /* 붕괴로 물러난 장수는 다치지 않는다 */const dead=pu.filter(u=>u.dead&&u.key&&!u.routed).map(u=>u.key);const ups=[];
- pu.forEach(u=>{if(!u.key)return;const e=Math.round(u.dmgDealt/8+(u.kills||0)*60+(win?50:15));if(gainExp(u.key,e))ups.push(heroOf(u.key).name);u.expGain=e});saveRoster();
+ pu.forEach(u=>{if(!u.key)return;const e=Math.round((u.dmgDealt/8+(u.kills||0)*60+(win?50:15))*GROW.battleExpMul);if(gainExp(u.key,e))ups.push(heroOf(u.key).name);u.expGain=e});saveRoster();
  const g=B.gates.length?Math.min(...B.gates.map(g=>g.hp/g.max)):1;
  await sleep(600);
  await modal(win?'승리':'패배',`<p>${B.cfg.title} · ${B.round}라운드</p><div class="scroll"><table><tr><th>장수</th><th>병력</th><th>경험치</th></tr>${pu.map(u=>`<tr><td>${u.name}${u.routed?' <span class="bad">붕괴</span>':u.dead?' <span class="bad">부상</span>':''}</td><td>${fmt(u.troops)} / ${fmt(u.max)}</td><td>${u.key?'+'+u.expGain:'-'}</td></tr>`).join('')}</table></div>${ups.length?`<p class="good">레벨 업: ${ups.join(', ')}</p>`:''}${dead.length?'<p class="sub">퇴각한 장수는 3시간 동안 부상으로 쉬고, 장수와 장비는 잃지 않습니다.</p>':''}`,['전략 지도로']);

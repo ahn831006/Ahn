@@ -127,7 +127,7 @@ const near = (a, b, m, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${m}: $
 
   // 7. 이벤트: 레벨업, 특성, 초기값
   r = await p.evaluate(mage => {
-    const g = __game, R = g.R; window.__ev = []; ['hero:levelup', 'hero:trait'].forEach(t => g.BEV.on(t, e => window.__ev.push(e))); R[mage].lv = 9; R[mage].exp = 0; g.gainExp(mage, 9 * 120 + 1);
+    const g = __game, R = g.R; window.__ev = []; ['hero:levelup', 'hero:trait'].forEach(t => g.BEV.on(t, e => window.__ev.push(e))); R[mage].lv = 9; R[mage].exp = 0; g.gainExp(mage, 9 * g.GROW.expPerLv + 1);
     const t = g.traitOffer(mage)[0]; const inBattle = g.pickTrait(mage, t);   // 전투 중에는 장수 변경을 받지 않는다
     return { ev: window.__ev.map(e => [e.type, e.id, e.lv ?? null]), inBattle, err: g.heroErr, n: R[mage].traits.length };
   }, mage);

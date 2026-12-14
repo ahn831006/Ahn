@@ -28,7 +28,7 @@ async function sortie(tid,fromId,wander){
  let res;
  if(i===1){const bonus=(1+chosen.reduce((a,k)=>a+.025*R[k].lv,0)/chosen.length+.05*chosen.length)*(1-(1-FAT.mul)*tired/chosen.length);
   const r=autoResolve(amt,T,T.owner===BOSS?bonus*.8:bonus);res={win:r.win,pTroops:r.win?r.att:Math.round(r.att),eTroops:T.troops,wallDmg:T.wallDmg,dead:r.win?[]:[pick(chosen)],auto:true};
-  if(r.win)chosen.forEach(k=>gainExp(k,40))}
+  if(r.win)chosen.forEach(k=>gainExp(k,GROW.autoWinExp))}
  else{const isBoss=T.owner===BOSS;
   const pu=chosen.map(k=>({key:k,troops:per}));
   const nd=clamp(Math.ceil(T.troops/(isBoss?1200:900)),1,5);const eu=[];

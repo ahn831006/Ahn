@@ -3,6 +3,7 @@
 // 실행: node tools/test.cjs season-save
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+let PER = 120; // 레벨당 필요 경험치 계수. 게임 설정(GROW.expPerLv)에서 읽어 온다
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
@@ -17,7 +18,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   const fresh = async () => {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     p.on('pageerror', e => errors.push(e.message));
-    await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400); PER = await p.evaluate(() => __game.GROW.expPerLv);
     await p.click('#goBtn'); await p.waitForTimeout(400);
     await p.evaluate(() => { const g = __game; g.W.t = 49; g.checkpoint(); });
     const c = await camp(p); assert.equal(c.W.t, 49, '준비: 49시간째 진행 저장');
@@ -26,7 +27,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   const failPerm = (p, on) => p.evaluate(on => { if (on) { const real = Storage.prototype.setItem; window.__real = real; Storage.prototype.setItem = function (k, v) { if (k === 'cheonha.v1') throw new Error('quota'); return real.call(this, k, v); }; } else Storage.prototype.setItem = window.__real; }, on);
   const before = p => p.evaluate(() => { const r = __game.R.guanyu; return { lv: r.lv, exp: r.exp, free: r.free }; });
   // 보상 경험치를 한 번 준 결과를 테스트 쪽에서 따로 계산한다
-  const once = (b, bonus) => { let { lv, exp, free } = b; exp += bonus; while (exp >= lv * 120) { exp -= lv * 120; lv++; free += 3; } return { lv, exp, free }; };
+  const once = (b, bonus) => { let { lv, exp, free } = b; exp += bonus; while (exp >= lv * PER) { exp -= lv * PER; lv++; free += 3; } return { lv, exp, free }; };
   const bonusOf = async p => +(await p.innerText('#mbox')).match(/경험치 \+(\d+)/)[1];
   const gy = async p => { const r = (await perm(p)).roster.guanyu; return { lv: r.lv, exp: r.exp, free: r.free }; };
 

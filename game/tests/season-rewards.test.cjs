@@ -55,7 +55,8 @@ const url=pathToFileURL(resolve(__dirname,'../index.html')).href;
     const g=__game;
     g.W.cities.forEach((c,i)=>c.owner=mode==='unity'?0:mode==='short'?1:i<8?0:i%3+1);
     g.W.t=['short','unity'].includes(mode)?5:49;
-    g.R.guanyu.exp=550;
+    // 조정안별 필요 경험치가 달라도 정산 전 다음 레벨까지 50을 남긴다.
+    g.R.guanyu.exp=g.heroView('guanyu').expNeed-50;
     g.R.huatuo.lv=g.GROW.maxLv;
     // 이미 달성한 장수의 세 단계 보상은 이전 시즌에 받았다.
     g.normItems();for(const level of [30,60,90])g.STATS.grants["first:lv"+level]=1;
@@ -102,7 +103,14 @@ const url=pathToFileURL(resolve(__dirname,'../index.html')).href;
     if(i===1)assert.equal(await p.locator('.rwMap circle').count(),16);
     if(i===2){
      assert.match(await p.innerText('.rwPane:not([hidden])'),/최고 레벨/);
-     if(mode!=='short')assert.match(await p.innerText('.rwPane:not([hidden])'),/Lv.5 → Lv.6/);
+     const gy=JSON.parse(saved).roster.guanyu;
+     const row=p.locator('.rwHero').filter({hasText:'관우'});
+     const exp=await p.evaluate(()=>__game.GROW.seasonExp?.[0]??400);
+     if(mode!=='short'){
+      assert.ok(gy.lv>5);
+      assert.equal(await row.locator('strong').innerText(),'Lv.5 → Lv.'+gy.lv);
+      assert.ok((await row.innerText()).includes('경험치 +'+exp));
+     }
     }
    }
    assert.equal(await snapshot(),saved);

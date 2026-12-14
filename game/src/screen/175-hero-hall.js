@@ -12,6 +12,73 @@ function hallNotice(){
  return text?`<div class="gmsg" role="status"><span class="${heroHold||heroErr?'bad':'good'}">${text}</span>
  ${heroHold?'<button id="gRetry" class="pri">저장 다시 시도</button>':''}</div>`:'';
 }
+// 성장 화면에 다녀와도 검색과 스크롤을 유지한다. 이 값은 영구 저장하지 않는다.
+function hallCollection(root,b,ids,view){
+ const seen=new Map();
+ const heroes=ids.map(heroView).filter(Boolean);
+ for(const v of heroes)seen.set(v.name,(seen.get(v.name)||0)+1);
+ const order=['SSSS','SSS','SS','S','A','B'];
+ const canGrow=v=>!!(v.free||v.picks||v.ivPending||v.awkReady&&awkItems());
+ const filters={all:()=>true,grow:canGrow,ready:v=>heroStatus(v.id).sortie,locked:v=>v.lock};
+ const sorters={base:null,lv:(a,b)=>b.lv-a.lv,grade:(a,b)=>order.indexOf(a.grade)-order.indexOf(b.grade),
+  recent:(a,b)=>b.no-a.no,atk:(a,b)=>b.power.atk-a.power.atk};
+ const host=root.querySelector('.hcOwned');
+ host.innerHTML=`<div class="hcTools">
+  <div class="hcSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+   <input type="search" id="hcQuery" aria-label="장수 이름이나 병종, 기술 검색" placeholder="이름 · 병종 · 기술" maxlength="32" autocomplete="off"></div>
+  <select id="hcSort" aria-label="장수 정렬"><option value="base">기본순</option><option value="lv">레벨순</option><option value="grade">등급순</option><option value="recent">최신순</option><option value="atk">공격순</option></select>
+  <button id="hcLayout"></button>
+  <div class="hcFilters">${[['all','전체'],['grow','성장 가능'],['ready','출진 가능'],['locked','잠금']].map(([key,text])=>`<button data-hc-filter="${key}">${text}</button>`).join('')}<output id="hcCount" aria-live="polite"></output></div>
+ </div>
+ <div class="hcDeck"></div>
+ <div class="hcEmpty" hidden><p>조건에 맞는 장수가 없습니다.</p><button>검색과 필터 초기화</button></div>`;
+ const find=s=>host.querySelector(s),deck=find('.hcDeck'),query=find('#hcQuery'),sort=find('#hcSort'),layout=find('#hcLayout');
+ query.value=view.query;sort.value=view.sort;
+ const cards=new Map();
+ for(const v of heroes){
+  const btn=document.createElement('button'),i=FACE[v.key],art=SKILL_ART[v.art];
+  const hint=[v.status.label,v.status.fat&&!['tired','spent'].includes(v.status.code)?'피로 '+v.status.fat:''].filter(Boolean).join(' · ');
+  const notices=[v.ivPending?'재설정 확인':'',v.picks?'특성 선택 '+v.picks:'',v.awkReady?(awkItems()?'각성 가능':'각성 가능 레벨 · 아이템 필요'):'',v.free?'능력치 +'+v.free:''].filter(Boolean);
+  btn.className='hcCard';btn.dataset.grow=v.id;btn.dataset.grade=v.grade;
+  btn.innerHTML=`<span class="hcPic">
+    ${art?'<img alt="" decoding="async" loading="lazy">':`<span class="hcFace${i>=8?' extra':''}" style="--face:${faceStyle(i)}"></span>`}
+    ${hallRank(v.grade)}<span class="hcClass">${v.clsName}</span>
+    <span class="hcWho"><strong>${v.name}</strong><span>Lv.${v.lv}</span></span>
+   </span>
+   <span class="hcData">
+    <span class="hcName"><strong>${v.name}</strong> ${hallRank(v.grade)}　Lv.${v.lv}</span>
+    <span class="hcLine"><span>${v.skill.name}</span><small>${v.lock?'잠금 ':''}${seen.get(v.name)>1?'№'+v.no:''}</small></span>
+    <span class="hcMeter" aria-label="${v.expNeed?'경험치 '+v.exp+' / '+v.expNeed:'최고 레벨'}"><i style="width:${v.expNeed?Math.min(100,100*v.exp/v.expNeed):100}%"></i></span>
+    <span class="hcStats">공격 <b>${v.power.atk}</b>　방어 <b>${v.power.def}</b>${v.awk?`<em>${v.awk}차</em>`:''}</span>
+    ${hint?`<span class="hcState">${hint}</span>`:''}
+    ${notices.length?`<span class="hcReady">${notices.join(' · ')}</span>`:''}
+   </span>`;
+  if(art)btn.querySelector('img').src=art;
+  btn.onclick=()=>growModal(v.id,{...view,top:b.scrollTop});
+  cards.set(v.id,btn);
+ }
+ function update(){
+  const match=view.query.replace(/\s/g,'');
+  const rows=heroes.filter(v=>filters[view.filter](v)&&[v.name,v.clsName,v.skill.name].some(t=>t.replace(/\s/g,'').includes(match)));
+  if(sorters[view.sort])rows.sort(sorters[view.sort]);
+  deck.classList.toggle('hcCompact',view.list);
+  layout.textContent=view.list?'카드':'목록';
+  layout.setAttribute('aria-label',layout.textContent+' 보기로 전환');
+  deck.replaceChildren(...rows.map(v=>cards.get(v.id)));
+  host.querySelectorAll('[data-hc-filter]').forEach(t=>t.setAttribute('aria-pressed',t.dataset.hcFilter===view.filter));
+  find('#hcCount').textContent=rows.length+'명';
+  find('.hcEmpty').hidden=rows.length>0;
+  // 긴 목록 아래쪽에서 검색해도 도구와 첫 결과가 함께 보인다.
+  b.scrollTop=Math.min(b.scrollTop,host.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-55);
+ }
+ query.oninput=()=>{view.query=query.value;update()};
+ sort.onchange=()=>{view.sort=sort.value;update()};
+ layout.onclick=()=>{view.list=!view.list;update()};
+ host.querySelectorAll('[data-hc-filter]').forEach(t=>t.onclick=()=>{view.filter=t.dataset.hcFilter;update()});
+ find('.hcEmpty button').onclick=()=>{view.query=query.value='';view.filter='all';update()};
+ update();
+}
+
 function rosterModal(tab='owned',scroll=0){
  if(heroHold){
   modal('저장 확인',hallNotice(),['닫기'],{onOpen:b=>{
@@ -23,21 +90,10 @@ function rosterModal(tab='owned',scroll=0){
  }
  const f=recruitInfo(),ids=heroIds().filter(k=>!unconfirmedHero(k)),missing=ORDER.filter(k=>!ownedPerson(k));
  const tabs=[['owned','보유',ids.length],['missing','미보유',missing.length],['civil','문관',Object.keys(OFFICERS).filter(k=>!heroOf(k)).length]];
- function entry(k){
-  const g=heroOf(k),r=R[k],status=W?heroStatus(k):null;
-  const fatigue=W&&hs(k).fat&&!['tired','spent'].includes(status.code)?`피로 ${hs(k).fat}`:'';
-  const hint=[status?.label,fatigue].filter(Boolean).join(' · ');
-  const ready=[traitPicks(k)?'특성 선택 '+traitPicks(k):'',awkReady(k)?(items().awkItem?'각성 가능':'각성 가능 레벨 · 아이템 필요'):''].filter(Boolean).join(' · ');
-  return `<button class="hUnit" data-grow="${k}">
-   ${r.variant&&SKILL_ART[r.variant]?`<img class="med face" alt="" src="${SKILL_ART[r.variant]}">`:medal(k)}
-   <span><strong>${g.name}</strong> ${hallRank(gradeOf(k))} <small>Lv.${r.lv}</small>
-   <small class="hLine">${CLS[g.cls].n} · ${g.sk.name}${r.lock?' · 잠금':''}${hint?' · '+hint:''}</small>
-   ${ready?`<small class="hReady">${ready}</small>`:''}</span>
-   <span class="hAction">${r.free?'성장 +'+r.free:'성장'}  ›</span></button>`;
- }
+ const view=typeof scroll==='object'?scroll:{list:false,sort:'base',query:'',filter:'all',top:scroll};
  function render(b){
   const root=b.querySelector('.mbody');
-  const rows=tab==='owned'?ids.map(entry):tab==='missing'?missing.map(k=>
+  const rows=tab==='owned'?['<div class="hcOwned"></div>']:tab==='missing'?missing.map(k=>
    `<div class="hUnit">${medal(k)}<span><strong>${GENS[k].name}</strong> · ${CLS[GENS[k].cls].n}
    <small class="hLine">${claimed(k)?'조건 보상 수령 완료 · 모집으로 획득 가능':recruitText(k)}</small>
    <small class="hLine">${GENS[k].sk.name} · ${GENS[k].sk.desc}</small></span></div>`):
@@ -52,9 +108,9 @@ function rosterModal(tab='owned',scroll=0){
    <p class="sub">보유 ${f.owned}/${f.cap}명 · 장수와 성장 기록은 다음 시즌에도 유지됩니다. 패배한 장수는 3시간 동안 쉽니다.</p>
   </div>`;
   root.querySelector('#rcOpen').onclick=()=>recruitModal();
-  root.querySelectorAll('[data-grow]').forEach(el=>el.onclick=()=>growModal(el.dataset.grow,b.scrollTop));
-  root.querySelectorAll('[data-list]').forEach(el=>el.onclick=()=>{tab=el.dataset.list;scroll=0;render(b)});
-  b.scrollTop=scroll;
+  if(tab==='owned')hallCollection(root,b,ids,view);
+  root.querySelectorAll('[data-list]').forEach(el=>el.onclick=()=>{tab=el.dataset.list;view.top=0;render(b)});
+  b.scrollTop=view.top;
  }
  modal('개인 영지 · 장수','',['닫기'],{onOpen:render});
 }

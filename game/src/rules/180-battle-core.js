@@ -39,6 +39,7 @@ function runBattle(cfg){
  return new Promise(res=>{
   seed=SIM.seed?SIM.seed:(seed+Date.now())%2147483646+1;
   const {N,m}=genMap(cfg.kind);
+  stageReset();
   B={cfg,N,m,uid:1,units:[],round:1,phase:'p',state:'idle',selU:null,reach:null,hl:new Map(),fx:[],vis:new Uint8Array(N*N),
    gates:[],maxRound:cfg.maxRound||20,done:false,fallen:[],resolve:res,office:cfg.kind==='boss'?null:[2,2],skipCut:B.skipCut||false,preview:null,undo:null};
   if(cfg.kind!=='boss'){const gx=gateMax(cfg.wall||1)*(GATE_SIZE[cfg.size]||1),gm=Math.round(gx*(1-(cfg.wallDmg||0)));[[8,4],[4,8]].forEach(([x,y])=>B.gates.push({x,y,hp:gm,max:Math.round(gx)}));
@@ -58,9 +59,10 @@ function runBattle(cfg){
   if(cfg.kind==='defense')for(let y=0;y<=8;y++)for(let x=0;x<=8;x++)m[y][x].ex=1;
   computeVision();
   B.units.forEach(u=>{const f=B.units.filter(o=>foe(o,u)).sort((a,b)=>man(a.x,a.y,u.x,u.y)-man(b.x,b.y,u.x,u.y))[0];if(f)setFace(u,f.x-u.x,f.y-u.y)});markHidden('p');
-  const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=clamp(Math.min(VW,VH)/240,1.25,2.1);
+  const p0=pu[0];const s=iso(p0.x,p0.y,0);camB.x=s[0];camB.y=s[1]-32;camB.z=camHome();
   initMorale(cfg);
   scene='battle';showBattleUI();setHint(objText());checkpoint();
+  turnBanner(cfg.title,'#f3d98f',cfg.kind==='siege'?'공성전 · 아래에서 위로 진격':cfg.kind==='defense'?'방어전 · 관청을 지켜라':'토벌전 · 적장을 쓰러뜨려라');
   BEV.emit('battle:start',{kind:cfg.kind,title:cfg.title,size:B.N,units:B.units.map(uref),towers:B.towers.length,bastion:B.bastion});
   if(B.towers.length||B.bastion)log(`${cfg.kind==='defense'?'아군':'적'} 방어 시설: ${[B.towers.length?`방어탑 ${B.towers.length}기(성문 근처 ${FORT.tower.rng}칸 사격, 성문이 부서지면 무너짐)`:'',B.bastion?`보루(관청 주변 수비 +${Math.round(FORT.bastion.def*100)}%)`:''].filter(Boolean).join(', ')}`,cfg.kind==='defense'?'g':'w');
   log(cfg.kind==='siege'?'성문을 부수고 관청(금색 깃발)을 점령하세요. 성 안은 시야가 닿아야 보입니다.':cfg.kind==='defense'?'관청을 지키세요. 적을 섬멸하거나 15라운드를 버티면 승리합니다.':'장각을 쓰러뜨리면 승리합니다.');

@@ -4,7 +4,7 @@ async function endPlayerPhase(){
  if(checkBattle(true))return;
  B.phase='a';BEV.emit('phase',{side:'a'});renderActs(true);setHint('동맹군 행동 중…');
  for(const u of B.units.filter(u=>u.side==='a'&&!u.dead)){await aiAct(u);if(checkBattle())return}
- B.phase='e';markHidden('e');BEV.emit('phase',{side:'e'});setHint('적군 행동 중…');renderBTop();
+ B.phase='e';markHidden('e');BEV.emit('phase',{side:'e'});setHint('적군 행동 중…');renderBTop();await turnBanner('적군 차례','#ff9a85');
  for(const u of B.units.filter(u=>u.side==='e')){if(u.dead)continue;u.defend=false;await aiAct(u);if(checkBattle())return}
  towerFire();if(checkBattle())return;
  if(checkBattle(false,true))return;
@@ -17,7 +17,7 @@ async function endPlayerPhase(){
  for(let y=0;y<B.N;y++)for(let x=0;x<B.N;x++){const t=T(x,y);if(t.fireNext){t.fire=t.fireNext;t.fireNext=0}}
  B.units.forEach(u=>{if(u.dead)return;u.acted=false;u.moved=false;u.chained=false;u.chain=null;u.killNow=false;if(u.side!=='e')u.defend=false;u.mp=Math.min(100,Math.round(u.mp+15*(u.grow?.mp||1)+(u.tr?.medit||0)));if(u.side==='p'&&u.stun>0){u.stun--;u.acted=true}});
  if(checkBattle())return;
- computeVision();markHidden('p');B.phase='p';BEV.emit('round:start',{round:B.round});BEV.emit('phase',{side:'p'});const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();
+ computeVision();markHidden('p');B.phase='p';BEV.emit('round:start',{round:B.round});BEV.emit('phase',{side:'p'});const f0=B.units.find(o=>!o.dead&&o.side==='p'&&!o.acted);if(f0&&!onScreen(f0.x,f0.y))centerOn(f0.x,f0.y);renderBTop();renderActs();setHint(objText());checkpoint();turnBanner('아군 차례','#9df2c8',`${B.round} / ${B.maxRound} 라운드`);
 }
 function objText(){const k=B.cfg.kind;const g=B.gates.filter(g=>g.hp>0).length;
  if(k==='siege')return g===2?`목표: 성문 하나를 부수고 관청 점령 · ${B.round}/${B.maxRound}라운드`:`목표: 관청(금색 깃발) 점령 · ${B.round}/${B.maxRound}라운드`;

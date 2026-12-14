@@ -1,5 +1,6 @@
 /* ---- player input ---- */
 function battleTap(sx,sy){
+ if(skipCutNow())return; // 필살기 컷인은 화면을 누르면 건너뛴다
  if(B.done||B.phase!=='p'||B.anim)return;
  const tile=pickTile(sx,sy);if(!tile)return;const [x,y]=tile;const u=unitAt(x,y);const vu=u&&unitVisible(u)?u:null;
  if(B.state==='idle'||B.state==='info'){
@@ -24,7 +25,7 @@ function pickTile(sx,sy){const [wx,wy]=toWorld(sx,sy);let best=null;
  }
  for(const u of us){
   const [cx,cy]=unitPoint(u);
-  if(Math.abs(wx-cx)<=14&&wy>=cy-(u.boss?44:31)&&wy<=cy+5)return[u.x,u.y];
+  if(Math.abs(wx-cx)<=15&&wy>=cy-(u.boss?50:42)&&wy<=cy+5)return[u.x,u.y];
  }
  // The visible door extends below the roof tile. Keep unit hits first.
  if(B.state==='move'||B.state==='attack'){

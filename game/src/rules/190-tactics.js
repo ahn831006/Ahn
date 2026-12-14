@@ -32,12 +32,13 @@ function dmgCalc(a,d,mul=1){
  return Math.max(10,Math.round((a.troops*.2+60)*atk/def*mul*cb*(0.9+rnd()*.2)));
 }
 function hurt(d,n,src){
- n=Math.min(n,d.troops);d.troops-=n;floatText(d.x,d.y,'-'+fmt(n),'#ff7a5c');
+ const seen=unitVisible(d); // 보이지 않는 적은 맞아도 화면에 아무것도 띄우지 않는다 (전투 화면 rev2)
+ n=Math.min(n,d.troops);d.troops-=n;if(seen)floatText(d.x,d.y,'-'+fmt(n),d.side==='e'?'#fff1c2':'#ff8a6c');hitFx(d,n,src,seen);
  BEV.emit('hit',{target:uref(d),src:uref(src),dmg:n,killed:d.troops<=0});
  if(d.troops>0&&n>=d.max*MORALE.bigHitRate)addMor(d,-MORALE.bigHit,'큰 피해');
  if(src){src.dmgDealt+=n;if(src.side!=='e')src.mp=Math.min(100,src.mp+6)}
  d.mp=Math.min(100,d.mp+4);
- if(d.troops<=0){d.dead=true;d.troops=0;floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(src&&src.side===B.phase)src.killNow=true;onUnitLost(d,src);if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
+ if(d.troops<=0){d.dead=true;d.troops=0;if(seen)floatText(d.x,d.y,'퇴각','#ffd34d',-18);BEV.emit('retreat',{unit:uref(d),by:uref(src)});if(src&&src.side===B.phase)src.killNow=true;onUnitLost(d,src);if(d.side==='p')B.fallen.push(d);if(src&&src.key)src.kills=(src.kills||0)+1;
   if(d.side==='e'&&!unitVisible(d)){}}
 }
 function attackTargetsFrom(u,x,y){

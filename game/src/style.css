@@ -256,3 +256,36 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  #ucard .cl{font-size:10px}
  #bacts button{font-size:12px}
 }
+
+/* ---- 전투 화면 rev2 (Claude · 전투 화면 전면 개선): 전장을 넓게 쓰도록 위 막대를 한 줄로, 아래 창을 낮게 ---- */
+#top .binfo{display:contents}
+#top .bsub{display:contents}
+#top .chip.phase.e b,#top .chip.phase.e{color:#ffb3a3}
+@media (orientation:portrait){
+ body.inb #top{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;padding:calc(env(safe-area-inset-top,0px) + 5px) 8px 6px;background:linear-gradient(rgba(8,8,6,.95),rgba(8,8,6,.82));border-bottom:1px solid rgba(214,178,94,.28)}
+ body.inb #top .binfo{display:grid;flex:1;gap:1px;min-width:0}
+ body.inb #top .ttl{font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;display:block}
+ body.inb #top .bsub{display:flex;gap:7px;overflow:hidden;white-space:nowrap}
+ body.inb #top .chip{display:inline;font-size:11px;line-height:15px;text-align:left}
+ body.inb #top .gates{color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+ body.inb #top button{flex:none;min-height:36px;padding:3px 9px;font-size:12px}
+ body.inb #top #bEndP{padding:3px 11px;font-size:13px}
+ body.inb #top .axis{margin-right:5px}
+ body.inb #mini{width:96px;height:55px;right:7px;top:calc(var(--topH,48px) + 6px);opacity:.9;border-color:rgba(214,178,94,.3)}
+ body.inb #log{top:calc(var(--topH,48px) + 6px);left:7px;width:calc(100% - 118px)}
+ body.inb #log div{background:rgba(12,11,9,.8);padding:4px 8px}
+ body.inb #orders{gap:5px;padding-top:6px;max-height:46dvh;background:linear-gradient(rgba(20,19,14,.94),#0f0e09 60%)}
+ body.inb #orders #hint{font-size:11.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.inb #ucard .med.face,body.inb #ucard canvas{width:40px!important;height:40px!important}
+ body.inb #ucard .nm{font-size:15px}
+ body.inb #ucard .cl{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.inb #ucard .quick{font-size:11.5px;line-height:1.35}
+ body.inb #ucard .more{min-height:36px}
+ body.inb #bacts button{min-height:40px}
+ body.inb #bacts button#aD,body.inb #bacts button#aW,body.inb #bacts button#aC{min-height:36px;font-size:12.5px}
+}
+@media (orientation:portrait) and (max-width:370px){
+ body.inb #top button{padding:3px 6px;font-size:11.5px}
+ body.inb #top .ttl{font-size:13px}
+ body.inb #top .chip{font-size:10.5px}
+}

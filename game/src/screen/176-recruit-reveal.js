@@ -29,6 +29,7 @@ function playRecruitReveal(root,batch,finish){
   level=x.rare?4:(x.grade.startsWith('S')?x.grade.length:0);
   charge=true;start=now;
   delay=(i===0?460:185)+(level?320+level*95:0);
+  grCue(i===0||level?'wind':'beat');
   stage.dataset.phase='charge';
   stage.style.setProperty('--ray',level?shine(x):'#c5b382');
   show.innerHTML=`<div class="rvSeal">${rvStar}</div>`;
@@ -39,6 +40,7 @@ function playRecruitReveal(root,batch,finish){
   const x=batch.results[i],ink=shine(x);
   charge=false;start=now;
   delay=(group?515:1100)+(level?495+level*135:0)+(group&&i===batch.n-1?480:0);
+  grCue(level>=2?'max':level?'up':i%3);
   stage.dataset.phase='hit';stage.style.setProperty('--ray',ink);
   meter.textContent=group?String(i+1).padStart(2,'0')+' / 10':'1 / 1';
   const art=SKILL_ART[x.art],stamp=level?'rvRare':'';

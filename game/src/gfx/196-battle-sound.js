@@ -47,7 +47,7 @@ const SFX={
  select:['move',()=>{sTone('sine',880,660,.05,.12)}]};
 // 소리를 낸다. gap: 같은 소리를 이 시간(ms) 안에 다시 내지 않는다(겹쳐서 시끄러워지는 것을 막는다)
 function sfx(name,arg,gap=30){
- const S=SFX[name];if(!S||!SND.on||!SND[S[0]]||SIM.fast||scene!=='battle')return false;
+ const S=SFX[name];if(!S||!SND.on||!SND[S[0]]||SIM.fast||(scene!=='battle'&&$('#duel').hidden))return false; // 전투와 일기토에서만 낸다
  const t=performance.now();if(t-(SND.last[name]||-1e9)<gap)return false;SND.last[name]=t;
  if(SND.log)SND.log.push(name);
  if(!sndCtx())return true;

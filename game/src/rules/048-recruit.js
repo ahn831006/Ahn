@@ -1,4 +1,6 @@
-/* ---- 장수 모집 rev1 (STEP 2) · docs/STEP2_장수모집_설계.md ----
+/* ---- 장수 모집 rev2 (STEP 2) · docs/STEP2_장수모집_설계.md ----
+   rev2 (GPT 교차 검증 반영): (1) recruitDraw 의 반환값, recruit:result 신호, 모집 기록이 iv·ivGrade 객체를 함께 쓰지 않게 각각 깊은 복사로 나눈다.
+                              (2) 저장 확인 중(heroHold)에는 그 모집의 결과와 새 개체를 화면 창구(recruitPending·recruitLog·recruitInfo·heroList)에 내놓지 않는다.
    모집권 1장에 개체 1명. 인물은 30명 가운데 같은 확률, 초기 능력치는 IV 규칙, 변종은 변종 표의 rate.
    모집 1회(1명이든 10명이든)는 장수 변경 기록(heroTx) 한 건이다: 모집권 차감 · 개체 생성 · 묶음 기록이 함께 저장되고,
    저장이 확인된 뒤에만 이벤트가 나간다. 연출은 저장된 결과를 보여 줄 뿐이다.
@@ -24,6 +26,11 @@ function pruneRecruitLog(){const seen=STATS.rlog.filter(b=>b.seen);const drop=ne
 // 뽑은 순간의 결과 사본. 그 뒤 재설정하거나 내보내도 바뀌지 않는다
 function recruitSnap(id,bid,idx,dup){const r=R[id],g=heroOf(id);return{bid,idx,id,no:r.seq,key:r.key,name:g.name,variant:r.variant,variantName:r.variant?VARIANTS[r.variant].name:null,rare:!!g.rare,
  grade:gradeOf(id),iv:{...r.iv},ivGrade:Object.fromEntries(IV.keys.map(s=>[s,ivGrade(r.iv[s])])),dup,cls:g.cls,art:r.variant||r.key}}
+const copyRes=x=>({...x,iv:{...x.iv},ivGrade:{...x.ivGrade}});
+// 현재 확인 중인 저장의 이벤트에서만 묶음 번호를 찾는다. 다른 저장으로 바뀐 뒤 이전 번호가 남지 않는다.
+const rcHidden=()=>heroHold?.q.find(([type])=>type==='recruit:result')?.[1].bid||0;
+const unconfirmedHero=id=>{const h=rcHidden();return !!h&&R[id]?.bid===h};
+const shownBatches=()=>{const h=rcHidden();return h?STATS.rlog.filter(b=>b.bid!==h):STATS.rlog};
 let recruitWhy='';
 function _recruitDraw(n){
  recruitWhy='';n=+n;
@@ -37,18 +44,19 @@ function _recruitDraw(n){
   const vk=Object.keys(VARIANTS).find(v=>VARIANTS[v].of===key&&VARIANTS[v].rate>0),variant=vk&&rrand()<VARIANTS[vk].rate?vk:null;
   const dup=ownedPerson(key),id=makeHero(key,{variant,bid});results.push(recruitSnap(id,bid,i,dup))}
  STATS.pulls+=n;STATS.rlog.push({bid,at:Date.now(),n,seen:false,results});pruneRecruitLog();
- const out={bid,results:results.map(x=>({...x})),tixLeft:recruitTix()};
- hev('recruit:result',out);results.forEach(x=>hev('hero:gain',{id:x.id,key:x.key,variant:x.variant,grade:x.grade,iv:{...x.iv},dup:x.dup,bid}));
+ const out={bid,results:results.map(copyRes),tixLeft:recruitTix()};
+ hev('recruit:result',{bid,results:results.map(copyRes),tixLeft:out.tixLeft}); /* 신호는 반환값과도 따로 복사한다(받는 쪽이 고쳐도 서로 영향이 없다) */results.forEach(x=>hev('hero:gain',{id:x.id,key:x.key,variant:x.variant,grade:x.grade,iv:{...x.iv},dup:x.dup,bid}));
  return out}
 // 이름 주의: recruit 는 징병(150-forts.js)이 이미 쓰고 있어 모집은 recruitDraw 다
-function recruitDraw(n){const out=heroTx(()=>_recruitDraw(n));if(!out&&!heroErr)heroErr=recruitWhy;return out||false}
+function recruitDraw(n){const out=heroTx(()=>_recruitDraw(n));
+ if(!out&&!heroErr)heroErr=recruitWhy;return out||false}
 // 결과 화면을 다 봤다고 기록한다. 이미 본 묶음이거나 없는 묶음이면 아무 일도 없다
 function recruitSeen(bid){const b=STATS.rlog.find(x=>x.bid===bid);if(!b||b.seen)return true;
  return !!heroTx(()=>{b.seen=true;pruneRecruitLog();hev('recruit:seen',{bid});return true})}
-const copyBatch=b=>({bid:b.bid,at:b.at,n:b.n,seen:b.seen,results:b.results.map(x=>({...x,iv:{...x.iv},ivGrade:{...x.ivGrade}}))});
-const recruitPending=()=>unseenBatches().map(copyBatch);
-const recruitLog=()=>STATS.rlog.map(copyBatch);
-const recruitInfo=()=>({tix:recruitTix(),pulls:STATS.pulls,cap:RECRUIT_CFG.cap,owned:ownedCount(),unseen:unseenBatches().length,unseenCap:RECRUIT_CFG.unseenCap,
+const copyBatch=b=>({bid:b.bid,at:b.at,n:b.n,seen:b.seen,results:b.results.map(copyRes)});
+const recruitPending=()=>shownBatches().filter(b=>!b.seen).map(copyBatch);
+const recruitLog=()=>shownBatches().map(copyBatch);
+const recruitInfo=()=>({tix:recruitTix(),pulls:STATS.pulls,cap:RECRUIT_CFG.cap,owned:ownedCount(),unseen:shownBatches().filter(b=>!b.seen).length,holding:!!rcHidden(),unseenCap:RECRUIT_CFG.unseenCap,
  rates:{s:IV.pMax,other:(1-IV.pMax)/IV.others,variant:Object.fromEntries(Object.keys(VARIANTS).filter(v=>VARIANTS[v].rate>0).map(v=>[v,VARIANTS[v].rate]))},pool:RECRUIT_POOL()});
 // 잠금과 내보내기
 function setLock(id,on){if(!isOwned(id))return false;return !!heroTx(()=>{R[id].lock=!!on;return true})}
@@ -63,4 +71,4 @@ function releaseHero(id){releaseWhy=releaseBlock(id);if(releaseWhy){heroErr=rele
   if(id===key){const d=defaultR(key);Object.keys(R[key]).forEach(f=>delete R[key][f]);Object.assign(R[key],d,{owned:false,gone:true});normR(key);normInst(key)}   // 인물 칸은 남기고 비운다. gone: 이 id 는 다시 쓰지 않는다
   else delete R[id];
   if(W?.hs)delete W.hs[id];hev('hero:release',{id,key});return true})}
-expose({RECRUIT_CFG,recruitDraw,recruitSeen,recruitPending,recruitLog,recruitInfo,setLock,releaseHero,releaseBlock,normStats,set recruitRng(f){rrand=f||Math.random},get recruitWhy(){return recruitWhy}});
+expose({unconfirmedHero,RECRUIT_CFG,recruitDraw,recruitSeen,recruitPending,recruitLog,recruitInfo,setLock,releaseHero,releaseBlock,normStats,set recruitRng(f){rrand=f||Math.random},get recruitWhy(){return recruitWhy}});

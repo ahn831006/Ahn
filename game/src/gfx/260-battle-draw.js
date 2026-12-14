@@ -311,38 +311,48 @@ function drawHL(c,x,y,k,get){
  if(k==='a'||k==='h'){const p=.5+.5*Math.sin(ST.t/170),q=.56+.07*p;c.strokeStyle=k==='a'?`rgba(255,215,200,${.55+.45*p})`:`rgba(200,255,220,${.55+.45*p})`;c.lineWidth=1.5;
   c.beginPath();c.moveTo(sx,sy-16*q);c.lineTo(sx+32*q,sy);c.lineTo(sx,sy+16*q);c.lineTo(sx-32*q,sy);c.closePath();c.stroke()}
 }
-// 아직 가 보지 않은 땅. 지형을 드러내지 않도록 모든 칸을 같은 모양으로 그린다
-let fogImg=null;
-function fogTile(){
- if(fogImg)return fogImg;const t=document.createElement('canvas');t.width=136;t.height=72;const c=t.getContext('2d');c.setTransform(2,0,0,2,68,36);
- diamond(c,0,0);const g=c.createLinearGradient(-20,-12,20,12);g.addColorStop(0,'#263a3c');g.addColorStop(1,'#1e3033');c.fillStyle=g;c.fill();c.strokeStyle='#22363a';c.lineWidth=.9;c.stroke();
- diamond(c,0,0);c.strokeStyle='rgba(170,210,205,.09)';c.lineWidth=.6;c.stroke();
- return fogImg=t}
-let OCC=new Set();
+let OCC=new Set(),bgCache=null,fogBlob=null,mistPuff=null;
+// 배경과 가장자리 어둠은 화면 크기가 바뀔 때만 다시 만든다(rev3: 매 화면 그라데이션을 새로 만들지 않는다)
+function battleBg(){
+ const key=VW+'x'+VH+'@'+DPR;if(bgCache&&bgCache.key===key)return bgCache;
+ const mk=()=>{const t=document.createElement('canvas');t.width=Math.max(1,Math.round(VW*DPR/2));t.height=Math.max(1,Math.round(VH*DPR/2));return t};
+ const bg=mk(),vg=mk(),w=bg.width,h=bg.height;let c=bg.getContext('2d');
+ let g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*.62);g.addColorStop(0,'#22383a');g.addColorStop(.6,'#132528');g.addColorStop(1,'#0a1316');c.fillStyle=g;c.fillRect(0,0,w,h);
+ c=vg.getContext('2d');g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.45,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.34)');c.fillStyle=g;c.fillRect(0,0,w,h);
+ return bgCache={key,bg,vg}}
+// 안개의 가장자리를 부드럽게 하는 얼룩과, 가 보지 않은 땅 위를 천천히 떠다니는 옅은 안개(rev3)
+function fogSprites(){
+ if(fogBlob)return;
+ const mk=(w,h,stops)=>{const t=document.createElement('canvas');t.width=w;t.height=h;const c=t.getContext('2d');c.translate(w/2,h/2);c.scale(1,h/w);const g=c.createRadialGradient(0,0,0,0,0,w/2);stops.forEach(([o,col])=>g.addColorStop(o,col));c.fillStyle=g;c.beginPath();c.arc(0,0,w/2,0,7);c.fill();return t};
+ fogBlob=mk(192,96,[[0,'rgba(24,38,41,.6)'],[.55,'rgba(24,38,41,.36)'],[1,'rgba(24,38,41,0)']]);
+ mistPuff=mk(256,112,[[0,'rgba(175,210,205,.12)'],[.6,'rgba(175,210,205,.05)'],[1,'rgba(175,210,205,0)']])}
+const NEAR6=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]; // 화면에서 그림이 겹치는 이웃 칸(네 방향 + 화면 위아래)
 function drawBattle(){
- const c=ctx,dt=stageStep();c.setTransform(DPR,0,0,DPR,0,0);
- const bg=c.createRadialGradient(VW*.5,VH*.5,0,VW*.5,VH*.5,Math.max(VW,VH)*.62);
- bg.addColorStop(0,'#22383a');bg.addColorStop(.6,'#132528');bg.addColorStop(1,'#0a1316');
- c.fillStyle=bg;c.fillRect(0,0,VW,VH);
+ const c=ctx,dt=stageStep(),BG=battleBg();c.setTransform(DPR,0,0,DPR,0,0);c.drawImage(BG.bg,0,0,VW,VH);
  const z=camB.z*(1+ST.punch),sh=ST.shake*ST.shake*9,shx=Math.sin(ST.t/19)*sh,shy=Math.cos(ST.t/13)*sh*.7;
  c.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-camB.x*z+shx),DPR*(VH/2-camB.y*z+shy));
- const N=B.N,river=[],diag=[],fog=fogTile(),fr=fringeOf(),get=(x,y)=>B.hl.get(x+','+y)||(fr&&fr.has(x+','+y)?'f':undefined);
+ // rev3: 화면에 보이는 범위(전장 좌표) 밖의 칸과 부대는 그리지 않는다
+ const vx0=camB.x-VW/2/z-42,vx1=camB.x+VW/2/z+42,vy0=camB.y-VH/2/z-30,vy1=camB.y+VH/2/z+78,inView=(sx,sy)=>sx>vx0&&sx<vx1&&sy>vy0&&sy<vy1;
+ const N=B.N,river=[],diag=[],fr=fringeOf(),get=(x,y)=>B.hl.get(x+','+y)||(fr&&fr.has(x+','+y)?'f':undefined);
  const step=portrait()&&B.phase==='p'&&B.state==='move'&&B.selU&&!B.anim?forwardTile(B.selU):null;
  // 부대 그림 상태를 한 걸음 나아가게 하고, 그릴 것을 모은다
- const live=[],figs=[],baseAt=new Map();OCC=new Set();
+ const live=[],figs=[],baseAt=new Map(),occ=new Set();OCC=new Set();
+ for(const u of B.units)if(!u.dead&&unitVisible(u))occ.add(u.x+','+u.y);
  for(const u of B.units){
-  const r=rigOf(u),vis=!u.dead&&unitVisible(u);
+  const r=rigOf(u),vis=!u.dead&&occ.has(u.x+','+u.y)&&unitVisible(u);
   if(!u.dead)r.shown=vis;
+  r.crowd=vis?NEAR6.reduce((n,[dx,dy])=>n+(occ.has((u.x+dx)+','+(u.y+dy))?1:0),0):0;
   rigStep(u,r,dt);
   if(vis){live.push(u);baseAt.set(Math.round(u.fx)+','+Math.round(u.fy),u);for(const [dx,dy] of [[1,0],[0,1],[1,1]])OCC.add((u.x+dx)+','+(u.y+dy))}
   else if(!(u.dead&&r.shown&&(r.alpha>0||r.sol.some(m=>!m.gone))))continue;
-  unitFigures(c,u,r,figs);
+  if(inView(r.ax,r.ay-20)||ST.focus.includes(u))unitFigures(c,u,r,figs);
  }
  figs.sort((a,b)=>Math.round(a.d)-Math.round(b.d)||a.y-b.y);
- // 칸 위의 장식: 격자선, 범위, 고른 칸, 전진 표시, 발밑 고리
+ // 칸 위의 장식: 범위, 고른 칸, 전진 표시, 발밑 고리. 격자선은 따로 한 번에 긋는다
+ const gridPts=[];
  const deco=(x,y,t,st)=>{
   const [sx,sy]=iso(x,y,t.h),k=get(x,y);
-  if(st===2){diamond(c,sx,sy);c.strokeStyle='rgba(255,244,200,.12)';c.lineWidth=.6;c.stroke()}
+  if(st===2&&ST.grid>.02)gridPts.push(sx,sy);
   if(k)drawHL(c,x,y,k,get);
   if(B.selU&&B.selU.x===x&&B.selU.y===y){diamond(c,sx,sy);c.strokeStyle='#f3d98f';c.lineWidth=2+Math.sin(ST.t/160)*.7;c.stroke()}
   if(step&&step[0]===x&&step[1]===y){
@@ -351,26 +361,38 @@ function drawBattle(){
    c.strokeStyle='#39250b';c.lineWidth=5;c.stroke();c.strokeStyle='#ffe093';c.lineWidth=3;c.stroke();c.restore()}
   const u=baseAt.get(x+','+y);if(u)drawUnitBase(c,u,rigOf(u),u.acted&&u.side==='p'&&B.phase==='p'?.7:1);
  };
+ // 격자선: 평소에는 거의 보이지 않고, 부대를 고르면 또렷해진다(ST.grid). 한 번의 선 긋기로 모아 그린다
+ const drawGrid=()=>{if(!gridPts.length)return;c.beginPath();for(let i=0;i<gridPts.length;i+=2){const sx=gridPts[i],sy=gridPts[i+1];c.moveTo(sx,sy-16);c.lineTo(sx+32,sy);c.lineTo(sx,sy+16);c.lineTo(sx-32,sy);c.closePath()}
+  c.strokeStyle=`rgba(255,244,200,${ST.grid})`;c.lineWidth=.6;c.stroke();gridPts.length=0};
  // 1) 바닥. Unknown tiles never supply scenery or elevation.
+ // 가 보지 않은 땅은 칸마다 그리지 않고 전장 전체를 한 번에 칠한 뒤, 가 본 칸만 그 위에 그린다(rev3: 그리는 양을 크게 줄인다)
+ c.beginPath();c.moveTo(0,-16);c.lineTo(N*32,(N-1)*16);c.lineTo(0,(2*N-1)*16);c.lineTo(-N*32,(N-1)*16);c.closePath();c.fillStyle='#213437';c.fill();
+ const edge=[],mist=[];let nT=0,nF=0;
  for(let d=0;d<2*N-1;d++){
   const row=diag[d]=[];
   for(let x=Math.max(0,d-N+1);x<=Math.min(d,N-1);x++){
-   const y=d-x,t=T(x,y),st=B.vis[y*N+x]?2:t.ex?1:0;
-   if(!st){const [sx,sy]=iso(x,y,0);c.drawImage(fog,sx-34,sy-18,68,36);continue}
-   row.push([x,y,t,st]);
+   const y=d-x,[sx,sy]=iso(x,y,0);if(!inView(sx,sy))continue;
+   const t=T(x,y),st=B.vis[y*N+x]?2:t.ex?1:0;
+   if(st<2&&((x+1<N&&B.vis[y*N+x+1])||(x>0&&B.vis[y*N+x-1])||(y+1<N&&B.vis[(y+1)*N+x])||(y>0&&B.vis[(y-1)*N+x])))edge.push(sx,sy); // 지금 보이는 칸과 맞닿은 안개 칸
+   if(!st){nF++;if((x*7+y*13)%9===0)mist.push(sx,sy,x*1.7+y*.9);continue}
+   row.push([x,y,t,st]);nT++;
    if(t.t==='water'||t.t==='bridge')river.push([x,y,st]);
    if(!t.h&&t.t!=='bridge')drawTile(c,x,y,t,st);
   }
  }
  for(const [x,y,st] of river)drawRiverJoin(c,x,y,st);
- // 2) 평지의 장식과 땅 효과
+ // 2) 평지의 장식과 땅 효과, 안개의 부드러운 가장자리
  for(const row of diag)for(const [x,y,t,st] of row)if(!t.h&&t.t!=='bridge')deco(x,y,t,st);
+ drawGrid();
+ fogSprites();
+ for(let i=0;i<edge.length;i+=2)c.drawImage(fogBlob,edge[i]-42,edge[i+1]-21,84,42);
+ if(!ST.q)for(let i=0;i<mist.length;i+=3){const ph=ST.t/5200+mist[i+2];c.drawImage(mistPuff,mist[i]-64+Math.sin(ph)*18,mist[i+1]-30+Math.cos(ph*.8)*7,128,56)}
  drawGroundFx(c);
  // 3) 높이가 있는 칸·나무·건물과 부대를 뒤에서 앞으로
  let fi=0;
  for(let d=0;d<2*N-1;d++){
   for(const [x,y,t,st] of diag[d]){
-   if(t.h||t.t==='bridge'){drawTile(c,x,y,t,st);deco(x,y,t,st)}
+   if(t.h||t.t==='bridge'){drawTile(c,x,y,t,st);deco(x,y,t,st);drawGrid()}
    drawObj(c,x,y,t,st);
   }
   while(fi<figs.length&&Math.round(figs[fi].d)<=d)figs[fi++].f();
@@ -379,18 +401,18 @@ function drawBattle(){
  // 맞붙은 부대에 조명: 전장을 살짝 어둡게 덮고 그 부대들만 다시 그린다
  if(ST.fk>.02){
   c.save();c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=`rgba(4,8,10,${.44*ST.fk})`;c.fillRect(0,0,VW,VH);c.restore();
-  drawGroundFx(c); // rev2: 고리·균열·문양이 어두운 덮개에 가려지지 않게 다시 그린다
+  drawGroundFx(c); // 고리·균열·문양이 어두운 덮개에 가려지지 않게 다시 그린다
   const ff=[];for(const u of ST.focus){const r=RIGS.get(u);if(r&&r.shown&&B.units.includes(u)){drawUnitBase(c,u,r,1);unitFigures(c,u,r,ff)}}
   ff.sort((a,b)=>a.y-b.y);for(const f of ff)f.f();
  }
  // 4) 이름표, 공중 효과, 글자
  plates=[];const ps=clamp(1.5/camB.z,.86,1.14);
- for(const u of live.sort((a,b)=>unitPoint(a)[1]-unitPoint(b)[1])){const r=rigOf(u);drawPlate(c,u,r,ps);if(u.stun>0)drawStun(c,u,r)}
+ for(const u of live.sort((a,b)=>unitPoint(a)[1]-unitPoint(b)[1])){const r=rigOf(u);if(!inView(r.ax,r.ay-40))continue;drawPlate(c,u,r,ps);if(u.stun>0)drawStun(c,u,r)}
  drawAirFx(c);drawTextFx(c);
  // 5) 화면 효과
- c.setTransform(DPR,0,0,DPR,0,0);
- const vg=c.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.45,VW/2,VH/2,Math.max(VW,VH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.34)');c.fillStyle=vg;c.fillRect(0,0,VW,VH);
- drawScreenFx(c);drawMini();
+ c.setTransform(DPR,0,0,DPR,0,0);c.drawImage(BG.vg,0,0,VW,VH);
+ ST.drawn={tiles:nT,fog:nF,figs:figs.length,all:N*N};
+ drawScreenFx(c);if((ST.frame=(ST.frame||0)+1)%6===1)drawMini(); // 작은 지도는 여섯 화면에 한 번만 다시 그린다
 }
 function sizeMini(){const m=$('#mini');const r=m.getBoundingClientRect();m.width=Math.max(1,Math.round(r.width*DPR));m.height=Math.max(1,Math.round(r.height*DPR))}
 function drawMini(){const m=$('#mini');if(m.hidden||!B.N)return;if(m.width<10)sizeMini();const c=m.getContext('2d');const w=m.width,h=m.height;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);

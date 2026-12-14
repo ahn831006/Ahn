@@ -252,3 +252,21 @@ recruitInfo()         → { tix, pulls, cap, owned, rates: { s, variant: { lubu_
   - 이 게임의 모집·초기 능력치 재설정·특성 다시 뽑기가 각각 어느 유형에 해당하는지, 표시 방법(소수점 자릿수 등)은 확인하지 못했다. 유료 판매를 넣기 전에 확인이 필요하다.
   - 설계에 주는 영향: 확률을 코드 한 곳(`IV`, `VARIANTS`의 `rate`)에 두고 화면이 그 값을 그대로 읽어 표시하게 한다(`recruitInfo().rates`). 표시와 실제가 어긋날 수 없게 하기 위해서다.
 - 체험판 저장 이전은 보류(GPT 추천안).
+
+## rev5 (2026-12-14) — GPT 교차 검증에서 나온 결함 2건 수정
+
+| 결함 | 원인 | 고친 것 | 확인 |
+|---|---|---|---|
+| `recruitDraw` 의 반환값과 `recruit:result` 신호가 모집 기록과 `iv`, `ivGrade` 객체를 함께 썼다 | 결과를 얕게 복사했다(`{...x}`) | 반환값, 신호, 기록 조회(`recruitPending`·`recruitLog`)가 각각 깊은 복사본을 받는다. 신호와 반환값도 서로 다른 사본이다 | `recruit.test.cjs` 7-2: 반환값과 신호를 고쳐도 기록·개체가 그대로인지 |
+| 저장 확인 중(`heroHold`)에 모집 결과 10명이 화면에 보였다 | 메모리에는 이미 반영되어 있어 `recruitPending()` 이 그 묶음을 돌려주었다. 저장이 확정되지 않은 결과를 보고 앱을 닫으면 다시 뽑을 수 있는 틈이 된다 | 저장 확인 중에 만든 묶음은 확정될 때까지 `recruitPending`·`recruitLog`·`recruitInfo().unseen` 에서 빠지고, 그 묶음의 개체는 `heroList()` 와 장수 창 목록에서 빠진다. `recruitInfo().holding` 이 true 가 되고 모집 창에 "모집 결과는 저장이 확인된 뒤에 표시됩니다"가 뜬다. `[저장 다시 시도]` 가 성공하면 신호가 나가고 결과가 보인다 | `recruit.test.cjs` 8: 확인 중에는 보이지 않고, 확정 뒤 10명이 보이는지 |
+
+연출 쪽(GPT)에서 지킬 것: 결과 연출은 `recruit:result` 신호나 `recruitPending()` 으로만 시작한다. 두 창구 모두 저장이 확정된 뒤에만 결과를 준다. `recruitInfo().holding` 이 true 인 동안에는 "저장 확인 중" 안내만 보여 준다. 연결 규격(`recruitDraw(n)`, `recruitPending`, `recruitSeen(bid)`, `recruit:result`)의 이름과 모양은 그대로다(`recruitInfo` 에 `holding` 한 칸만 늘었다).
+
+## rev6 (2026-12-14) — GPT 수정안 반영: 저장 확인 중인 장수를 쓸 수 없게
+
+rev5 는 모집 결과와 장수 목록만 가렸다. GPT 통합 검수에서 저장 확인 중에도 새 장수가 출진 목록에 나오고 태수로 임명되는 것이 확인되었다. GPT의 수정안(`hold.patch`)을 검토해 그대로 반영했다.
+
+- 가릴 묶음 번호를 따로 기억하지 않고, 확인 중인 저장에 걸려 있는 `recruit:result` 신호에서 찾는다(다른 저장으로 바뀐 뒤 예전 번호가 남지 않는다).
+- 미확정 장수는 `heroView` 가 null, `heroStatus` 가 `pending`(출진·수비 불가)이고, 출진 목록·태수 목록·`setGov`·적장 이름 중복 처리에서 빠진다. 저장에 쓰는 내부 보유 목록은 그대로다.
+- 회귀 테스트 `recruit-hold-use.test.cjs`(GPT 작성). 수정 전 코드에서는 "조조가 출진 목록에 노출됨"으로 실패하는 것을 확인했다.
+

@@ -1,0 +1,88 @@
+/* GPT · 성장 창의 각성 단계와 저장 완료 연출 */
+.awPanel{margin:14px 0 6px;border:1px solid #b79b6245;background:linear-gradient(114deg,#222a24,#151613);padding:12px 13px 0;border-radius:5px}
+.awTitle,.awFoot,.awOffer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.awTitle strong{font:700 16px "Noto Serif KR",serif;color:var(--cream)}
+.awTitle span,.awFoot small{font-size:12px;color:#cec3a9}
+.awTitle span b{color:var(--cream)}
+.awPanel ol{display:flex;list-style:none;margin:13px 0 10px;padding:0;gap:6px}
+.awPanel li{display:flex;align-items:center;gap:6px;font-size:12px;color:#b6af99}
+.awPanel li:not(:last-child){flex:1}
+.awPanel li:not(:last-child)::after{content:"";height:1px;background:var(--edge);flex:1}
+.awPanel li b{display:grid;place-items:center;border:1px solid var(--edge);width:22px;height:22px;border-radius:50%;font:700 12px Georgia,serif}
+.awPanel .next{color:var(--gold2)}
+.awPanel .next b{border-color:currentColor;background:#44351b}
+.awPanel .earned{color:var(--teal)}
+.awPanel .earned b{background:#10392f;border-color:#65b59d}
+.awOffer{padding:3px 0 10px;line-height:1.6;border-bottom:1px solid #d4c3992b}
+.awOffer b{font-size:13px;color:var(--gold2)}
+.awOffer span,.awOffer small{display:block;font-size:12px}
+.awOffer button{padding:6px 10px;min-height:44px}
+.awOffer button:disabled{opacity:1;color:#c2b9a2;background:#191915;border-color:#6a6046;font-size:12px}
+.awOffer strong{font-size:13px;color:var(--teal)}
+.awPanel details{font-size:12px;color:#d6c9ac;padding:8px 0}
+.awPanel summary{cursor:pointer}
+.awScene{--fire:#7fffe6;--aura:#1eaf90;--inked:#0a1816;--wind:.68s;background:var(--inked);margin:0 -15px -15px;isolation:isolate}
+.awScene[data-step="2"]{--fire:#bcdfff;--aura:#527eff;--inked:#0c111e;--wind:.86s}
+.awScene[data-step="3"]{--fire:#ffe59b;--aura:#ff880d;--inked:#1c1109;--wind:1.05s}
+.awArt{position:relative;overflow:hidden;isolation:isolate;height:clamp(222px,100dvh - 330px,527px);background:radial-gradient(ellipse at 55% 62%,var(--aura),transparent 65%)}
+.awArt .hPainting{width:100%;object-position:50% 9%}
+.awArt .hPortrait{top:40%;left:56%;width:min(53%,22dvh);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--fire);box-shadow:0 0 0 6px #12110b,0 0 0 7px var(--gold),0 0 32px var(--aura);border-radius:50%}
+.awArt:before,.awArt:after{content:"";position:absolute;inset:0;pointer-events:none}
+.awArt:before{background:linear-gradient(90deg,#0a090999,transparent 32%),linear-gradient(transparent 32%,#08090750 61%,var(--inked) 99%);z-index:-1}
+.awArt:after{background:radial-gradient(ellipse at 50% 65%,#fff,transparent 48%),linear-gradient(transparent 59%,var(--fire) 65%,transparent 70%);mix-blend-mode:screen;opacity:0;animation:awLight .46s var(--wind) ease-out both}
+.awDial{position:absolute;top:65%;left:50%;width:115%;aspect-ratio:1;transform:translate(-50%,-50%);color:var(--fire);pointer-events:none;mix-blend-mode:screen}
+.awDial svg{display:block;width:100%;opacity:.32;animation:awTurn calc(var(--wind) + .84s) cubic-bezier(.28,0,.18,1) both}
+.awArt:has(.hPortrait) .awDial{top:40%;left:56%;width:min(83%,36dvh);z-index:-3}
+.awName{position:absolute;top:8%;left:7%;text-shadow:0 2px 6px #070400,0 0 12px #000;color:#fff2c7;display:grid;justify-items:center;gap:9px}
+.awName strong{writing-mode:vertical-rl;font:900 clamp(24px,4.4dvh,40px)/1.2 "Noto Serif KR",serif;letter-spacing:.1em}
+.awName span{font:700 12px "Noto Serif KR",serif;color:#fff2ce;background:#912c1c;border:1px solid #ffc597;padding:2px 5px;transform:rotate(-4deg)}
+.awInscription{position:absolute;bottom:1%;width:100%;text-align:center;text-shadow:0 3px 6px #000,0 1px 12px #000}
+.awCrest{width:min(85%,290px);height:62px;position:absolute;top:-42px;left:50%;margin-left:0;transform:translateX(-50%);filter:drop-shadow(0 1px 5px var(--aura));color:var(--fire);animation:awSpread .65s var(--wind) both}
+.awScene:not([data-step="1"]) .awInscription div:before,.awScene:not([data-step="1"]) .awInscription div:after{visibility:hidden}
+.awScene[data-step="3"] .awArt:before{box-shadow:inset 0 0 32px #f7a32988,inset 0 0 0 2px #ffcc6899}
+.awScene[data-step="3"] .awArt:has(.hPainting) .awName{color:#ffe59b}
+@keyframes awSpread{from{opacity:0;transform:translateX(-50%) scaleX(.2)}60%{opacity:1;transform:translateX(-50%) scaleX(1.07)}}
+.awInscription strong{display:block;margin:11px 0 5px;font:900 clamp(26px,4.35dvh,38px)/1.25 "Noto Serif KR",serif;color:var(--fire);animation:awSeal .48s var(--wind) both}
+.awInscription small{color:#f1e3c7;font-size:14px}
+.awInscription div{display:flex;justify-content:center;align-items:center;gap:14px}
+.awInscription div:before,.awInscription div:after{content:"";width:18%;height:1px;background:linear-gradient(90deg,transparent,var(--fire))}
+.awInscription div:after{transform:rotate(180deg)}
+.awInscription i{width:11px;height:11px;border:1px solid var(--fire);background:#100f0b;transform:rotate(45deg);box-shadow:0 0 0 2px #111a}
+.awInscription i.lit{background:var(--fire);box-shadow:0 0 0 2px #111a,0 0 13px 3px var(--aura)}
+.awBurst{position:absolute;top:65%;left:50%;color:var(--fire);pointer-events:none}
+.awBurst em{position:absolute;width:134px;height:134px;margin:-67px;border-radius:50%;border:3px solid;box-shadow:0 0 22px var(--aura),inset 0 0 28px var(--aura);animation:awShock .6s var(--wind) both}
+.awBurst i{position:absolute;width:3px;height:9px;background:currentColor;box-shadow:0 0 7px 1px var(--aura);animation:awScatter .87s calc(var(--wind) - .14s + var(--lag)) ease-out both}
+.awBurst i:nth-child(odd){color:#ffdb87;height:4px}
+#awSkip{position:absolute;top:12px;right:12px;background:#0d100ddd;border-color:#b6aa8d80;color:#fff3d6;font-size:12px}
+.awReceipt{padding:18px 18px 16px;animation:awReceipt .48s calc(var(--wind) + .18s) both}
+.awReceipt .awTitle{margin-bottom:9px;border-bottom:1px solid var(--edge);padding-bottom:10px}
+.awChange{font-variant-numeric:tabular-nums}
+.awChange div{display:flex;align-items:center;gap:10px;line-height:1.85}
+.awChange span{flex:1;color:#e3daca}
+.awChange s{color:#ccbeaa;text-decoration:none}
+.awChange i{font-style:normal;color:#b49767}
+.awChange b,.awBonus{color:var(--fire);font-weight:700}
+.awBonus{line-height:1.8}
+.awSix{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;font-size:13px}
+.awSix div{gap:5px}
+.awFoot{margin-top:12px}
+#awDone{min-height:44px}
+.awScene.settled *,.awScene.settled .awArt:after{animation:none}
+.awScene.settled .awBurst{display:none}
+@keyframes awTurn{0%{opacity:0;transform:rotate(-145deg) scale(1.6)}41%{opacity:.9;transform:rotate(-55deg) scale(.42)}70%{opacity:.85}100%{transform:rotate(0) scale(1);opacity:.35}}
+@keyframes awShock{from{transform:scale(.25);opacity:1}to{transform:scale(4);opacity:0}}
+@keyframes awLight{from{opacity:.96}to{opacity:0}}
+@keyframes awScatter{0%{opacity:0;transform:rotate(var(--angle)) translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(48px) rotate(var(--angle)) translateY(var(--dist)) scale(.45)}}
+@keyframes awSeal{0%{transform:scale(1.8);opacity:0}55%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
+@keyframes awReceipt{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.awScene *,.awScene .awArt:after{animation:none!important}.awBurst{display:none}}
+@media(max-height:650px){
+ .awReceipt{padding:12px 15px}.awFoot{margin-top:7px}.awInscription strong{margin:7px 0 2px}
+ .awInscription small{font-size:12px}.awReceipt .awTitle{padding-bottom:6px;margin-bottom:5px}
+}
+@media(orientation:landscape) and (min-width:600px) and (max-height:500px){
+ #mbox:has(.awScene){width:min(100%,754px)}
+ .awScene{display:grid;grid-template-columns:43% 57%;align-items:center}
+ .awArt{height:clamp(225px,100dvh - 84px,380px)}
+ .awArt .hPortrait{width:44%}.awArt:has(.hPortrait) .awDial{width:69%}
+}

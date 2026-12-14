@@ -21,13 +21,13 @@ function rosterModal(tab='owned',scroll=0){
   }});
   return;
  }
- const f=recruitInfo(),ids=heroIds(),missing=ORDER.filter(k=>!ownedPerson(k));
+ const f=recruitInfo(),ids=heroIds().filter(k=>!unconfirmedHero(k)),missing=ORDER.filter(k=>!ownedPerson(k));
  const tabs=[['owned','보유',ids.length],['missing','미보유',missing.length],['civil','문관',Object.keys(OFFICERS).filter(k=>!heroOf(k)).length]];
  function entry(k){
   const g=heroOf(k),r=R[k],status=W?heroStatus(k):null;
   const fatigue=W&&hs(k).fat&&!['tired','spent'].includes(status.code)?`피로 ${hs(k).fat}`:'';
   const hint=[status?.label,fatigue].filter(Boolean).join(' · ');
-  const ready=[traitPicks(k)?'특성 선택 '+traitPicks(k):'',awkReady(k)?'각성 가능':''].filter(Boolean).join(' · ');
+  const ready=[traitPicks(k)?'특성 선택 '+traitPicks(k):'',awkReady(k)?(items().awkItem?'각성 가능':'각성 가능 레벨 · 아이템 필요'):''].filter(Boolean).join(' · ');
   return `<button class="hUnit" data-grow="${k}">
    ${r.variant&&SKILL_ART[r.variant]?`<img class="med face" alt="" src="${SKILL_ART[r.variant]}">`:medal(k)}
    <span><strong>${g.name}</strong> ${hallRank(gradeOf(k))} <small>Lv.${r.lv}</small>
@@ -116,13 +116,15 @@ function recruitModal(){
   }
   const draw=n=>!heroHold&&f.tix>=n&&f.owned+n<=f.cap&&f.unseen<RECRUIT_CFG.unseenCap?'':'disabled';
   const rate=`인물 ${f.pool.length}명이 같은 확률 · 능력치 한 칸이 +10%(S)일 확률 ${pct(f.rates.s)}, 그 밖의 값은 각 ${pct(f.rates.other)}. ${Object.entries(f.rates.variant).map(([key,p])=>GENS[VARIANTS[key].of].name+'는 '+pct(p)+' 확률로 '+VARIANTS[key].name).join(' · ')}`;
-  mb.innerHTML=`<div class="hHall">${hallNotice()}${f.holding?'<p class="sub" id="rcHold">모집 결과는 저장이 확인된 뒤에 표시됩니다.</p>':''}
-   <div class="hCaption"><b>모집권 <span id="rcTix">${f.tix}</span>장</b> <span>보유 ${f.owned} / ${f.cap}명</span></div>
+  // 저장 대기 중에는 메모리에 반영된 차감량과 인원을 확정값으로 표시하지 않는다.
+  const balance=f.holding?'<p class="sub" id="rcHold">저장이 끝나면 모집 결과와 남은 모집권, 보유 장수 수를 표시합니다.</p>':
+   `<div class="hCaption"><b>모집권 <span id="rcTix">${f.tix}</span>장</b> <span>보유 ${f.owned} / ${f.cap}명</span></div>`;
+  mb.innerHTML=`<div class="hHall">${hallNotice()}${balance}
    ${batch?hallResult(batch,focus)+(queue.length>1?`<p>확인할 결과가 ${queue.length-1}건 더 있습니다.</p>`:''):`<div class="hBanner hCover">
     ${hallArt({art:'guanyu'})}<div><small>천하쟁패</small><strong>영웅을<br>맞이하라</strong><span>모집권 한 장에 장수 한 명</span></div></div>`}
    <div class="hDraw"><button id="rc1" ${draw(1)}>1회 모집<small>모집권 1장</small></button>
    <button id="rc10" class="pri" ${draw(10)}>10회 모집<small>모집권 10장</small></button></div>
-   <p class="hInfo">${f.owned+10>f.cap?'보관함의 빈자리만큼 모집할 수 있습니다. ':''}시즌 1~4위 보상으로 ${RECRUIT_CFG.season.join('·')}장, 월드 보스 토벌로 ${RECRUIT_CFG.boss}장을 얻습니다.</p>
+   <p class="hInfo">${!f.holding&&f.owned+10>f.cap?'보관함의 빈자리만큼 모집할 수 있습니다. ':''}시즌 1~4위 보상으로 ${RECRUIT_CFG.season.join('·')}장, 월드 보스 토벌로 ${RECRUIT_CFG.boss}장을 얻습니다.</p>
    <div class="hRates"><b>모집 확률</b><p>${rate}</p></div>
    <button id="rcHistory" aria-expanded="${history}" ${heroHold?'disabled':''}>확인한 모집 기록 ${history?'−':'＋'}</button>
    ${history?(seen.map(v=>`<details><summary>제${v.bid}회 · ${v.n}명 · ${new Date(v.at).toLocaleDateString('ko-KR')}</summary>

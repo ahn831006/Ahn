@@ -4,6 +4,11 @@ const STAT_KEYS=['str','agi','vit','ldr','int','foc'];
 const STAT_NAME={str:'힘',agi:'민첩',vit:'체력',ldr:'통솔',int:'지력',foc:'집중'};
 const STAT_DESC={str:'보병·기병·궁병의 공격',agi:'기습·측면·후방 공격의 추가 피해',vit:'출진·방어 피로 누적 감소',ldr:'부대 방어, 전투 시작 사기',int:'책사·의원의 공격과 회복량',foc:'필살기 기력 회복'};
 const GROW={maxLv:100,perLv:3,
+ // 경험치 rev2 (2026-12-14, 각성 기간 단축 · docs/경험치_조정.md): 아래 네 값만 고치면 성장 속도가 바뀐다. 기존 값은 120 / 1 / 40 / [400,250,150,80]
+ expPerLv:40,                              // 레벨 L 에서 다음 레벨까지 L × 이 값
+ battleExpMul:2.5,                         // 직접 지휘 전투 경험치(피해·격파·승패) 배율
+ autoWinExp:160,                           // 자동 전투 승리 때 출전 장수가 받는 경험치
+ seasonExp:[1000,625,375,200],             // 시즌 순위(1~4위)별 전 장수 경험치
  lvRate:.01,                               // 레벨 1 당 공격·방어
  rate:.004,                                // 유효 능력치 1 당 연결된 값
  tiers:[[50,1],[50,.7],[50,.45],[Infinity,.25]], // 한 능력치에 찍은 점수의 구간별 효율
@@ -18,7 +23,9 @@ const baseStats=k=>heroOf(k).stats||GROW.base[heroOf(k).cls];   // 장수 개인
 function effPts(n){let e=0;for(const[w,r]of GROW.tiers){const t=Math.min(n,w);e+=t*r;n-=t;if(n<=0)break}return e}
 // 저장 값 보정: 없는 칸을 채운다. 예전 저장은 레벨만큼의 자유 능력치를 받는다.
 function normR(k){const r=R[k];if(!r)return;r.lv=clamp(r.lv|0||1,1,GROW.maxLv);r.pts=r.pts||{};let used=0;STAT_KEYS.forEach(s=>{r.pts[s]=Math.max(0,r.pts[s]|0);used+=r.pts[s]});
- if(r.free==null)r.free=Math.max(0,(r.lv-1)*GROW.perLv-used);r.traits=(r.traits||[]).filter(t=>TRAITS[t]);r.awk=clamp(r.awk|0,0,AWK.lv.length);r.rr=r.rr||0;return r}
+ if(r.free==null)r.free=Math.max(0,(r.lv-1)*GROW.perLv-used);r.traits=(r.traits||[]).filter(t=>TRAITS[t]);r.awk=clamp(r.awk|0,0,AWK.lv.length);r.rr=r.rr||0;
+ r.exp=Math.max(0,r.exp|0);while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free+=GROW.perLv} /* 경험치 rev2: 필요 경험치가 줄어 넘친 만큼은 레벨로 돌려준다(기존 저장이 손해 보지 않게) */
+ return r}
 const awkBase=k=>(R[k]?.awk||0)>=2?AWK.base:0;                              // 2차 각성: 초기값 +5
 const statEff=(k,s)=>baseStats(k)[s]+awkBase(k)+effPts(R[k]?.pts?.[s]||0);  // 초기값 + 유효 점수
 const statRaw=(k,s)=>baseStats(k)[s]+awkBase(k)+(R[k]?.pts?.[s]||0);        // 화면에 보이는 값
@@ -95,7 +102,7 @@ const autoAlloc=(...a)=>heroTx(()=>_autoAlloc(...a));
 const resetTix=()=>STATS.resetTix||0;
 function _resetStats(k){const r=R[k];const used=STAT_KEYS.reduce((a,s)=>a+r.pts[s],0);if(resetTix()<1||(used<=0&&!r.traits.length))return false;STATS.resetTix=resetTix()-1;STAT_KEYS.forEach(s=>r.pts[s]=0);r.free+=used;r.traits=[];return true}
 const resetStats=(...a)=>heroTx(()=>_resetStats(...a));
-const expNeed=lv=>lv*120;
+function expNeed(lv){return lv*GROW.expPerLv}
 function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=Math.round(n*(1+traitVal(k,'train')));let up=false;
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
  if(up)hev('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});

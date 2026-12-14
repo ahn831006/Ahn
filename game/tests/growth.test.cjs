@@ -59,7 +59,7 @@ const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} != ${b}`
   // 5. 경험치와 레벨: 오를 때마다 3점, 100에서 멈춘다
   r = await p.evaluate(() => {
     const g = __game, R = g.R; R.huatuo.lv = 3; R.huatuo.exp = 0; R.huatuo.free = 0;
-    const up = g.gainExp('huatuo', 3 * 120 + 4 * 120 + 5); const a = { up, lv: R.huatuo.lv, exp: R.huatuo.exp, free: R.huatuo.free };
+    const up = g.gainExp('huatuo', 3 * g.GROW.expPerLv + 4 * g.GROW.expPerLv + 5); const a = { up, lv: R.huatuo.lv, exp: R.huatuo.exp, free: R.huatuo.free };
     R.huatuo.lv = 99; R.huatuo.exp = 0; g.gainExp('huatuo', 999999); const b = { lv: R.huatuo.lv, exp: R.huatuo.exp };
     const c = g.gainExp('huatuo', 500);
     return { a, b, c };

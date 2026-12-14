@@ -4,6 +4,7 @@
 // 실행: node tools/test.cjs season-real   (턴을 실제로 넘기므로 다른 테스트보다 오래 걸린다)
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+let PER = 120; // 레벨당 필요 경험치 계수. 게임 설정(GROW.expPerLv)에서 읽어 온다
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
@@ -28,7 +29,7 @@ const perm = p => p.evaluate(() => JSON.parse(localStorage.getItem('cheonha.v1')
 const camp = p => p.evaluate(() => JSON.parse(localStorage.getItem('cheonha.campaign.v1')));
 const title = p => p.evaluate(() => (document.querySelector('#modal').hidden ? '' : document.querySelector('#mbox h2').textContent));
 const block = (p, keys) => p.evaluate(keys => { const real = window.__real || Storage.prototype.setItem; window.__real = real; Storage.prototype.setItem = function (k, v) { if (keys.includes(k)) throw new Error('quota'); return real.call(this, k, v); }; }, keys);
-const once = (b, bonus) => { let { lv, exp, free } = b; exp += bonus; while (exp >= lv * 120) { exp -= lv * 120; lv++; free += 3; } return { lv, exp, free }; };
+const once = (b, bonus) => { let { lv, exp, free } = b; exp += bonus; while (exp >= lv * PER) { exp -= lv * PER; lv++; free += 3; } return { lv, exp, free }; };
 const hero = r => ({ lv: r.lv, exp: r.exp, free: r.free });
 
 (async () => {
@@ -37,7 +38,7 @@ const hero = r => ({ lv: r.lv, exp: r.exp, free: r.free });
   const start = async () => {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } });   // 세로형 기준
     p.on('pageerror', e => errors.push(e.message));
-    await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400); PER = await p.evaluate(() => __game.GROW.expPerLv);
     await p.click('#goBtn'); await p.waitForTimeout(400);
     return p;
   };

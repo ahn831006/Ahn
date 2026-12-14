@@ -45,7 +45,7 @@ async function seasonEnd(unifier){
  W.over=true;   // rev2: 시즌 진행 저장은 영구 저장이 확인된 뒤에 지운다 (아래)
  const n=counts();const troopsOf=o=>W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0)+(o===0&&W.wander?W.wander.troops:0);
  const rank=[0,1,2,3].map(o=>({o,n:n[o]||0,tr:troopsOf(o)})).sort((a,b)=>b.n-a.n||b.tr-a.tr);
- const my=rank.findIndex(r=>r.o===0);const bonus=[400,250,150,80][my];
+ const my=rank.findIndex(r=>r.o===0);const bonus=GROW.seasonExp[my];
  // 시즌 정산 rev2 (GPT 교차 검증): 결과와 보상은 여기서 한 번만 계산한다. 이벤트는 저장이 확인된 뒤에 낸다.
  const q=[];txq=q;let ups;try{ups=heroIds().filter(k=>gainExp(k,bonus))}finally{txq=null}
  const tixWin=RECRUIT_CFG.season[my]||0;STATS.recruitTix=recruitTix()+tixWin;   // 모집 rev1: 시즌 순위별 모집권

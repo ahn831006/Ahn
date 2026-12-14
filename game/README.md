@@ -101,6 +101,8 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/names.test.cjs` — 조각 파일 사이에 같은 이름이 두 번 정의되지 않았는지
 - `node game/tests/duel-stage.test.cjs` — 일기토 rev2: 전투와 같은 소리 설정, 합을 겨룰 때의 소리, 끄면 나지 않는지, 세로 화면에서 끝까지 진행
 - `node game/tests/recruit-ten.test.cjs` — 모집으로 장수 10명이 되면 최초 보상을 모집과 같은 저장에 넣는지, 저장 실패·재시도·재접속·내보낸 뒤에도 한 번만 주는지 (GPT 작성)
+- `node game/tests/exp-balance.test.cjs` — 경험치 설정(GROW) 네 값, 예전 저장이 손해 보지 않는지
+- `node tools/exp-sim.cjs` — 실제로 잰 시즌 자료로 경험치 조정안별 각성 도달 시즌을 비교
 - `node game/tests/items.test.cjs` — 성장 아이템 획득: 시즌 보상과 짧은 시즌 차단, 누적·보스·견고한 성·최초 달성, 중복 지급 방지, 재접속 뒤 수량과 기록, 예전 저장 호환
 - `node game/tests/wander-notice.test.cjs` — 유랑군 안내가 시즌 정산·저장 실패·다른 창을 덮지 않고, 걸린 안내가 이어하기 뒤에 뜨는지
 - `node game/tests/battle-stage.test.cjs` — 전투 화면 rev2: 병사 수가 병력을 따르는지, 공격 연출 뒤 부대와 카메라가 제자리로 돌아오는지, 연출을 켜고 꺼도 결과가 같은지, 숨은 적이 맞아도 숫자가 뜨지 않는지, 컷인 건너뛰기와 짧은 반복, 연출 끔·움직임 줄이기, 이름표 겹침

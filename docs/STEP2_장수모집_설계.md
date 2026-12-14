@@ -262,3 +262,11 @@ recruitInfo()         → { tix, pulls, cap, owned, rates: { s, variant: { lubu_
 
 연출 쪽(GPT)에서 지킬 것: 결과 연출은 `recruit:result` 신호나 `recruitPending()` 으로만 시작한다. 두 창구 모두 저장이 확정된 뒤에만 결과를 준다. `recruitInfo().holding` 이 true 인 동안에는 "저장 확인 중" 안내만 보여 준다. 연결 규격(`recruitDraw(n)`, `recruitPending`, `recruitSeen(bid)`, `recruit:result`)의 이름과 모양은 그대로다(`recruitInfo` 에 `holding` 한 칸만 늘었다).
 
+## rev6 (2026-12-14) — GPT 수정안 반영: 저장 확인 중인 장수를 쓸 수 없게
+
+rev5 는 모집 결과와 장수 목록만 가렸다. GPT 통합 검수에서 저장 확인 중에도 새 장수가 출진 목록에 나오고 태수로 임명되는 것이 확인되었다. GPT의 수정안(`hold.patch`)을 검토해 그대로 반영했다.
+
+- 가릴 묶음 번호를 따로 기억하지 않고, 확인 중인 저장에 걸려 있는 `recruit:result` 신호에서 찾는다(다른 저장으로 바뀐 뒤 예전 번호가 남지 않는다).
+- 미확정 장수는 `heroView` 가 null, `heroStatus` 가 `pending`(출진·수비 불가)이고, 출진 목록·태수 목록·`setGov`·적장 이름 중복 처리에서 빠진다. 저장에 쓰는 내부 보유 목록은 그대로다.
+- 회귀 테스트 `recruit-hold-use.test.cjs`(GPT 작성). 수정 전 코드에서는 "조조가 출진 목록에 노출됨"으로 실패하는 것을 확인했다.
+

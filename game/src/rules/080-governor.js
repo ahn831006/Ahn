@@ -11,7 +11,7 @@ const POLICY={
  mil:{n:'군사 강화',d:'금화 -10%. 민심 45 이상·인구 60% 이상이면 징병, 아니면 병영·성벽.'},
  calm:{n:'민심 안정',d:'민심 목표 +8, 금화 -15%. 민심 55 미만이면 구휼, 아니면 관청.'},
 };
-const GOV_KEYS=()=>[...new Set([...Object.keys(OFFICERS),...ORDER.filter(k=>R[k].owned)])];
+const GOV_KEYS=()=>[...new Set([...Object.keys(OFFICERS),...ORDER.filter(k=>R[k].owned&&!unconfirmedHero(k))])];
 const govName=k=>OFFICERS[k]?.name||heroOf(k)?.name||'';
 const govMedal=k=>OFFICERS[k]?medalRaw(OFFICERS[k].h,OFFICERS[k].c):medal(k);
 const govDesc=k=>OFFICERS[k]?OFFICERS[k].desc:`무장 Lv${R[k].lv} · 자동 전투 수비 +15%, 방침 효과 70%`;
@@ -51,6 +51,7 @@ function govStep(){
  return done;
 }
 function setGov(c,k){
+ if(k&&unconfirmedHero(k))return false;
  const prev=k&&govOf(k);if(prev&&prev!==c){prev.gov=null;log(`${govName(k)}이(가) ${prev.name}에서 ${c.name}(으)로 옮겼습니다.`)}
  c.gov=k||null;if(k)c.policy=OFFICERS[k]?.pol||(c.policy||'mil');
 }

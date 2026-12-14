@@ -27,9 +27,8 @@ function pruneRecruitLog(){const seen=STATS.rlog.filter(b=>b.seen);const drop=ne
 function recruitSnap(id,bid,idx,dup){const r=R[id],g=heroOf(id);return{bid,idx,id,no:r.seq,key:r.key,name:g.name,variant:r.variant,variantName:r.variant?VARIANTS[r.variant].name:null,rare:!!g.rare,
  grade:gradeOf(id),iv:{...r.iv},ivGrade:Object.fromEntries(IV.keys.map(s=>[s,ivGrade(r.iv[s])])),dup,cls:g.cls,art:r.variant||r.key}}
 const copyRes=x=>({...x,iv:{...x.iv},ivGrade:{...x.ivGrade}});
-// 저장 확인 중에 만든 묶음 번호. 저장이 확정되면(또는 확인 중이 풀리면) 0 으로 돌아간다
-let rcHold=0;
-const rcHidden=()=>heroHold?rcHold:(rcHold=0);
+// 현재 확인 중인 저장의 이벤트에서만 묶음 번호를 찾는다. 다른 저장으로 바뀐 뒤 이전 번호가 남지 않는다.
+const rcHidden=()=>heroHold?.q.find(([type])=>type==='recruit:result')?.[1].bid||0;
 const unconfirmedHero=id=>{const h=rcHidden();return !!h&&R[id]?.bid===h};
 const shownBatches=()=>{const h=rcHidden();return h?STATS.rlog.filter(b=>b.bid!==h):STATS.rlog};
 let recruitWhy='';
@@ -49,8 +48,7 @@ function _recruitDraw(n){
  hev('recruit:result',{bid,results:results.map(copyRes),tixLeft:out.tixLeft}); /* 신호는 반환값과도 따로 복사한다(받는 쪽이 고쳐도 서로 영향이 없다) */results.forEach(x=>hev('hero:gain',{id:x.id,key:x.key,variant:x.variant,grade:x.grade,iv:{...x.iv},dup:x.dup,bid}));
  return out}
 // 이름 주의: recruit 는 징병(150-forts.js)이 이미 쓰고 있어 모집은 recruitDraw 다
-function recruitDraw(n){const b0=STATS.rbatch||0,out=heroTx(()=>_recruitDraw(n));
- if(!out&&heroHold&&(STATS.rbatch||0)>b0)rcHold=STATS.rbatch; // 저장 확인 중: 이 묶음은 확정될 때까지 화면에 내놓지 않는다
+function recruitDraw(n){const out=heroTx(()=>_recruitDraw(n));
  if(!out&&!heroErr)heroErr=recruitWhy;return out||false}
 // 결과 화면을 다 봤다고 기록한다. 이미 본 묶음이거나 없는 묶음이면 아무 일도 없다
 function recruitSeen(bid){const b=STATS.rlog.find(x=>x.bid===bid);if(!b||b.seen)return true;

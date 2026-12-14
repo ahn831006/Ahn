@@ -87,7 +87,7 @@
   else advance(paths.get([a,b].join()));
  };
  // Generate short hoofbeats and metallic transients locally. Audio is opt-in.
- let audio, audible=false;
+ let audio, audible=true; // 2026-12-14 저장소 주인 결정: 효과음은 일기토까지 기본 켜짐
  const soundButton=$('#dSound');
  soundButton.onclick=()=>{
   if(!window.AudioContext){soundButton.textContent='소리 미지원';return}
@@ -98,7 +98,8 @@
   soundButton.setAttribute('aria-pressed',String(audible));
  };
  function tone(start,end,volume,duration){
-  if(!audible)return;
+  if(!audible||!window.AudioContext)return;
+  audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{});
   const time=audio.currentTime,osc=audio.createOscillator(),amp=audio.createGain();
   osc.frequency.setValueAtTime(start,time);
   osc.frequency.exponentialRampToValueAtTime(end,time+duration);

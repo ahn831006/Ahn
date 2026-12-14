@@ -300,3 +300,8 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  body.inb #top .bsub{gap:9px}
  body.inb #top .chip{letter-spacing:-.03em}
 }
+/* 전투 상단에 차례와 성문 상태가 한 줄에 들어가지 않으면 두 줄로 표시 */
+@media (orientation:portrait){
+ body.inb #top .bsub{flex-wrap:wrap;row-gap:0}
+ body.inb #top .bsub .chip{flex:none}
+}

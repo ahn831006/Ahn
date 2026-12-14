@@ -30,7 +30,7 @@ const path=require('node:path');
   assert.equal(await page.evaluate(()=>document.querySelector('#duel').scrollWidth),390);
   await act('나가기');
   await page.click('#duelBtn');
-  await act('소리 꺼짐');
+  await act('소리 켜짐'); // 기본이 켜짐으로 바뀌었다(2026-12-14). 눌러서 끈 상태로 자동 대결을 본다
   await act('자동 대결');
   await btn('연출 건너뛰기').waitFor();
   await act('나가기');

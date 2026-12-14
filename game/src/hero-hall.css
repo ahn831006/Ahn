@@ -100,17 +100,10 @@
 .hPicks .hRank{margin-left:auto;font-size:14px}
 .hPicks button[aria-pressed=true]{border-color:var(--gold);background:#403520}
 #rcSeen{width:100%;margin:10px 0 2px;min-height:44px}
-#rcSkip{font-size:12px;padding:4px 7px;min-height:34px}
-.hPlay .hBanner{animation:hallFinish 1.6s ease-out}
-.hPlay .hBanner:before,.hAwake:before{content:"";position:absolute;inset:0;background:linear-gradient(116deg,transparent 28%,var(--glow,#ffe996),transparent 68%);mix-blend-mode:screen;animation:hallSweep .95s ease-out both;pointer-events:none}
-.hPlay .hBanner .hRank,.hAwake strong{animation:hallStamp .55s .25s both}
-.hPlay .hPicks button{animation:hallDeal .32s calc(.16s + var(--order)*.095s) backwards}
-.hPlay[data-grade=SSSS] .hBanner{animation:hallFlash .86s ease-out,hallFinish 1.6s ease-out}
-@keyframes hallFinish{20%{box-shadow:0 0 20px color-mix(in srgb,var(--glow) 36%,transparent)}to{box-shadow:none}}
+.hAwake:before{content:"";position:absolute;inset:0;background:linear-gradient(116deg,transparent 28%,var(--glow,#ffe996),transparent 68%);mix-blend-mode:screen;animation:hallSweep .95s ease-out both;pointer-events:none}
+.hAwake strong{animation:hallStamp .55s .25s both}
 @keyframes hallSweep{from{transform:translateX(-98%);opacity:.1}40%{opacity:.84}to{transform:translateX(98%);opacity:0}}
 @keyframes hallStamp{from{opacity:0;transform:scale(1.65)}75%{transform:scale(.94)}to{transform:scale(1);opacity:1}}
-@keyframes hallDeal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
-@keyframes hallFlash{from{filter:brightness(1.9)}to{filter:brightness(1)}}
 .hGrowth{margin-top:14px}
 .hProgress{height:4px;background:#3c3c30}
 .hProgress span{display:block;height:100%;background:var(--teal)}
@@ -138,6 +131,88 @@
  .hResult .hBanner,.hGrowth .hBanner{height:120px}
 }
 @media(prefers-reduced-motion:reduce){
- .hPlay,.hPlay *,.hPlay .hBanner:before,.hAwake:before,.hAwake strong{animation:none!important}
+ .hAwake:before,.hAwake strong{animation:none!important}
  .hAwake:before{display:none}
 }
+
+/* 봉인된 카드에서 영입 결과까지 */
+#mbox:has(.rvStage){background:linear-gradient(145deg,#16272a,#080f13 78%);overflow:hidden}
+.rvStage{--ray:#d8b775;position:relative;display:grid;gap:10px;padding-top:10px;isolation:isolate}
+.rvMeter,.rvBtns{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.rvMeter{font:700 14px "Noto Serif KR",serif;letter-spacing:3px;color:#f7dfb4}
+.rvMeter:before{content:"";height:1px;background:linear-gradient(90deg,#9c804c,#9c804c22);flex:1;order:1}
+.rvMeter b{font:600 18px Georgia,serif;letter-spacing:2px;order:2}
+.rvSky{
+ position:relative;height:clamp(154px,calc(100dvh - 431px),385px);isolation:isolate;overflow:hidden;
+ border:1px solid #b7995c88;border-radius:5px;
+ background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--ray) 20%,transparent),transparent 70%),
+ repeating-conic-gradient(from 4deg at 50% 46%,#a7e9fd07 0deg,transparent 3deg 9deg),#071115
+}
+.rvSky:after{content:"";position:absolute;inset:4px;border:1px solid #f9dfa542;pointer-events:none}
+.rvSky canvas,.rvShow,.rvArrival{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rvSky canvas{mix-blend-mode:screen}
+.rvSeal{position:absolute;top:46%;left:50%;width:36%;height:51%;transform:translate(-50%,-50%);color:var(--ray)}
+.rvSeal svg{width:100%;height:100%;animation:rvGather .65s ease-out both}
+.rvSolo .rvSky{height:clamp(180px,62dvh,445px)}
+.rvArrival{isolation:isolate;display:grid;place-items:center}
+.rvPainting .hPainting{width:100%;height:100%;object-position:50% 7%;animation:rvUnseal .36s both}
+.rvPainting:after,.rvAvatar:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#070b0e 0%,#080e14c9 12%,transparent 56%);box-shadow:inset 0 0 42px #0008}
+.rvRound{
+ position:absolute;top:40%;left:50%;height:62%;max-width:59%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+ border:1px solid var(--ray);padding:5px;box-shadow:0 0 0 4px #141a1b,0 0 0 5px var(--ray),0 0 54px -12px var(--ray)
+}
+.rvRound .med.face{width:100%;height:100%;border:1px solid var(--ray);animation:rvUnseal .32s both}
+.rvWho{position:absolute;left:6%;bottom:7%;text-shadow:0 2px 5px #000,0 0 13px #000;animation:rvText .28s both}
+.rvWho span{font:700 13px "Noto Sans KR",sans-serif;letter-spacing:1px;color:var(--ray)}
+.rvWho strong{display:block;color:#fff4d6;font:900 clamp(25px,8vw,36px)/1.23 "Noto Serif KR",serif}
+.rvRank{
+ position:absolute;bottom:5%;right:6%;font:italic 900 clamp(48px,16vw,74px)/1 Georgia,serif;letter-spacing:-.075em;
+ color:var(--ray);filter:drop-shadow(0 2px 3px #000);animation:rvRank .28s both
+}
+.rvRare .rvRank{
+ background:linear-gradient(177deg,#fffbe0 8%,var(--ray) 42%,#fff7d7 50%,var(--ray) 65%,#ab642d);
+ color:transparent;background-clip:text;-webkit-background-clip:text;
+ filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ray) 68%,transparent)) drop-shadow(1px 2px 1px #240d06);
+ animation:rvRank .44s cubic-bezier(.19,.98,.28,1) both
+}
+.rvArrival[data-rank^="SSS"] .rvRank{font-size:clamp(34px,10vw,52px)}
+.rvStage:has(.rvRare) .rvSky{border-color:var(--ray);box-shadow:0 0 23px -8px var(--ray);animation:rvImpact .28s ease-out}
+.rvGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px 6px;perspective:850px}
+.rvSlot{position:relative;height:clamp(59px,12.2dvh,104px);border-radius:4px;container-type:inline-size}
+.rvBack,.rvFront{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;overflow:hidden}
+.rvBack{
+ background:repeating-linear-gradient(45deg,#ffffff04 0 1px,transparent 1px 5px),radial-gradient(#24413d,#0d201f 80%);
+ border:1px solid #967a45;color:#bf9f61;box-shadow:inset 0 0 0 3px #102021,inset 0 0 0 4px #ac955355
+}
+.rvBack svg{width:72%;height:62%}
+.rvBack small{position:absolute;bottom:6%;font:11px Georgia;color:#c5aa75;letter-spacing:1px}
+.rvSlot.rvWait .rvBack{border-color:var(--ray);color:var(--ray);box-shadow:inset 0 0 16px -3px var(--ray),0 0 9px -3px var(--ray)}
+.rvGold{box-shadow:0 0 10px -3px var(--card)}
+.rvGold .rvFront:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 8px var(--card);pointer-events:none}
+.rvFront{border:1px solid var(--card);background:#0e1416;animation:rvFlip .32s ease-out both}
+.rvFront .med.face,.rvFront img{width:100%;height:auto;aspect-ratio:1;position:absolute;left:0;top:0;border-radius:0;border:0;object-fit:cover;object-position:50% 18%}
+.rvFront>span:last-of-type{position:absolute;inset:auto 0 0;display:flex;align-items:end;justify-content:center;color:white;background:linear-gradient(transparent,#060a0feb 52%);height:51%;font-size:clamp(10px,19cqw,13px);line-height:1.12;text-align:center;padding:0 2px 6px}
+.rvFront b{position:absolute;top:0;left:0;font:italic 900 clamp(12px,26cqw,18px)/1 Georgia,serif;letter-spacing:-.06em;padding:2px 5px 2px 2px;color:var(--card);background:#0b0e11df;border-radius:0 0 5px}
+.rvBtns button{flex:1;font-weight:bold;font-size:14px;padding:6px;min-height:44px}
+#rcSkip{color:#dbd0b8;border-color:#b79b604d;background:#141919}
+#rcNext{color:#fff0bc;background:linear-gradient(#755322,#422b10);border-color:#c79d54}
+@keyframes rvGather{from{opacity:.25;transform:rotate(-25deg) scale(1.3)}to{opacity:1;transform:rotate(0) scale(.83)}}
+@keyframes rvImpact{0%{transform:scale(.98)}32%{transform:translate(1px,-2px)}60%{transform:translate(-2px,1px)}to{transform:none}}
+@keyframes rvFlip{from{transform:rotateY(87deg);filter:brightness(2)}to{transform:rotateY(0)}}
+@keyframes rvRank{from{opacity:0;transform:scale(2.1) rotate(-9deg)}55%{opacity:1;transform:scale(.87)}to{transform:scale(1)}}
+@keyframes rvUnseal{from{opacity:.5;filter:brightness(1.5)}to{opacity:1;filter:none}}
+@keyframes rvText{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-height:675px){
+ .rvStage{gap:6px;padding-top:6px}.rvSky{height:clamp(116px,calc(100dvh - 390px),280px)}
+ .rvRound{height:55%}.rvWho strong{font-size:23px}.rvWho span{font-size:11px}
+ .rvFront>span:last-of-type{padding-bottom:3px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #mbox:has(.rvStage){width:min(780px,100%);overflow-y:auto}
+ .rvStage:not(.rvSolo){grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:6px 14px}
+ .rvStage:not(.rvSolo) .rvSky{grid-area:1/1/4/2;height:clamp(165px,calc(100dvh - 116px),335px)}
+ .rvSlot{height:clamp(48px,calc(50dvh - 95px),103px)}
+ .rvBtns button{min-height:36px;font-size:13px}
+ .rvSolo .rvSky{height:clamp(116px,calc(100dvh - 190px),308px)}
+}
+@media(max-height:520px) and (orientation:portrait){#mbox:has(.rvStage){overflow-y:auto}}

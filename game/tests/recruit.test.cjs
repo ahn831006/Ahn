@@ -176,7 +176,7 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   await p.click('#rcOpen'); await p.waitForTimeout(100);
   assert.match(await p.innerText('#mbox'), /능력치 한 칸이 \+10%\(S\)일 확률 10%, 그 밖의 값은 각 4\.5%[\s\S]*여포는 5% 확률로 마법사 여포/);
   assert.equal(await p.evaluate(() => document.querySelector('#rc10').disabled), true, '모집권이 모자라면 10회는 잠긴다');
-  await p.click('#rc1'); await p.waitForTimeout(100);
+  await p.click('#rc1'); await p.waitForSelector('#rcSeen');
   assert.match(await p.innerText('#mbox'), /모집권 0장[\s\S]*모집 결과 · 1명[\s\S]*무력 [+-]?\d+%/);
   assert.equal(await p.evaluate(() => { const b = document.querySelector('#rcSeen').getBoundingClientRect(); return b.width > 0 && b.right <= innerWidth + 1; }), true, '확인 버튼이 화면 안에 있다');
   await p.evaluate(() => { const b = document.querySelector('#rcSeen'); b.scrollIntoView(); b.click(); }); await p.waitForTimeout(100);

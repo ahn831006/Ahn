@@ -30,6 +30,7 @@
   "rules/160-sortie.js",
   "screen/170-world-modals.js",
   "screen/175-hero-hall.js",
+  "screen/176-recruit-reveal.js",
   "rules/180-battle-core.js",
   "rules/190-tactics.js",
   "rules/195-chain.js",

@@ -27,7 +27,7 @@ async function aiActOnce(u,moveOnly){
   if(t.g)sc=k==='defense'||(k==='siege'&&u.side!=='e')?160:0;else{const tc=tac(u,t.u,x,y),est=dmgCalc(u,t.u,tc.mul);sc=est+(est>=t.u.troops?600:0)+tdef(T(x,y))*120-(!tc.noCounter&&t.u.rng>=man(x,y,t.x,t.y)?dmgCalc(t.u,u,.5)*.4:0)+(t.u.boss?100:0)}
   if(u.guard&&!u.alert&&!t.g)sc-=0;if(!best||sc>best.sc)best={x,y,t,sc}}}
  if(u.guard&&!u.alert)best=best&&man(best.x,best.y,u.x,u.y)<=1?best:null;
- if(best&&best.sc>0){const p=R_.path(best.x,best.y);const show=vis()||B.vis[best.y*B.N+best.x];if(show&&!onScreen(best.x,best.y)){panTo(best.x,best.y);await panWait()}await moveAnim(u,p);if(vis()||unitVisible(best.t.u||u)){await doAttack(u,best.t)}else await doAttack(u,best.t);await sleep(120);return}
+ if(best&&best.sc>0){const p=R_.path(best.x,best.y);const show=vis()||B.vis[best.y*B.N+best.x];if(show&&!onScreen(best.x,best.y)){panTo(best.x,best.y);await panWait()}await moveAnim(u,p);if(vis()||unitVisible(best.t.u||u)){await attackCmd(u,best.t)}else await attackCmd(u,best.t);await sleep(120);return}
  // move toward goal
  let goals;
  if(u.guard&&!u.alert)return;

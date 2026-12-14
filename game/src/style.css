@@ -305,3 +305,6 @@ th{color:var(--gold);font-weight:500;font-size:12px}
  body.inb #top .bsub{flex-wrap:wrap;row-gap:0}
  body.inb #top .bsub .chip{flex:none}
 }
+/* 본편 전투의 일기토(rev3): 도중에 나갈 수 없다. 글자 초상(그림 없는 적장)은 둥근 패로 */
+#duel.inBattle #dExit{display:none}
+#duel.inBattle .fighter i.med:not(.face){display:grid;place-items:center;border-radius:50%;background:#3a1512;border:1px solid #ff9a85;font-style:normal;font-weight:900;font-size:18px;color:#ffe3da}

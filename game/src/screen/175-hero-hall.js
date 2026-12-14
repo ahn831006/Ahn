@@ -148,7 +148,7 @@ function hallResult(batch,idx){
  </section>`;
 }
 // 이벤트는 방금 저장된 묶음 번호만 전달한다. 능력치는 사본에서만 읽고, 재입장 시 연출은 생략한다.
-function recruitModal(){
+function recruitModal(back=rosterModal){
  const fresh=new Set();
  let focus=0,showing=null,history=false,cancel=null;
  const off=BEV.on('recruit:result',e=>{fresh.add(e.bid)});
@@ -199,5 +199,5 @@ function recruitModal(){
  modal('장수 모집','',['돌아가기'],{onOpen:b=>{
   growRefresh=()=>{if(!$('#modal').hidden&&b.querySelector('.hHall'))render(b)};
   render(b);b.scrollTop=0;
- }}).then(()=>{cancel?.();off();growRefresh=null;rosterModal()});
+ }}).then(()=>{cancel?.();off();growRefresh=null;back()});
 }

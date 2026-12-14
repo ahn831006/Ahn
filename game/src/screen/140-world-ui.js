@@ -21,7 +21,7 @@ function renderTop(){
  $('#bCities').onclick=realmCities;$('#mAll').onclick=realmOverview;$('#mHome').onclick=realmHome;
  $('#mIn').onclick=()=>realmZoom(1.28);$('#mOut').onclick=()=>realmZoom(1/1.28);
 }
-function renderWorldUI(){if(scene!=='world')return;queueMicrotask(checkpoint);renderTop();if(sel>=0)renderSide()}
+function renderWorldUI(){if(scene!=='world')return;queueMicrotask(checkpoint);queueMicrotask(rwCheck);renderTop();if(sel>=0)renderSide()}
 function renderSide(){
  const c=W.cities[sel],s=$('#side');s.hidden=false;const S=SIZE[c.size];
  const same=s.dataset.city===String(sel);

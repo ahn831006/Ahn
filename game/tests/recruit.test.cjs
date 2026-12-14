@@ -101,15 +101,36 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   });
   for (const x2 of r) { assert.equal(x2.out, false); assert.match(x2.err, /저장하지 못해/); assert.equal(x2.same, true, '메모리와 두 저장이 모두 그대로'); assert.equal(x2.ev, 0, '실패한 모집은 이벤트를 내지 않는다'); }
 
+  // 7-2. rev2: 반환값·신호·기록이 iv, ivGrade 객체를 함께 쓰지 않는다
+  r = await p.evaluate(() => {
+    const g = __game; g.STATS.recruitTix = (g.STATS.recruitTix || 0) + 1; let evp = null; const off = g.BEV.on('recruit:result', d => { evp = d; });
+    const out = g.recruitDraw(1), id = out.results[0].id, key = Object.keys(out.results[0].iv)[0];
+    const before = JSON.stringify(g.STATS.rlog.find(b => b.bid === out.bid)), iv0 = g.R[id].iv[key];
+    const shared = { evOut: evp.results[0] === out.results[0] || evp.results[0].iv === out.results[0].iv, evOutG: evp.results[0].ivGrade === out.results[0].ivGrade };
+    out.results[0].iv[key] = 9; out.results[0].ivGrade[key] = 'X'; evp.results[0].iv[key] = 8; evp.results[0].ivGrade[key] = 'Y'; g.recruitPending()[0].results[0].iv[key] = 7;
+    if (typeof off === 'function') off();
+    return { shared, logSame: before === JSON.stringify(g.STATS.rlog.find(b => b.bid === out.bid)), heroSame: g.R[id].iv[key] === iv0, outV: out.results[0].iv[key], evV: evp.results[0].iv[key], pendV: g.recruitPending().find(b => b.bid === out.bid).results[0].iv[key] === iv0, bid: out.bid };
+  });
+  assert.deepEqual(r.shared, { evOut: false, evOutG: false }, '신호와 반환값이 같은 객체를 쓴다');
+  assert.ok(r.logSame && r.heroSame && r.pendV, '반환값·신호를 고쳐도 기록과 개체는 그대로');
+  assert.deepEqual([r.outV, r.evV], [9, 8], '반환값과 신호는 서로 다른 사본');
+  await p.evaluate(bid => { __game.recruitSeen(bid); window.__ev.length = 0; }, r.bid);
+
   // 8. 연속 저장 실패(확인 중) → [저장 다시 시도] → 정확히 한 번. 그 사이의 재시도는 받지 않는다
   r = await p.evaluate(() => {
     const g = __game, real = Storage.prototype.setItem; window.__real = real; const n0 = g.heroIds().length; let n = 0; Storage.prototype.setItem = function (k, v) { if (++n >= 2) throw new Error('quota'); return real.call(this, k, v); };
     const out = g.recruitDraw(10), err = g.heroErr, hold = g.heroHold, again = g.recruitDraw(1), mem = { n: g.heroIds().length - n0, tix: g.STATS.recruitTix }, ev = window.__ev.length;
+    // rev2: 확인 중에는 결과도 새 개체도 화면 창구에 나오지 않는다 (이미 본 예전 기록은 그대로 보인다)
+    const bid = g.STATS.rbatch, shownList = g.heroList().length;
+    const hid = { pend: g.recruitPending().some(b => b.bid === bid), log: g.recruitLog().some(b => b.bid === bid), info: g.recruitInfo().holding, list: g.heroList().some(v => g.R[v.id].bid === bid), raw: g.heroIds().length - shownList };
     Storage.prototype.setItem = real; const again2 = g.recruitDraw(1); const ok = g.retryHeroSave();
-    return { out, err, hold, again, again2, mem, ev, ok, after: { n: g.heroIds().length - n0, tix: g.STATS.recruitTix, hold: g.heroHold }, perm: JSON.parse(localStorage.getItem('cheonha.v1')).stats.recruitTix, camp: JSON.parse(localStorage.getItem('cheonha.campaign.v1')).STATS.recruitTix };
+    const shown = { pend: g.recruitPending().filter(b => b.bid === bid).map(b => b.results.length), info: g.recruitInfo().holding, list: g.heroList().filter(v => g.R[v.id].bid === bid).length };
+    return { hid, shown, out, err, hold, again, again2, mem, ev, ok, after: { n: g.heroIds().length - n0, tix: g.STATS.recruitTix, hold: g.heroHold }, perm: JSON.parse(localStorage.getItem('cheonha.v1')).stats.recruitTix, camp: JSON.parse(localStorage.getItem('cheonha.campaign.v1')).STATS.recruitTix };
   });
   assert.equal(r.out, false); assert.match(r.err, /저장을 확인하는 중/); assert.equal(r.hold, true); assert.deepEqual([r.again, r.again2], [false, false], '확인 중에는 새 모집을 받지 않는다');
   assert.deepEqual(r.mem, { n: 10, tix: 0 }); assert.equal(r.ev, 0, '확정 전에는 이벤트 없음');
+  assert.deepEqual(r.hid, { pend: false, log: false, info: true, list: false, raw: 10 }, '저장 확인 중에는 모집 결과와 새 개체를 화면에 내놓지 않는다');
+  assert.deepEqual(r.shown, { pend: [10], info: false, list: 10 }, '저장이 확정되면 결과 10명이 보인다');
   assert.equal(r.ok, true); assert.deepEqual(r.after, { n: 10, tix: 0, hold: false }); assert.deepEqual([r.perm, r.camp], [0, 0]);
   assert.deepEqual([await count('recruit:result'), await count('hero:gain')], [1, 10], '확정 뒤 묶음 신호 1번, 획득 신호 10번');
 

@@ -71,6 +71,6 @@ function heroView(id){const r=R[id],g=heroOf(id);if(!r||!g||!r.owned)return null
   offer:traitOffer(id).map(t=>({...tinfo(t,traitLv(id,t)),nextLv:traitLv(id,t)+1,desc:TRAITS[t].d(TRAITS[t].v[traitLv(id,t)])})),
   awk:a,awkReady:awkReady(id),awkNext:a<AWK.lv.length?{lv:AWK.lv[a]}:null,
   status:st?{code:st.code,label:st.label,fat:hs(id).fat||0}:null}}
-const heroList=()=>heroIds().map(heroView);
+const heroList=()=>heroIds().filter(id=>!unconfirmedHero(id)).map(heroView); // 저장 확인 중인 모집의 개체는 확정 뒤에 보인다(048-recruit.js)
 const items=()=>({resetTix:resetTix(),rerollTix:rerollTix(),awkItem:awkItems(),ivTix:ivTix()});
 expose({IV,VARIANTS,heroOf,pkOf,heroIds,gradeOf,addHero,ivRoll,ivDecide,heroView,heroList,items});

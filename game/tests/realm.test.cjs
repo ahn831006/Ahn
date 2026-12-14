@@ -38,6 +38,14 @@ const file=pathToFileURL(resolve(__dirname,'../index.html')).href;
    const top=(await p.locator('#top').boundingBox()).height,bot=(await p.locator('#rank').boundingBox()).y;
    assert.equal(pts.length,16);
    assert.ok(pts.every(t=>t.x>=15&&t.x<=width-15&&t.y>=top+15&&t.y<=bot-15));
+   // 320×568의 건업은 열리는 창의 닫기 버튼, 가로 화면의 계는 지도 버튼과 위치가 겹친다.
+   for(const [id,pt] of pts.entries()){
+    await p.touchscreen.tap(pt.x,pt.y);
+    assert.equal(await p.getAttribute('#side','data-city'),String(id),'지도 터치 '+width+' 성 '+id);
+    assert.equal(await p.isVisible('#modal'),false);
+    assert.equal(await p.locator('#side.expanded').count(),0);
+    await tap('#mAll');
+   }
    await p.touchscreen.tap(pts[cap].x,pts[cap].y);
    assert.equal(await p.getAttribute('#side','data-city'),String(cap));
    await tap('#sx');await tap('#mAll');

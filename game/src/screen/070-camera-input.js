@@ -16,6 +16,8 @@ const pup=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.
  if(ptrs.size<2)pinch=null;
  if(ptrs.size===0){if(drag&&!drag.moved&&e.type!=='pointercancel'){if(scene==='world')worldTap(e.clientX,e.clientY);else if(scene==='battle')battleTap(e.clientX,e.clientY)}drag=null}};
 cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+// 지도는 pointerup에서 성을 연다. 이어지는 합성 click이 새 창의 닫기·내정 버튼을 누르지 않게 한다.
+cv.addEventListener('touchend',e=>{if(scene==='world'&&e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('wheel',e=>{e.preventDefault();realmFlight++;const c=cam();const z0=c.z;c.z=clamp(c.z*(e.deltaY<0?1.12:1/1.12),zMin(),2.4);
  const wx=(e.clientX-VW/2)/z0+c.x,wy=(e.clientY-VH/2)/z0+c.y;c.x=wx-(e.clientX-VW/2)/c.z;c.y=wy-(e.clientY-VH/2)/c.z;clampCam()},{passive:false});
 function zMin(){return scene==='battle'?0.45:Math.max(.27,Math.min((VW-72)/640,(VH-190)/500,1.05))}

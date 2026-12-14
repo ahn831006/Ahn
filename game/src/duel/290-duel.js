@@ -1,4 +1,5 @@
 // Isolated practice mode. Never spend campaign items or consume the world RNG.
+// rev2 (Claude · 2026-12-14): 세로 화면 확대, 타격 멈춤, 판정·승수·결과 연출, 장수별 필살기 효과, 전투와 같은 소리 설정. 판정 규칙은 그대로다.
 {
  const root=$('#duel'),panel=$('#dActions'),clock=$('#dClock i');
  const labels=['공격','방어','집중','필살기'];
@@ -86,39 +87,18 @@
   if(man(a,b,...foe)===0)panel.firstElementChild.click();
   else advance(paths.get([a,b].join()));
  };
- // Generate short hoofbeats and metallic transients locally. Audio is opt-in.
- let audio, audible=true; // 2026-12-14 저장소 주인 결정: 효과음은 일기토까지 기본 켜짐
+ // 일기토 rev2 (Claude · 2026-12-14): 소리는 전투와 같은 설정(gfx/196-battle-sound.js)을 쓴다. 단추는 효과음 전체를 켜고 끈다.
  const soundButton=$('#dSound');
- soundButton.onclick=()=>{
-  if(!window.AudioContext){soundButton.textContent='소리 미지원';return}
-  audio??=new AudioContext();
-  audible=!audible;
-  if(audible)audio.resume().catch(()=>{});
-  soundButton.textContent=audible?'소리 켜짐':'소리 꺼짐';
-  soundButton.setAttribute('aria-pressed',String(audible));
- };
- function tone(start,end,volume,duration){
-  if(!audible||!window.AudioContext)return;
-  audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{});
-  const time=audio.currentTime,osc=audio.createOscillator(),amp=audio.createGain();
-  osc.frequency.setValueAtTime(start,time);
-  osc.frequency.exponentialRampToValueAtTime(end,time+duration);
-  amp.gain.setValueAtTime(volume,time);
-  amp.gain.exponentialRampToValueAtTime(.0001,time+duration);
-  osc.connect(amp).connect(audio.destination);osc.start();osc.stop(time+duration);
- }
- function soundAt(t,hits){
+ const syncSound=()=>{soundButton.textContent=SND.on?'소리 켜짐':'소리 꺼짐';soundButton.setAttribute('aria-pressed',String(SND.on))};
+ soundButton.onclick=()=>{SND.on=!SND.on;sndSave();if(SND.on)sndCtx();syncSound()};
+ function soundAt(t,hits,special,winner){
   if(!exchange)return;
-  for(const n of [170,252,390,456,592,645,772,...hits]){
-   if(n<=exchange.last||t<n||t-n>120)continue;
-   if(n<900){tone(185,48,.17,.117);tone(680,122,.055,.047)}
-   else{
-    tone(126,34,.31,.32);
-    for(const f of [888,1431,2155,3364])tone(f,f*.98,.043,.51);
-   }
-  }
+  if(exchange.last<150&&t>=150&&special)sfx('cut',0,0);
+  for(const n of [170,252,390,456,592,645,772])if(n>exchange.last&&t>=n&&t-n<=160)sfx('hoof',0,0);
+  for(const n of hits)if(n>exchange.last&&t>=n&&t-n<=160){sfx('slash',0,0);sfx('hit',true,0);if(special&&n>930)sfx(winner?'whirl':'dragon',0,0)}
   exchange.last=t;
  }
+ let finale=null; // 승패 결과 연출 {txt,col,start}
  // Mounted duel. Coordinates are authored in 362px cells, aligned to hoof contact.
  const [pass,green,red]=['asset:duel-pass.webp','asset:duel-green.webp','asset:duel-red.webp'].map(src=>{
   const img=new Image();img.src=src;return img;
@@ -129,18 +109,21 @@
  const span=(n,a,b)=>Math.max(0,Math.min(1,(n-a)/(b-a)));
  function smooth(n,a,b){const x=span(n,a,b);return x*x*(3-2*x)}
  function mounted(c,w,h,d,now){
-  const t=exchange?now-exchange.start:-1;
+  let t=exchange?now-exchange.start:-1;
   const {moves=[-1,-1],winner=-1,block=false,focusWin=false,special=false}=exchange||{};
   const impact=block?1460:special?1380:930;
+  const raw=t,freeze=reduceMotion.matches?0:special?130:95;
+  if(t>impact)t=Math.max(impact,t-freeze); // rev2: 맞는 순간 잠깐 멈춘다(타격 멈춤)
   const quiet=winner<0&&moves[0]>0&&moves[0]!==3;
   const hits=quiet||!exchange?[]:block||special?[930,impact]:[impact];
-  soundAt(t,hits);
+  soundAt(t,hits,special,winner);
   const age=t-(hits.filter(n=>n<=t).pop()??-1000);
   const shock=Math.max(0,1-age/220);
-  const scale=Math.min(w/798,h/449);
+  const tall=h>w; // rev2: 세로 화면에서는 장수와 말을 더 크게, 맞붙을 때 더 당긴다
+  const scale=tall?Math.min(w/680,h/449):Math.min(w/798,h/449);
   const zoomIn=smooth(t,150,900)-smooth(t,impact+240,impact+910);
-  const size=scale*(1+.085*zoomIn);
-  const floor=h*.84;
+  const size=scale*(1+(tall?.15:.085)*zoomIn);
+  const floor=h*(tall?.8:.84);
   c.setTransform(d,0,0,d,0,0);
   c.save();
   c.translate(w/2+shock*size*7*Math.sin(age*.12),floor+shock*size*5*Math.cos(age*.13));
@@ -150,7 +133,7 @@
   shade.addColorStop(0,'#140a0866');shade.addColorStop(.44,'#eac79b05');shade.addColorStop(1,'#28130970');
   c.fillStyle=shade;c.fillRect(-w,-h,2*w,2*h);
   c.scale(size,size);
-  const rest=Math.min(w/size*.5-186,430);
+  const rest=Math.max(tall?170:0,Math.min(w/size*.5-186,430));
   const approach=smooth(t,160,885)-smooth(t,impact+440,impact+960);
   const distance=rest-(rest-144)*approach;
   const riposte=block&&t>1090;
@@ -227,6 +210,34 @@
    }
   }
   c.restore();
+  // ---- rev2: 화면 위에 겹쳐 그리는 연출 (규칙과 무관) ----
+  const F=(px,wt='900',serif=true)=>`${wt} ${Math.round(px)}px ${serif?'"Noto Serif KR",serif':'"Noto Sans KR",sans-serif'}`,cx=w/2,gy=floor;
+  const word=(txt,x,y,px,col,a=1,sc=1)=>{c.save();c.translate(x,y);c.scale(sc,sc);c.globalAlpha=a;c.font=F(px);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=px*.16;c.strokeStyle='rgba(20,8,0,.9)';c.strokeText(txt,0,0);c.fillStyle=col;c.fillText(txt,0,0);c.restore()};
+  // 승수: 세 합 가운데 누가 몇 번 이겼는지 큰 점으로 보여 준다
+  for(const i of [0,1])for(let k=0;k<3;k++){const x=cx+(i?1:-1)*(26+k*19),y=h*.115;c.beginPath();c.arc(x,y,6.5,0,7);c.fillStyle=k<scores[i]?(i?'#ff6a4d':'#4fe3a8'):'rgba(10,8,6,.55)';c.fill();c.lineWidth=1.5;c.strokeStyle=i?'#ffb39f':'#b9ffe2';c.stroke()}
+  word(round===4?'연장':round?round+'합':'', cx, h*.115, 13, '#ffe9b0');
+  if(exchange&&t>=0){
+   // 두 장수가 고른 수를 머리 위에 띄운다
+   const chip=smooth(t,40,220)-smooth(t,700,880);
+   if(chip>0)for(const i of [0,1])if(moves[i]>=0)word(labels[moves[i]],cx+(i?1:-1)*w*.27,gy-size*330,tall?19:16,moves[i]===3?'#ffd76a':i?'#ffc2b3':'#c9ffe9',chip,.8+.2*chip);
+   // 필살기: 청룡(관우)은 푸른 용의 띠가 가로지르고, 무쌍(여포)은 붉은 칼날이 세 번 지나간다
+   if(special&&!reduceMotion.matches){const q=span(raw,930,impact+freeze+120),dir=winner?-1:1,x0=cx-dir*w*.42,x1=cx+dir*w*.46,y0=gy-size*190;
+    if(q>0&&q<1){c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+     if(winner===0){for(const [lw,col] of [[26,'rgba(40,200,130,.35)'],[11,'rgba(170,255,215,.75)'],[3.5,'rgba(255,255,255,.95)']]){c.beginPath();for(let k=0;k<=24;k++){const u=k/24*q,x=x0+(x1-x0)*u,y=y0+Math.sin(u*9-raw*.012)*size*46*(1-u*.5);k?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=col;c.lineWidth=lw*size*1.6;c.stroke()}
+      const hx=x0+(x1-x0)*q,hy=y0+Math.sin(q*9-raw*.012)*size*46*(1-q*.5);glow(hx,hy,size*120,'#c8ffe6');}
+     else for(let k=0;k<3;k++){const u=span(q,k*.22,.5+k*.22);if(u<=0||u>=1)continue;c.beginPath();c.strokeStyle=`rgba(255,${120+k*30},70,${Math.sin(u*Math.PI)})`;c.lineWidth=size*(14-k*3);c.arc(cx+dir*w*.1,gy-size*170,size*(210+k*26),Math.PI*(dir>0?1.15:-.15)+dir*u*1.5,Math.PI*(dir>0?1.15:-.15)+dir*(u*1.5+.75),dir<0);c.stroke()}
+     c.restore()}}
+   // 맞는 순간의 번쩍임과 판정
+   const a=raw-impact;
+   if(a>=0&&a<260&&!quiet){c.fillStyle=special?'#fff1cf':'#ffffff';c.globalAlpha=(1-a/260)*(special?.5:.3);c.fillRect(0,0,w,h);c.globalAlpha=1}
+   if(a>=freeze+60){const p=Math.min(1,(a-freeze-60)/160),txt=winner<0?'맞대결':(winner?'여포':'관우')+' 한 합 승리',col=winner<0?'#f1e3c2':winner?'#ff8a70':'#7ff0c8';
+    word(txt,cx,h*.26,tall?30:26,col,p,2.1-1.1*(1-Math.pow(1-p,3)))}
+  }
+  // 승패 결과: 빛살과 큰 글자
+  if(finale&&!exchange){const p=Math.min(1,(now-finale.start)/420),e=1-Math.pow(1-p,3);
+   c.save();c.translate(cx,h*.3);c.globalCompositeOperation='lighter';if(!reduceMotion.matches)for(let k=0;k<14;k++){const an=k/14*6.283+now*.00025;c.fillStyle=finale.ray;c.globalAlpha=.16*e;c.beginPath();c.moveTo(0,0);c.arc(0,0,w*.7,an,an+.13);c.closePath();c.fill()}c.restore();
+   c.fillStyle='rgba(8,6,4,.42)';c.globalAlpha=e;c.fillRect(0,h*.3-34,w,68);c.globalAlpha=1;c.fillStyle=finale.col;c.fillRect(0,h*.3-34,w*e,2);c.fillRect(w-w*e,h*.3+32,w*e,2);
+   word(finale.txt,cx,h*.3-3,tall?38:32,finale.col,e,1.6-.6*e);word(finale.sub,cx,h*.3+52,13,'#f1e3c2',e)}
  }
  function renderMap(){
   if(root.hidden)return;
@@ -304,7 +315,7 @@
   panel.replaceChildren();
  }
  function resetDuel(){
-  hand=enemy=60;round=0;scores=[0,0];charged=[false,false];logbook=[];phase='invite';
+  hand=enemy=60;round=0;scores=[0,0];charged=[false,false];logbook=[];phase='invite';finale=null;
  }
  function menu(){
   button('다시 도전',()=>setup(),true);
@@ -364,7 +375,7 @@
   exchange={last:0,start:performance.now(),moves,winner,block,focusWin,special};
   const finish=()=>{exchange=null;settle(move,auto,win)};
   button('연출 건너뛰기',finish);
-  timeout=setTimeout(finish,reduceMotion.matches?200:block||special?2500:1980);
+  timeout=setTimeout(finish,reduceMotion.matches?200:(block||special?2500:1980)+(special?260:180)); // rev2: 타격 멈춤과 판정 글자만큼 길게
  }
  function settle(move,auto,win){
   if(win)scores[win>0?0:1]++;
@@ -386,6 +397,7 @@
 
  function finishDuel(){
   const diff=scores[0]-scores[1];
+  finale={txt:diff>0?'관우 승리':diff<0?'여포 승리':'무승부',sub:`${scores[0]} 대 ${scores[1]}`,col:diff>0?'#ffe08a':diff<0?'#ff8a70':'#e6dcc6',ray:diff>0?'#ffd76a':diff<0?'#ff5a3a':'#cfc6b0',start:performance.now()};if(diff>0)sfx('banner',0,0);else if(diff<0)sfx('fall',0,0);
   hand+=diff>0?30:diff<0?-25:5;
   enemy+=diff<0?30:diff>0?-25:5;
   screen(diff>0?'승':diff<0?'패':'무',diff>0?'관우 승리':diff<0?'여포 승리':'무승부',
@@ -397,7 +409,7 @@
   exchange=null;watch=false;token++;clearDuel();phase='closed';root.hidden=true;$('#title').inert=false;$('#duelBtn').focus();
  }
  $('#duelBtn').onclick=()=>{
-  root.hidden=false;$('#title').inert=true;setup();$('#dExit').focus();
+  root.hidden=false;$('#title').inert=true;syncSound();setup();$('#dExit').focus();
  };
  $('#dExit').onclick=closeDuel;
  root.onkeydown=e=>{if(e.key==='Escape')closeDuel()};

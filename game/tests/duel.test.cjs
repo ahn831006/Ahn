@@ -12,7 +12,8 @@ const path=require('node:path');
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   const btn=name=>page.locator('#duel button').filter({hasText:new RegExp('^'+name)});
   const act=name=>btn(name).click();
-  const state=()=>page.evaluate(()=>JSON.stringify([__game.W,__game.R,localStorage]));
+  // 일기토 rev2: 소리 단추는 전투와 같은 소리 설정을 기기에 저장한다. 그 한 칸은 '연습이 본편 저장을 건드리지 않는다'는 비교에서 뺀다
+  const state=()=>page.evaluate(()=>JSON.stringify([__game.W,__game.R,Object.fromEntries(Object.entries(localStorage).filter(([k])=>k!=='cheonha.sound.v1'))]));
   const before=await state();
   await page.click('#duelBtn');
   await act('여포에게 접근');

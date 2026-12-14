@@ -94,6 +94,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/grow-notice.test.cjs` — 성장 화면 저장 안내가 가로·세로 화면에서 항상 보이는지, 자동 복구 시 창 갱신
 - `node game/tests/recruit.test.cjs` — 모집 확률 분포, 1회·10회, 거절 조건, 저장 실패 때의 원자성, 재접속, 묶음 기록 정리, 조건 영입 기록 분리, 잠금·내보내기, 모집 화면
 - `node game/tests/names.test.cjs` — 조각 파일 사이에 같은 이름이 두 번 정의되지 않았는지
+- `node game/tests/wander-notice.test.cjs` — 유랑군 안내가 시즌 정산·저장 실패·다른 창을 덮지 않고, 걸린 안내가 이어하기 뒤에 뜨는지
 - `node game/tests/battle-stage.test.cjs` — 전투 화면 rev2: 병사 수가 병력을 따르는지, 공격 연출 뒤 부대와 카메라가 제자리로 돌아오는지, 연출을 켜고 꺼도 결과가 같은지, 숨은 적이 맞아도 숫자가 뜨지 않는지, 컷인 건너뛰기와 짧은 반복, 연출 끔·움직임 줄이기, 이름표 겹침
 - `node game/tests/traits.test.cjs` — 특성 후보·강화·상한·조건, 다시 뽑기권·각성 아이템·초기화권, 각성 효과, 전투 반영
 - 밸런스 시뮬레이션: `node tools/sim.cjs 30 - morale` (양쪽을 AI로 돌려 승률·라운드·잔여 병력을 표로 출력. 마지막 값은 비교할 규칙: morale, chain, growth, traits)

@@ -75,17 +75,17 @@ function hallGrowth(k){
 function hallStats(x){
  return `<div class="hStats">${IV.keys.map(k=>`<span>${IV.name[k]} <b class="${x.ivGrade[k]==='S'?'hMax':''}">${hallPercent(x.iv[k])}</b></span>`).join('')}</div>`;
 }
-function hallResult(batch,idx,play){
+function hallResult(batch,idx){
  const x=batch.results[idx],group=batch.n>1;
- return `<section class="hResult ${play?'hPlay':''}" data-bid="${batch.bid}" data-grade="${x.grade}">
+ return `<section class="hResult" data-bid="${batch.bid}" data-grade="${x.grade}">
   <div class="hCaption"><b>모집 결과 · ${batch.n}명</b>
-   ${play?'<button id="rcSkip">연출 건너뛰기</button>':'<small>모집 당시 능력치</small>'}</div>
+   <small>모집 당시 능력치</small></div>
   <div class="hBanner ${group?'hCompact':''}">${hallArt(x)}
    <div><small>${x.rare?'희귀 변종 · ':''}${x.dup?'중복':'첫 영입'} · ${CLS[x.cls].n}</small>
    <strong>${x.name}</strong>${hallRank(x.grade)}</div>
   </div>
   ${hallStats(x)}
-  ${group?`<div class="hPicks">${batch.results.map((v,i)=>`<button data-pick="${i}" aria-pressed="${idx===i}" style="--order:${i}">
+  ${group?`<div class="hPicks">${batch.results.map((v,i)=>`<button data-pick="${i}" aria-pressed="${idx===i}">
    ${v.rare?`<img class="med face" alt="" src="${SKILL_ART[v.art]}">`:medal(v.key)}
    <span>${v.name}<small>${v.dup?'중복':'첫 영입'}</small></span>${hallRank(v.grade)}</button>`).join('')}</div>`:''}
   <button id="rcSeen" class="pri">결과 확인</button>
@@ -93,24 +93,32 @@ function hallResult(batch,idx,play){
 }
 // 이벤트는 방금 저장된 묶음 번호만 전달한다. 능력치는 사본에서만 읽고, 재입장 시 연출은 생략한다.
 function recruitModal(){
- let fresh=null,focus=0,showing=null,history=false;
- const off=BEV.on('recruit:result',e=>{fresh=e.bid});
+ const fresh=new Set();
+ let focus=0,showing=null,history=false,cancel=null;
+ const off=BEV.on('recruit:result',e=>{fresh.add(e.bid)});
  function render(b){
+  cancel?.();cancel=null;
   const mb=b.querySelector('.mbody'),f=recruitInfo(),pct=x=>Math.round(x*1000)/10+'%';
   const queue=heroHold?[]:recruitPending(),batch=queue[0],seen=history&&!heroHold?recruitLog().filter(v=>v.seen).reverse():[];
-  const animate=batch&&batch.bid===fresh&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  fresh=null;
+  const animate=batch&&fresh.delete(batch.bid)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(showing!==batch?.bid){
    // 순서는 그대로 두고 희귀 변종과 높은 등급을 먼저 크게 보여 준다.
    const score=x=>(x.rare?10:0)+['B','A','S','SS','SSS','SSSS'].indexOf(x.grade);
    focus=batch?batch.results.reduce((best,x,i,arr)=>score(x)>score(arr[best])?i:best,0):0;
    showing=batch?.bid;
   }
+  // 저장된 순서를 그대로 재생. 건너뛰기나 연출 종료는 결과 화면만 열고 확인 처리는 따로 한다.
+  if(animate){
+   mb.innerHTML='<div class="hHall"></div>';
+   b.scrollTop=0;heroNote='';
+   cancel=playRecruitReveal(mb.firstElementChild,batch,()=>render(b));
+   return;
+  }
   const draw=n=>!heroHold&&f.tix>=n&&f.owned+n<=f.cap&&f.unseen<RECRUIT_CFG.unseenCap?'':'disabled';
   const rate=`인물 ${f.pool.length}명이 같은 확률 · 능력치 한 칸이 +10%(S)일 확률 ${pct(f.rates.s)}, 그 밖의 값은 각 ${pct(f.rates.other)}. ${Object.entries(f.rates.variant).map(([key,p])=>GENS[VARIANTS[key].of].name+'는 '+pct(p)+' 확률로 '+VARIANTS[key].name).join(' · ')}`;
-  mb.innerHTML=`<div class="hHall">${hallNotice()}
+  mb.innerHTML=`<div class="hHall">${hallNotice()}${f.holding?'<p class="sub" id="rcHold">모집 결과는 저장이 확인된 뒤에 표시됩니다.</p>':''}
    <div class="hCaption"><b>모집권 <span id="rcTix">${f.tix}</span>장</b> <span>보유 ${f.owned} / ${f.cap}명</span></div>
-   ${batch?hallResult(batch,focus,animate)+(queue.length>1?`<p>확인할 결과가 ${queue.length-1}건 더 있습니다.</p>`:''):`<div class="hBanner hCover">
+   ${batch?hallResult(batch,focus)+(queue.length>1?`<p>확인할 결과가 ${queue.length-1}건 더 있습니다.</p>`:''):`<div class="hBanner hCover">
     ${hallArt({art:'guanyu'})}<div><small>천하쟁패</small><strong>영웅을<br>맞이하라</strong><span>모집권 한 장에 장수 한 명</span></div></div>`}
    <div class="hDraw"><button id="rc1" ${draw(1)}>1회 모집<small>모집권 1장</small></button>
    <button id="rc10" class="pri" ${draw(10)}>10회 모집<small>모집권 10장</small></button></div>
@@ -127,20 +135,11 @@ function recruitModal(){
   find('#rc10').onclick=()=>pull(10);
   find('#rcHistory').onclick=()=>{history=!history;render(b);find('#rcHistory').scrollIntoView({block:'start'})};
   if(!batch)return;
-  const stop=()=>{
-   find('.hResult').classList.remove('hPlay');
-   find('#rcSkip')?.replaceWith(Object.assign(document.createElement('small'),{textContent:'모집 당시 능력치'}));
-  };
-  if(animate){
-   find('#rcSkip').onclick=stop;
-   const result=find('.hResult');
-   result.addEventListener('animationend',e=>{if(e.animationName==='hallFinish'&&result.isConnected)stop()});
-  }
   mb.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{focus=+el.dataset.pick;render(b);b.scrollTop=0});
   find('#rcSeen').onclick=()=>{recruitSeen(batch.bid);render(b);b.scrollTop=0};
  }
  modal('장수 모집','',['돌아가기'],{onOpen:b=>{
   growRefresh=()=>{if(!$('#modal').hidden&&b.querySelector('.hHall'))render(b)};
   render(b);b.scrollTop=0;
- }}).then(()=>{off();growRefresh=null;rosterModal()});
+ }}).then(()=>{cancel?.();off();growRefresh=null;rosterModal()});
 }

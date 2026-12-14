@@ -97,6 +97,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/hero-hall.test.cjs` — 장수 관리, 각성, 연속 저장 실패, 모집 연출 건너뛰기, 미확인 결과와 기록을 세 화면 크기에서 검사
 - `node game/tests/recruit.test.cjs` — 모집 확률 분포, 1회·10회, 거절 조건, 저장 실패 때의 원자성, 재접속, 묶음 기록 정리, 조건 영입 기록 분리, 잠금·내보내기, 모집 화면
 - `node game/tests/names.test.cjs` — 조각 파일 사이에 같은 이름이 두 번 정의되지 않았는지
+- `node game/tests/items.test.cjs` — 성장 아이템 획득: 시즌 보상과 짧은 시즌 차단, 누적·보스·견고한 성·최초 달성, 중복 지급 방지, 재접속 뒤 수량과 기록, 예전 저장 호환
 - `node game/tests/wander-notice.test.cjs` — 유랑군 안내가 시즌 정산·저장 실패·다른 창을 덮지 않고, 걸린 안내가 이어하기 뒤에 뜨는지
 - `node game/tests/battle-stage.test.cjs` — 전투 화면 rev2: 병사 수가 병력을 따르는지, 공격 연출 뒤 부대와 카메라가 제자리로 돌아오는지, 연출을 켜고 꺼도 결과가 같은지, 숨은 적이 맞아도 숫자가 뜨지 않는지, 컷인 건너뛰기와 짧은 반복, 연출 끔·움직임 줄이기, 이름표 겹침
 - `node game/tests/battle-stage2.test.cjs` — 전투 화면 2차 개선: 글자 겹침, 붙어 선 부대의 대열, 방향별(4방향) 그림 연결, 격자선 세기, 화면 밖 칸 생략, 효과음 종류별 켜기/끄기와 설정 저장, 숨은 적의 타격음 차단

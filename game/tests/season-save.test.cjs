@@ -96,7 +96,9 @@ const PAGE = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
       assert.match(await title(p), /시즌|천하통일/);
     }
     const s = await perm(p), R = s.roster.guanyu;
-    assert.equal(s.stats.seasons, 1); assert.equal(s.stats.rerollTix, 1, how + ': 다시 뽑기권은 한 장만 줄었다'); assert.equal(R.rr, 1);
+    assert.equal(s.stats.seasons, 1); const won = (s.stats.glog || []).reduce((a, e) => a + (e.items.rerollTix || 0), 0); // 성장 아이템 rev1: 시즌 보상으로 받은 만큼은 뺀다
+    assert.ok(won >= 1 && (s.stats.glog || []).filter(e => /^시즌 \d위$/.test(e.src)).length === 1, how + ': 시즌 보상은 한 번만 기록된다');
+    assert.equal(s.stats.rerollTix - won, 1, how + ': 다시 뽑기권은 한 장만 줄었다'); assert.equal(R.rr, 1);
     assert.deepEqual(R.ivPend, { stat: 'pow', old: 0, value: .07 }, how + ': 초기 능력치 후보가 남아 있다');
     assert.deepEqual(await p.evaluate(() => __game.traitOffer('guanyu')), r.offer, how + ': 다시 뽑은 특성 후보가 그대로다'); assert.notDeepEqual(r.offer, offer0);
     assert.equal(await p.evaluate(() => __game.heroHold), false);

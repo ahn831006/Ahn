@@ -2,7 +2,8 @@
  "template": "index.template.html",
  "styles": [
   "style.css",
-  "hero-hall.css"
+  "hero-hall.css",
+  "awakening.css"
  ],
  "scripts": [
   "screen/000-canvas.js",
@@ -31,6 +32,7 @@
   "screen/170-world-modals.js",
   "screen/175-hero-hall.js",
   "screen/176-recruit-reveal.js",
+  "screen/177-awakening.js",
   "rules/180-battle-core.js",
   "rules/190-tactics.js",
   "rules/195-chain.js",

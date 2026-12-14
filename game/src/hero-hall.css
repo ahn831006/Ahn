@@ -100,10 +100,6 @@
 .hPicks .hRank{margin-left:auto;font-size:14px}
 .hPicks button[aria-pressed=true]{border-color:var(--gold);background:#403520}
 #rcSeen{width:100%;margin:10px 0 2px;min-height:44px}
-.hAwake:before{content:"";position:absolute;inset:0;background:linear-gradient(116deg,transparent 28%,var(--glow,#ffe996),transparent 68%);mix-blend-mode:screen;animation:hallSweep .95s ease-out both;pointer-events:none}
-.hAwake strong{animation:hallStamp .55s .25s both}
-@keyframes hallSweep{from{transform:translateX(-98%);opacity:.1}40%{opacity:.84}to{transform:translateX(98%);opacity:0}}
-@keyframes hallStamp{from{opacity:0;transform:scale(1.65)}75%{transform:scale(.94)}to{transform:scale(1);opacity:1}}
 .hGrowth{margin-top:14px}
 .hProgress{height:4px;background:#3c3c30}
 .hProgress span{display:block;height:100%;background:var(--teal)}
@@ -129,10 +125,6 @@
  .hBanner.hCover{height:138px}
  .hCover strong{font-size:25px;margin:4px 0}
  .hResult .hBanner,.hGrowth .hBanner{height:120px}
-}
-@media(prefers-reduced-motion:reduce){
- .hAwake:before,.hAwake strong{animation:none!important}
- .hAwake:before{display:none}
 }
 
 /* 봉인된 카드에서 영입 결과까지 */

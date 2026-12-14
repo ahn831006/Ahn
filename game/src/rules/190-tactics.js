@@ -33,7 +33,7 @@ function dmgCalc(a,d,mul=1){
 }
 function hurt(d,n,src){
  const seen=unitVisible(d); // 보이지 않는 적은 맞아도 화면에 아무것도 띄우지 않는다 (전투 화면 rev2)
- n=Math.min(n,d.troops);d.troops-=n;if(seen)floatText(d.x,d.y,'-'+fmt(n),d.side==='e'?'#fff1c2':'#ff8a6c');hitFx(d,n,src,seen);
+ n=Math.min(n,d.troops);d.troops-=n;hitFx(d,n,src,seen);if(seen)floatText(d.x,d.y,'-'+fmt(n),d.side==='e'?'#fff1c2':'#ff8a6c');
  BEV.emit('hit',{target:uref(d),src:uref(src),dmg:n,killed:d.troops<=0});
  if(d.troops>0&&n>=d.max*MORALE.bigHitRate)addMor(d,-MORALE.bigHit,'큰 피해');
  if(src){src.dmgDealt+=n;if(src.side!=='e')src.mp=Math.min(100,src.mp+6)}

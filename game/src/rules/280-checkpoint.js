@@ -16,7 +16,7 @@ function checkpoint(){
  }else if(scene!=='world'||busy)return;
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle}));
-  saveRoster();
+  saveRoster();itemSync(); /* 연출 연결 rev2: 저장된 지급 기록을 알린다 */
  }catch{
   if(!saveWarning)log('저장 공간이 부족하거나 차단되어 자동 저장할 수 없습니다.','w');
   saveWarning=true;

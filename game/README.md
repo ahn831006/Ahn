@@ -101,6 +101,7 @@ main 에 합쳐진 최신 빌드는 `play` 브랜치의 `index.html` 에 있습�
 - `node game/tests/names.test.cjs` — 조각 파일 사이에 같은 이름이 두 번 정의되지 않았는지
 - `node game/tests/duel-stage.test.cjs` — 일기토 rev2: 전투와 같은 소리 설정, 합을 겨룰 때의 소리, 끄면 나지 않는지, 세로 화면에서 끝까지 진행
 - `node game/tests/recruit-ten.test.cjs` — 모집으로 장수 10명이 되면 최초 보상을 모집과 같은 저장에 넣는지, 저장 실패·재시도·재접속·내보낸 뒤에도 한 번만 주는지 (GPT 작성)
+- `node game/tests/reward-link.test.cjs` — 보상 연출 연결: 저장이 확인된 뒤에만 나오는 지급 신호와 정산 기록, 본 표시가 수량을 바꾸지 않는지
 - `node game/tests/duel-battle.test.cjs` — 본편 전투의 일기토: 발생 조건, 전투 정지와 복귀, 승리 시 사기 한 번만, 연출 방식과 무관한 결과, 저장·재접속
 - `node game/tests/exp-balance.test.cjs` — 경험치 설정(GROW) 네 값, 예전 저장이 손해 보지 않는지
 - `node tools/exp-sim.cjs` — 실제로 잰 시즌 자료로 경험치 조정안별 각성 도달 시즌을 비교

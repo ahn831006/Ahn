@@ -74,7 +74,7 @@ function commitHeroSave(){
    기록을 다시 시도할 뿐 변경을 다시 실행하지 않으므로 아이템이 두 번 줄지 않는다. */
 const HOLD_MSG='방금 한 변경의 저장을 확인하는 중입니다. 변경은 한 번만 반영됩니다. 같은 버튼을 다시 누르지 말고 [저장 다시 시도]를 눌러 주세요.';
 let heroHold=null;
-function resolveHeroHold(){if(!heroHold)return true;if(commitHeroSave()!=='ok')return false;const q=heroHold.q;heroHold=null;heroErr='';q.forEach(([t,d])=>BEV.emit(t,d));
+function resolveHeroHold(){if(!heroHold)return true;if(commitHeroSave()!=='ok')return false;const q=heroHold.q;heroHold=null;heroErr='';q.forEach(([t,d])=>BEV.emit(t,d));itemSync();
  if(typeof growRefresh==='function'){heroNote='저장되었습니다. 변경은 한 번만 반영되었습니다.';growRefresh()}return true}   // 열린 성장 창이 있으면 잠금을 풀어 다시 그린다
 // 화면의 [저장 다시 시도] 버튼용. 이미 정해진 결과를 저장만 한다. 아이템 소비나 능력치 변경을 다시 실행하지 않는다.
 function retryHeroSave(){if(!heroHold)return true;const ok=resolveHeroHold();heroErr=ok?'':HOLD_MSG;if(ok)heroNote='저장되었습니다. 변경은 한 번만 반영되었습니다.';return ok}
@@ -87,7 +87,7 @@ function heroTx(fn){
  STATS.hv=(STATS.hv||0)+1;const res=commitHeroSave();
  if(res==='fail'){restoreHeroState(snap);heroErr='저장하지 못해 적용되지 않았습니다.';return false}
  if(res==='hold'){heroHold={q};heroErr=HOLD_MSG;return false}
- q.forEach(([t,d])=>BEV.emit(t,d));return out}
+ q.forEach(([t,d])=>BEV.emit(t,d));itemSync();return out}
 // 화면에 보여 줄 능력치 효과 글
 function statText(k,s){const e=statEff(k,s),p=x=>(x*100).toFixed(1)+'%';
  return s==='vit'?`피로 누적 -${p(1-growOf(k,'fat'))}`:s==='foc'?`기력 회복 +${p(GROW.mpRate*e)}`:s==='ldr'?`방어 +${p(GROW.rate*e)} · 시작 사기 +${growOf(k,'mor')}`:s==='agi'?`추가 피해 +${p(GROW.rate*e)}`:s==='int'?`책사·의원 공격·회복 +${p(GROW.rate*e)}`:`물리 병종 공격 +${p(GROW.rate*e)}`}
@@ -103,7 +103,8 @@ const resetTix=()=>STATS.resetTix||0;
 function _resetStats(k){const r=R[k];const used=STAT_KEYS.reduce((a,s)=>a+r.pts[s],0);if(resetTix()<1||(used<=0&&!r.traits.length))return false;STATS.resetTix=resetTix()-1;STAT_KEYS.forEach(s=>r.pts[s]=0);r.free+=used;r.traits=[];return true}
 const resetStats=(...a)=>heroTx(()=>_resetStats(...a));
 function expNeed(lv){return lv*GROW.expPerLv}
-function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}r.exp+=Math.round(n*(1+traitVal(k,'train')));let up=false;
+function gainExp(k,n){const r=R[k];if(!r)return false;if(r.lv>=GROW.maxLv){r.exp=0;return false}const add=Math.round(n*(1+traitVal(k,'train')));r.exp+=add;let up=false;
+ if(typeof W!=='undefined'&&W&&!W.over&&add>0){W.xp=W.xp||{};const x=W.xp[k]=W.xp[k]||{gain:0,lv0:r.lv};x.gain+=add} /* 연출 연결 rev2: 이번 시즌에 장수가 번 경험치와 시즌을 시작할 때의 레벨 */
  while(r.lv<GROW.maxLv&&r.exp>=expNeed(r.lv)){r.exp-=expNeed(r.lv);r.lv++;r.free=(r.free||0)+GROW.perLv;up=true}
  if(up)hev('hero:levelup',{id:k,lv:r.lv,free:r.free,picks:traitPicks(k),awkReady:awkReady(k)});
  if(r.lv>=GROW.maxLv)r.exp=0;return up}

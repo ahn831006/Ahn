@@ -17,20 +17,20 @@ async function diplomacy(){
 function traitHtml(k){
  const r=R[k],own=[...new Set(r.traits)],offer=traitOffer(k);
  const line=t=>{const d=TRAITS[t],n=traitLv(k,t);return`<b>${d.name}</b>${d.v.length>1?` ${n}/${d.v.length}단계`:''} <small class="sub">${d.d(traitVal(k,t))}</small>`};
- const cand=t=>{const d=TRAITS[t],n=traitLv(k,t),v=d.v[n];return`<div class="brow" style="grid-template-columns:1fr auto"><div><b>${d.name}</b> <small class="sub">${d.cat}${n?` · 강화 ${n} → ${n+1}단계`:''}</small><br><small class="sub">${d.d(v)}</small></div><button data-tr="${t}">선택</button></div>`};
+ const cand=t=>{const d=TRAITS[t],n=traitLv(k,t),v=d.v[n];return`<div class="brow grTrait" style="grid-template-columns:1fr auto"><div><b>${d.name}</b> <small class="sub">${d.cat}${n?` · 강화 ${n} → ${n+1}단계`:''}</small><br><small class="sub">${d.d(v)}</small></div><button data-tr="${t}">선택</button></div>`};
  return`<h3 style="margin:12px 0 4px">특성 <small class="sub">10레벨마다 선택 · 같은 특성을 다시 고르면 강화</small></h3>`+
   (own.length?own.map(t=>`<div>${line(t)}</div>`).join(''):'<p class="sub">아직 고른 특성이 없습니다.</p>')+
-  (offer.length?`<p>고를 수 있는 선택 <b>${traitPicks(k)}</b>번 · 아래 셋 중 하나 <button id="gReroll" ${rerollTix()?'':'disabled'}>다시 뽑기 (보유 ${rerollTix()}장)</button></p>${offer.map(cand).join('')}`:`<p class="sub">다음 특성 선택: Lv${(r.traits.length+1)*TRAIT_EVERY}</p>`);
+  (offer.length?`<section class="grTraits"><p>고를 수 있는 선택 <b>${traitPicks(k)}</b>번 · 아래 셋 중 하나</p><div class="grActions"><button id="gReroll" ${rerollTix()?'':'disabled'}>다시 뽑기 (보유 ${rerollTix()}장)</button><button class="grFast" hidden>바로 공개</button></div>${offer.map(cand).join('')}</section>`:`<p class="sub">다음 특성 선택: Lv${(r.traits.length+1)*TRAIT_EVERY}</p>`);
 }
 // 장수 성장 rev2: 능력치 배분 화면 (rev2: 저장 안내 고정 표시, 자동 저장 복구 시 열린 창 갱신)
 let growRefresh=null;
 function growModal(k,returnTop=0){
  const g=heroOf(k),r=R[k];let relAsk=false;
- let stage=0,prior=null;
+ let stage=0,prior=null,reveal=null;
  const off=BEV.on('awaken',e=>{if(e.id===k)stage=e.stage});
  const body=()=>`${hallNotice()}${hallGrowth(k)}${awPanel(k)}
   <p class="hFree">남은 능력치 <b id="gFree">${r.free}</b>점 <button id="gAuto" ${r.free?'':'disabled'}>자동 배분</button></p>`+
-  `<h3>초기 능력치</h3><p>등급 <b>${gradeOf(k)}</b> <small class="sub"> · 각 항목 첫 재설정 무료 · 재설정권 ${ivTix()}장</small></p>`+IV.keys.map(s=>{const v=r.iv[s],pd=r.ivPend&&r.ivPend.stat===s?r.ivPend:null,sg=x=>(x>0?'+':'')+Math.round(x*100)+'%';return`<div class="brow" style="grid-template-columns:1fr auto"><div><b>${IV.name[s]} ${sg(v)}</b> <small class="sub">${ivGrade(v)}</small>${pd?` <small class="sub">새 값 ${sg(pd.value)}</small>`:''}</div>${pd?`<span><button data-ivd="1">새 값 적용</button> <button data-ivd="0">기존 유지</button></span>`:ivIsMax(v)?'<small class="sub">최고값</small>':`<button data-iv="${s}" ${!r.ivPend&&(r.ivFree[s]||ivTix())?'':'disabled'}>재설정${r.ivFree[s]?' (무료)':''}</button>`}</div>`}).join('')+
+  grValues(k)+
   '<h3>능력치 배분</h3>'+STAT_KEYS.map(s=>`<div class="brow" style="grid-template-columns:1fr auto auto"><div><b>${STAT_NAME[s]} ${statRaw(k,s)}</b> <small class="sub">${statText(k,s)}</small><br><small class="sub">${STAT_DESC[s]}</small></div><button data-st="${s}" data-n="1" ${r.free?'':'disabled'}>+1</button><button data-st="${s}" data-n="5" ${r.free>=5?'':'disabled'}>+5</button></div>`).join('')+
   `<p class="sub">한 능력치에 50점을 넘게 찍으면 효율이 줄어듭니다 (70% → 45% → 25%).</p>`+traitHtml(k)+
   `<p class="sub">능력치와 특성을 다시 고르려면 초기화권이 필요합니다. 보유 ${resetTix()}장 <button id="gReset" ${resetTix()&&(STAT_KEYS.some(s=>r.pts[s])||r.traits.length)?'':'disabled'}>초기화</button></p>`+
@@ -38,8 +38,8 @@ function growModal(k,returnTop=0){
  const bind=b=>{growRefresh=()=>{if(document.body.contains(b)&&!$('#modal').hidden&&b.querySelector('#gFree'))bind(b)};
   const mb=b.querySelector('.mbody');const top=b.scrollTop,warn=!!(heroHold||heroErr||heroNote);if(!R[k]?.owned){b.querySelector('.mbtns button').click();return}
   const expanded=[...mb.querySelectorAll('details')].map(d=>d.open);
-  // 각성이 보류되면 저장 전 수치를 유지하고 같은 변경을 다시 누르지 못하게 한다.
-  if(heroHold&&prior){
+  // 각성이나 재추첨 저장이 보류되면 저장 전 수치를 유지하고 같은 변경을 다시 누르지 못하게 한다.
+  if(heroHold&&(prior||reveal)){
    mb.querySelector('.gmsg')?.remove();
    mb.insertAdjacentHTML('afterbegin',hallNotice());
   }else mb.innerHTML=body();
@@ -52,13 +52,30 @@ function growModal(k,returnTop=0){
   b.scrollTop=warn?0:top;
   // 저장 확인 중에는 변경 버튼을 모두 잠그고 [저장 다시 시도]만 둔다
   if(heroHold){mb.querySelectorAll('button').forEach(x=>{if(x.id!=='gRetry')x.disabled=true});mb.querySelector('#gRetry').onclick=()=>{if(!retryHeroSave())bind(b)};return}
+  const rolled=reveal;reveal=null;
+  if(rolled?.kind==='iv'&&r.ivPend){
+   grReveal(b,k,rolled.free,(choice,stat)=>{
+    if(choice!==null)ivDecide(k,choice);
+    bind(b);
+    if(!heroHold&&!heroErr)mb.querySelector('[data-slot="'+stat+'"]')?.scrollIntoView({block:'center',behavior:'instant'});
+   });
+   return;
+  }
+  const draw=(button,kind,action)=>{
+   if(!button.isConnected||button.disabled||button.inert||reveal||heroHold)return;
+   const free=kind==='iv'&&!!r.ivFree[button.dataset.iv];
+   if(action()||heroHold)reveal={kind,free};
+   bind(b);
+  };
   mb.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{allocStat(k,x.dataset.st,+x.dataset.n);bind(b)});
   mb.querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>{pickTrait(k,x.dataset.tr);bind(b)});
-  mb.querySelector('#gReroll')?.addEventListener('click',()=>{rerollTraits(k);bind(b)});mb.querySelector('#gAwk')?.addEventListener('click',()=>{prior=heroView(k);if(!awaken(k)&&!heroHold)prior=null;bind(b)});
-  mb.querySelectorAll('[data-iv]').forEach(x=>x.onclick=()=>{ivRoll(k,x.dataset.iv);bind(b)});mb.querySelectorAll('[data-ivd]').forEach(x=>x.onclick=()=>{ivDecide(k,x.dataset.ivd==='1');bind(b)});
+  mb.querySelector('#gReroll')?.addEventListener('click',e=>draw(e.currentTarget,'traits',()=>rerollTraits(k)));mb.querySelector('#gAwk')?.addEventListener('click',()=>{prior=heroView(k);if(!awaken(k)&&!heroHold)prior=null;bind(b)});
+  mb.querySelectorAll('[data-iv]').forEach(x=>x.onclick=()=>draw(x,'iv',()=>ivRoll(k,x.dataset.iv)));mb.querySelectorAll('[data-ivd]').forEach(x=>x.onclick=()=>{ivDecide(k,x.dataset.ivd==='1');bind(b)});
   mb.querySelector('#gLock').onclick=()=>{setLock(k,!R[k].lock);relAsk=false;bind(b)};
   mb.querySelector('#gRel').onclick=()=>{if(!relAsk){relAsk=true;bind(b);return}if(releaseHero(k)){b.querySelector('.mbtns button').click();return}relAsk=false;bind(b)};
-  mb.querySelector('#gAuto').onclick=()=>{autoAlloc(k);bind(b)};mb.querySelector('#gReset').onclick=()=>{resetStats(k);bind(b)}};
+  mb.querySelector('#gAuto').onclick=()=>{autoAlloc(k);bind(b)};mb.querySelector('#gReset').onclick=()=>{resetStats(k);bind(b)};
+  if(rolled?.kind==='traits')grTraitReveal(b);
+ };
  modal(`${g.name} · 성장`,'',['돌아가기'],{onOpen:b=>{bind(b);b.scrollTop=0}}).then(()=>{off();growRefresh=null;rosterModal('owned',returnTop)});
 }
 

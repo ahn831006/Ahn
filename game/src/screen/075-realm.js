@@ -21,8 +21,8 @@ try{const prefs=JSON.parse(localStorage.getItem('cheonha.map.ui.v1'));for(const 
 const calmMap=()=>!realmOpts.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
 function realmSettings(){
  const check=(key,label,on)=>`<label>${label}<input type="checkbox" data-pref="${key}" ${on?'checked':''}></label>`;
- modal('환경 설정',`<div class="realmBox">${check('motion','타이틀과 지도 움직임',realmOpts.motion)}${check('numbers','지도에 확인된 병력 표시',realmOpts.numbers)}
- ${window.__game.sound?check('audio','전투 효과음',window.__game.sound.on):''}
+ modal('환경 설정',`<div class="realmBox">${check('motion','타이틀·지도·모집·성장 움직임',realmOpts.motion)}${check('numbers','지도에 확인된 병력 표시',realmOpts.numbers)}
+ ${window.__game.sound?check('audio','전투·모집·성장 효과음',window.__game.sound.on):''}
  <p class="sub">작은 축척에서는 성 이름만 표시합니다. 기기의 움직임 줄이기 설정이 우선합니다.</p><p class="bad" id="prefErr"></p></div>`,['닫기'],{onOpen:b=>{
   b.querySelectorAll('[data-pref]').forEach(el=>el.onchange=()=>{
    const k=el.dataset.pref;

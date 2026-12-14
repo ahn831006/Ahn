@@ -1,0 +1,95 @@
+/* GPT · 성장을 위한 인장과 특성 패 */
+.grStock,.grRow,.grActions,.grPending,.grHead,.grDecide,.grCompare{display:flex;align-items:center;gap:8px}
+.grStock{flex-wrap:wrap;justify-content:space-between;font-size:12px;color:#d7c8a9;padding-bottom:8px}
+.grStock b{color:#ffe3a3;font-size:16px}
+.grRow{min-height:57px;border-top:1px solid #b694542f;justify-content:space-between;flex-wrap:wrap;padding:6px 0}
+.grRow>div:first-child{display:flex;align-items:center;gap:8px}
+.grRow .hRank{position:static;display:inline-grid;width:auto;height:auto;min-width:24px;place-items:center;line-height:1;padding:4px;font-size:12px}
+.grRow button,.grActions button{min-height:43px;font-size:13px;padding:6px 10px}
+.grRow [data-iv]:enabled{border-color:#d5b36d;background:linear-gradient(150deg,#463725,#241e15);color:#ffdf98}
+.grRow strong{font-size:13px;color:var(--teal)}
+.grRow .grTop{color:#ffda83}
+.grPending{width:100%}
+.grPending button,.grDecide button{flex:1}
+#modal:has(.grScene){padding:10px;background:#030a0deb}
+#mbox:has(.grScene){padding:0;width:min(100%,440px);max-height:calc(100dvh - 26px);border:1px solid #a5814d;background:#0b1517;overflow-x:hidden;overscroll-behavior:contain}
+#mbox:has(.grScene)>h2,#mbox:has(.grScene)>.mbtns{display:none}
+.grScene{--glow:#ffd896;position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 39%,#344642 0,#142627 37%,#091215 78%);color:#f4e8cb;word-break:keep-all;outline:none}
+.grHead{padding:12px 16px;border-bottom:1px solid #dbbb7938;background:#0c1517ad;gap:11px}
+.grHead .med{width:44px;height:44px;border:1px solid #d4ae64}
+.grHead b,.grScore strong,.grCaption,.grStamp b{font-family:var(--serif)}
+.grHead b{font-size:18px;color:#ffe6b0}
+.grHead small{display:block;color:#c4c6b6}
+.grHead button{margin-left:auto;color:#eee2c7;background:#111a19;min-height:44px;font-size:13px;touch-action:manipulation}
+.grTheatre{height:clamp(172px,36dvh,312px);display:grid;place-items:center;position:relative;overflow:hidden;container-type:size}
+.grTheatre:before,.grTheatre:after{content:"";position:absolute;background:linear-gradient(90deg,transparent,var(--glow),transparent);height:1px;width:100%;opacity:.38}
+.grTheatre:after{transform:rotate(90deg)}
+.grWheel,.grSeal,.grDust,.grScore{position:absolute;display:grid;place-items:center}
+.grWheel{width:min(92cqh,90cqw);aspect-ratio:1;color:var(--glow);filter:drop-shadow(0 0 7px #f5d48344)}
+.grWheel svg{width:100%;height:100%}
+.grSeal{width:min(45cqh,44cqw);aspect-ratio:1;z-index:2}
+.grStamp{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#ab4129,#651f1a 64%,#e2a944 65%,#402b19 69%,#150f0a 71%);border-radius:50%;box-shadow:inset 0 0 0 2px #edc585,0 0 28px #d8ab59}
+.grStamp:before,.grStamp:after{content:"";position:absolute;inset:17%;border:1px solid #ffd79eac;transform:rotate(45deg)}
+.grStamp:after{transform:none;inset:20%;border:3px double #ffdfa2a6}
+.grStamp b{position:relative;background:#852c1c;color:#ffedbe;padding:3px 1px;z-index:1;font-size:clamp(16px,9cqh,29px)}
+.grStamp:first-child{clip-path:polygon(-50% -50%,69% -50%,53% 35%,47% 47%,52% 59%,31% 150%,-50% 150%)}
+.grStamp:last-child{clip-path:polygon(68% -50%,150% -50%,150% 150%,30% 150%,51% 59%,46% 47%,52% 35%)}
+.grDust{width:min(58cqh,58cqw);aspect-ratio:1;pointer-events:none}
+.grDust i{position:absolute;width:2px;height:100%;transform:rotate(var(--a))}
+.grDust i:after{content:"";position:absolute;left:0;top:var(--dist);width:2px;height:8%;border-radius:100%;background:var(--glow);box-shadow:0 0 6px var(--glow)}
+.grScene[data-phase=charge] .grDust{animation:grPull 1s cubic-bezier(.6,.02,.91,.53) both}
+.grScene[data-phase=charge] .grWheel{animation:grWind 1s ease-in both}
+.grScene[data-phase=charge] .grSeal{animation:grThrob 1s both}
+.grScene[data-phase=open] .grDust{animation:grBurst .72s ease-out both}
+.grScene[data-phase=open] .grStamp{animation:grSplit .37s ease-in both;--dir:1}
+.grScene[data-phase=open] .grStamp:first-child{--dir:-1}
+.grScene[data-phase=open] .grWheel{animation:grRing .61s both}
+.grScene[data-phase=open] .grScore{animation:grStrike .56s both}
+.grScene[data-grade=S] .grTheatre{background:radial-gradient(ellipse,#83541777,transparent 72%)}
+.grScene[data-grade=S] .grWheel{filter:drop-shadow(0 0 7px #ffb42e)}
+.grScene[data-grade=S] .grScore:after{content:"";position:absolute;inset:-34%;background:linear-gradient(110deg,transparent 41%,#fff6c28f 50%,transparent 59%);animation:grShine .78s .3s both}
+.grScore{z-index:3;color:var(--glow);line-height:1.1;text-shadow:0 3px 6px #061318,0 0 18px #091923}
+.grScore small{font-size:clamp(12px,6cqh,16px);letter-spacing:.06em;font-weight:bold}
+.grScore strong{font-size:clamp(34px,min(23cqh,15cqw),66px);font-variant-numeric:tabular-nums}
+.grFoot{display:grid;gap:10px;padding:0 18px 10px;text-align:center;position:relative}
+.grCaption{color:var(--glow);font-size:clamp(18px,5vw,24px);font-weight:800}
+.grCompare{justify-content:center;font-size:14px;background:#030d115c;border-block:1px solid #d5bd8440;padding:10px 6px}
+.grCompare span{flex:1;color:#cbcabf}
+.grCompare b{display:inline-block;font-size:18px;margin-left:3px;color:white}
+.grCompare span:last-child b{color:var(--glow)}
+.grCompare i{color:#c6a970;font-style:normal}
+.grFoot small{font-size:12px;color:#cec5af}
+.grDecide button,#grLater{min-height:46px;touch-action:manipulation;font-weight:bold}
+#grLater{background:none;border:none;color:#d0c6af;font-size:13px}
+.grScene[data-phase=charge] .grDecide,.grScene[data-phase=charge] #grLater{opacity:0}
+.grScene.grStill *,.grScene.grStill :after{animation:none!important}
+.grStill .grSeal,.grStill .grDust,.grStill .grScore:after{display:none}
+.grStill .grWheel{opacity:.48}
+.grActions{justify-content:space-between}
+.grTraits{scroll-margin-block:60px 10px}
+#mbox:has(.hGrowth) .grTrait{margin-top:8px;position:relative;overflow:hidden;padding:10px 12px;min-height:68px;border:1px solid #967d4f88;border-left:3px solid #ceaa67;border-radius:5px;background:linear-gradient(110deg,#2b312b,#171e1c)}
+.grTrait b{color:#ffe4ad;font-size:16px}
+.grTraits.grDealing .grTrait:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#152627,#365047 48%,#152627);box-shadow:inset 0 0 0 3px #152325,inset 0 0 0 4px #947f51}
+.grTraits.grDealing .grTrait:before{content:"✦";position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:#e3bf79;z-index:1}
+.grTrait.grTurn{animation:grFlip .31s both}
+.grTrait.grTurn:after,.grTrait.grTurn:before{animation:grUnmask .31s both}
+@keyframes grPull{from{transform:scale(1.82) rotate(-85deg);opacity:0}30%{opacity:.96}to{transform:scale(.32) rotate(75deg);opacity:.9}}
+@keyframes grWind{from{transform:scale(1.45) rotate(-135deg);opacity:.1}70%{opacity:1}90%,100%{transform:scale(.75) rotate(85deg);opacity:.8}}
+@keyframes grThrob{0%{transform:scale(.42)}28%,55%,72%{transform:scale(1.03)}34%,60%,78%{transform:scale(.93)}87%,100%{transform:scale(.82);filter:brightness(1.5)}}
+@keyframes grSplit{from{transform:scale(.82)}to{transform:translateX(calc(155% * var(--dir))) rotate(calc(42deg * var(--dir)));opacity:0}}
+@keyframes grBurst{0%{transform:scale(.15);opacity:1}100%{transform:scale(2.1);opacity:0}}
+@keyframes grRing{0%{transform:scale(.75);opacity:.88}28%{transform:scale(1.1);opacity:1}100%{transform:scale(.99);opacity:.56}}
+@keyframes grStrike{0%,19%{transform:scale(1.95);opacity:0}42%{transform:scale(.9);opacity:1}62%{transform:scale(1.09)}100%{transform:scale(1)}}
+@keyframes grShine{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@keyframes grFlip{0%{transform:perspective(470px) rotateX(0)}48%{transform:perspective(470px) rotateX(88deg)}100%{transform:perspective(470px) rotateX(0)}}
+@keyframes grUnmask{0%,48%{opacity:1}49%,100%{opacity:0}}
+@media(max-height:620px){
+ .grFoot{gap:6px;padding:0 10px 5px}.grHead{padding:7px 10px}.grCompare{padding:6px 2px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #mbox:has(.grScene){width:min(100%,730px)}
+ .grScene{display:grid;grid-template-columns:43% 57%}
+ .grHead{grid-column:1/-1}
+ .grTheatre{height:clamp(186px,63dvh,277px)}
+ .grFoot{align-self:center}.grCaption{font-size:18px}
+}

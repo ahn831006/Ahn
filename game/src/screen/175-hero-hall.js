@@ -156,7 +156,7 @@ function recruitModal(back=rosterModal){
   cancel?.();cancel=null;
   const mb=b.querySelector('.mbody'),f=recruitInfo(),pct=x=>Math.round(x*1000)/10+'%';
   const queue=heroHold?[]:recruitPending(),batch=queue[0],seen=history&&!heroHold?recruitLog().filter(v=>v.seen).reverse():[];
-  const animate=batch&&fresh.delete(batch.bid)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate=batch&&fresh.delete(batch.bid)&&!calmMap();
   if(showing!==batch?.bid){
    // 순서는 그대로 두고 희귀 변종과 높은 등급을 먼저 크게 보여 준다.
    const score=x=>(x.rare?10:0)+['B','A','S','SS','SSS','SSSS'].indexOf(x.grade);

@@ -3,18 +3,24 @@ let scene='title';
 const camW={x:520,y:360,z:1},camB={x:0,y:0,z:1};
 const cam=()=>scene==='battle'?camB:camW;
 const ptrs=new Map();let drag=null,pinch=null;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=cam();
+cv.addEventListener('pointerdown',e=>{realmFlight++;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=cam();
  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:false,cx:c.x,cy:c.y};
- else if(ptrs.size===2){const p=[...ptrs.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),z:c.z};if(drag)drag.moved=true}});
+ else if(ptrs.size===2){const p=[...ptrs.values()];pinch={d:Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)),z:c.z,at:toWorld((p[0].x+p[1].x)/2,(p[0].y+p[1].y)/2)};if(drag)drag.moved=true}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=cam();
- if(ptrs.size===2&&pinch){const p=[...ptrs.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);c.z=clamp(pinch.z*d/pinch.d,zMin(),2.4);return}
+ if(ptrs.size===2&&pinch){const p=[...ptrs.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);c.z=clamp(pinch.z*d/pinch.d,zMin(),2.4);
+ if(scene==='world'){
+ c.x=pinch.at[0]-(p[0].x+p[1].x-VW)/(2*c.z);c.y=pinch.at[1]-(p[0].y+p[1].y-VH)/(2*c.z);clampCam();
+ }return}
  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){c.x=drag.cx-dx/c.z;c.y=drag.cy-dy/c.z;clampCam()}}});
-const pup=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
- if(ptrs.size===0){if(drag&&!drag.moved){if(scene==='world')worldTap(e.clientX,e.clientY);else if(scene==='battle')battleTap(e.clientX,e.clientY)}drag=null}};
+const pup=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size===1&&scene==='world'&&pinch)drag={...Array.from(ptrs.values())[0],cx:camW.x,cy:camW.y,moved:true};
+ if(ptrs.size<2)pinch=null;
+ if(ptrs.size===0){if(drag&&!drag.moved&&e.type!=='pointercancel'){if(scene==='world')worldTap(e.clientX,e.clientY);else if(scene==='battle')battleTap(e.clientX,e.clientY)}drag=null}};
 cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
-cv.addEventListener('wheel',e=>{e.preventDefault();const c=cam();const z0=c.z;c.z=clamp(c.z*(e.deltaY<0?1.12:1/1.12),zMin(),2.4);
+// 지도는 pointerup에서 성을 연다. 이어지는 합성 click이 새 창의 닫기·내정 버튼을 누르지 않게 한다.
+cv.addEventListener('touchend',e=>{if(scene==='world'&&e.cancelable)e.preventDefault()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();realmFlight++;const c=cam();const z0=c.z;c.z=clamp(c.z*(e.deltaY<0?1.12:1/1.12),zMin(),2.4);
  const wx=(e.clientX-VW/2)/z0+c.x,wy=(e.clientY-VH/2)/z0+c.y;c.x=wx-(e.clientX-VW/2)/c.z;c.y=wy-(e.clientY-VH/2)/c.z;clampCam()},{passive:false});
-function zMin(){return scene==='battle'?0.45:Math.max(0.5,Math.min(VW/1050,VH/760))}
+function zMin(){return scene==='battle'?0.45:Math.max(.27,Math.min((VW-72)/640,(VH-190)/500,1.05))}
 function clampCam(){const c=cam();if(scene==='world'){c.x=clamp(c.x,0,1000);c.y=clamp(c.y,0,portrait()?720+VH/(3*c.z):720)}else if(B.N){const w=B.N*TW/2;c.x=clamp(c.x,-w,w);c.y=clamp(c.y,portrait()?-VH/(4*c.z):-40,B.N*TH)}}
 const toWorld=(sx,sy)=>{const c=cam();return[(sx-VW/2)/c.z+c.x,(sy-VH/2)/c.z+c.y]};
 

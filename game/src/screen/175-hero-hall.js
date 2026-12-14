@@ -21,7 +21,7 @@ function rosterModal(tab='owned',scroll=0){
   }});
   return;
  }
- const f=recruitInfo(),ids=heroIds(),missing=ORDER.filter(k=>!ownedPerson(k));
+ const f=recruitInfo(),ids=heroIds().filter(k=>!unconfirmedHero(k)),missing=ORDER.filter(k=>!ownedPerson(k));
  const tabs=[['owned','보유',ids.length],['missing','미보유',missing.length],['civil','문관',Object.keys(OFFICERS).filter(k=>!heroOf(k)).length]];
  function entry(k){
   const g=heroOf(k),r=R[k],status=W?heroStatus(k):null;

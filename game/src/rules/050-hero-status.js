@@ -9,6 +9,7 @@ const addFat=(k,n)=>{const h=hs(k);if(n>0)n*=growOf(k,'fat');h.fat=clamp(Math.ro
 function inBattle(k){return scene==='battle'&&!!B.units&&!B.done&&B.units.some(u=>u.side==='p'&&u.key===k)}
 // 한 장수의 현재 상태. sortie: 출진 가능, defend: 방어전 참전 가능
 function heroStatus(k){
+ if(unconfirmedHero(k))return{code:'pending',label:'모집 저장 확인 중',sortie:false,defend:false};
  if(!W)return{code:'idle',label:'',sortie:true,defend:true};
  const h=hs(k),f=h.fat;
  if(W.injured[k])return{code:'hurt',label:`부상 ${W.injured[k]}시간`,sortie:false,defend:false};
@@ -41,6 +42,6 @@ function commitTroops(from,wander,amt){
  if(wander)W.wander.troops-=amt;else W.cities[from].troops-=amt;return amt}
 // 플레이어가 보유한 장수와 이름이 같은 적·동맹 장수는 다른 무장으로 바꿔 내보낸다.
 const SPARE_GENS={1:[['조인','인'],['서황','황'],['악진','악'],['우금','금']],2:[['주태','태'],['정보','정'],['한당','한'],['능통','통']],3:[['순우경','순'],['국의','국'],['심배','심'],['봉기','봉']]};
-function lordGens(o){const mine=new Set(heroIds().map(k=>GENS[pkOf(k)].name));const spare=SPARE_GENS[o].filter(g=>!mine.has(g[0]));let i=0;
+function lordGens(o){const mine=new Set(heroIds().filter(k=>!unconfirmedHero(k)).map(k=>GENS[pkOf(k)].name));const spare=SPARE_GENS[o].filter(g=>!mine.has(g[0]));let i=0;
  return LORDS[o].gens.map(g=>mine.has(g[0])&&spare[i]?spare[i++]:g)}
 

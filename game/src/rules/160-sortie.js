@@ -4,7 +4,7 @@ async function sortie(tid,fromId,wander){
  const org=wander?[]:originsFor(tid);if(!wander&&!org.length)return;
  let from=fromId!=null&&org.some(o=>o.id===fromId)?fromId:(org.length?org.sort((a,b)=>b.troops-a.troops)[0].id:null);
  const pool=()=>wander?W.wander.troops:Math.max(0,W.cities[from].troops-W.cities[from].training-200);
- const gens=heroIds().filter(k=>!(T.owner===BOSS&&heroOf(k).bossTwin));let chosen=uniquePeople(gens.filter(k=>heroStatus(k).sortie).sort((a,b)=>R[b].lv-R[a].lv)).slice(0,MAX_PARTY);let amt=Math.min(pool(),4800);
+ const gens=heroIds().filter(k=>!unconfirmedHero(k)&&!(T.owner===BOSS&&heroOf(k).bossTwin));let chosen=uniquePeople(gens.filter(k=>heroStatus(k).sortie).sort((a,b)=>R[b].lv-R[a].lv)).slice(0,MAX_PARTY);let amt=Math.min(pool(),4800);
  const known=T.scout>=W.t||ADJ[tid].some(n=>W.cities[n].owner===0)||wander;
  const body=()=>`${wander?'':`<p>출발 <select id="sFrom">${org.map(o=>`<option value="${o.id}" ${o.id===from?'selected':''}>${o.name} (출진 가능 ${fmt(Math.max(0,o.troops-o.training-200))})</option>`).join('')}</select></p>`}
   <p>대상 <b>${T.name}</b> · ${oName(T.owner)} · 수비 ${known?fmt(T.troops):'?'} · 성벽 Lv${T.b.wall}${known&&fortText(T)?' · '+fortText(T):''}${T.wallDmg?` (손상 ${Math.round(T.wallDmg*100)}%)`:''}</p>

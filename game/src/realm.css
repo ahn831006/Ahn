@@ -135,3 +135,45 @@ body:not(.inb):has(.realmBar) #log div{background:#0d1b1ceb;border-radius:2px;co
  .mapKey b{color:#ffdf9f}
  body:has(#side.expanded:not([hidden])) :is(.mapTools,.realmFlag,#log){visibility:hidden}
 }
+
+/* GPT · 국가 내정. 보급망별 비축량을 표시하고 성 목록만 스크롤한다. */
+#mbox:has(.adBoard){width:min(540px,100%);padding:16px;max-height:calc(100dvh - 36px);border-color:#9b804e;background:linear-gradient(145deg,#202a28,#101918 60%);display:flex;flex-direction:column}
+#mbox:has(.adBoard) .mbody{min-height:0;display:flex;flex-direction:column}
+#mbox:has(.adBoard) .mbtns{margin-top:8px}
+#mbox:has(.adBoard) .mbtns button{min-width:80px}
+.adBoard{min-height:0;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}
+.adBoard header,.adTop,.adStats,.adFood,.adNotes{display:flex;align-items:center;gap:7px}
+.adBoard header,.adBoard nav,.adBoard>small{flex:none}
+.adBoard header{color:#e3c78f;font-size:13px}
+.adBoard header span,.adFood b{margin-left:auto}
+.adBoard nav{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:4px}
+.adBoard nav button{min-height:44px;padding:5px 1px;font-size:13px;background:#0d1515;border:1px solid #73644480;color:#dfd3b9}
+.adBoard nav b{margin-left:4px;color:#f9d78f}
+.adBoard nav button[aria-pressed=true]{color:#231909;background:linear-gradient(#ffe1a2,#d8aa60);font-weight:700}
+.adBoard nav [aria-pressed=true] b{color:inherit}
+.adList{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:8px;grid-auto-rows:max-content;padding-right:2px}
+.adList p{text-align:center;color:#d9caa8;padding:20px 0}
+.adCity{--flag:#83c7ac;display:grid;gap:6px;border:1px solid #d2b57540;border-left:3px solid var(--flag);padding:10px 12px;white-space:normal;text-align:left;background:linear-gradient(100deg,#293833,#192422);width:100%}
+.adCity[data-level=urgent]{--flag:#ff9985;background:linear-gradient(100deg,#3e2924,#261f1a)}
+.adCity[data-level=watch]{--flag:#f4ca80;background:linear-gradient(100deg,#373124,#24231c)}
+.adTop b{font:800 18px var(--serif);color:#ffe2aa}
+.adTop small{padding:0 4px;border:1px solid #b89458;color:#f3cf91;border-radius:3px}
+.adTop span{margin-left:auto;font-size:12px;color:#e2d6c0}
+.adTop i{font:21px/1 serif;color:var(--sealGold)}
+.adStats,.adFood{justify-content:space-between;font-size:13px;color:#d7cebe}
+.adStats b{color:white;font-weight:600}
+.adFood{justify-content:flex-start;border-top:1px solid #cfba8633;padding-top:6px}
+.adFood .realmIcon{height:16px;width:16px;color:var(--sealGold)}
+.adNotes{flex-wrap:wrap;gap:4px;color:var(--flag);font-size:12px}
+.adNotes span{background:#100e0b66;padding:3px 5px;border-radius:3px}
+.adBoard>small{color:#cdbf9f;word-break:keep-all}
+@media(max-width:360px),(max-height:480px){
+ #mbox:has(.adBoard){padding:10px}
+ .adBoard{gap:6px}
+ .adCity{padding:7px 8px;gap:4px}
+ .adBoard nav button,.adFood,.adStats{font-size:12px}
+}
+@media(max-height:480px){
+ .adBoard header,.adBoard>small{display:none}
+ #mbox:has(.adBoard) h2{font-size:18px;margin-bottom:4px}
+}

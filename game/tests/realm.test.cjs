@@ -24,11 +24,13 @@ const file=pathToFileURL(resolve(__dirname,'../index.html')).href;
    const screen=await p.evaluate(()=>{
     const box=q=>document.querySelector(q).getBoundingClientRect();
     return [box('#log').right<=box('.mapTools').left,box('#rank').bottom<=innerHeight+1,
+      box('#rank nav').bottom<=innerHeight+1,box('.mapKey').height===0,
       box('#side').bottom<=box('#rank').top+1,box('#bEnd').right<=innerWidth,
       box('.marchList').bottom<=box('#rank').top+1];
    });
    assert.ok(screen.every(Boolean),[width,...screen].join(' '));
    await tap('#mAll');
+   assert.equal(await p.isVisible('.mapKey'),width<height);
    const pts=await p.evaluate(()=>{
     const {W,camW:c}=__game;
     return W.cities.map(t=>({x:(t.x-c.x)*c.z+innerWidth/2,y:(t.y-c.y)*c.z+innerHeight/2}));

@@ -128,7 +128,7 @@ body:not(.inb):has(.realmBar) #log div{background:#0d1b1ceb;border-radius:2px;co
 }
 @media(max-height:600px){body:not(.inb):has(.realmBar) #side~#log{width:min(calc(100% - 115px),315px)}.mapTools{grid-template-columns:repeat(2,38px);gap:5px}#side[data-city]{--headHeight:53px}#side[data-city] .grid2{padding:6px 0}.realmBar{height:48px}}
 
-.mapKey{display:none;pointer-events:none}
+#rank .mapKey{display:none;pointer-events:none}
 @media(orientation:portrait){
  body:has(#side[hidden]) .mapKey{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--hNav) + 16px);display:flex;gap:4vw;background:#0a1a1de6;color:#f2e9d2;border:1px solid var(--edgeInk);border-radius:5px;padding:10px 12px;white-space:nowrap;font-size:12px}
  .mapKey i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:6px}

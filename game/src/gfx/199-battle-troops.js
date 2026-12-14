@@ -48,7 +48,7 @@ function facingOf(u){const r=RIGS.get(u);if(r&&r.lookAt&&(r.lookAt[0]||r.lookAt[
 function rigOf(u){let r=RIGS.get(u);if(!r){r=mkRig(u);RIGS.set(u,r)}return r}
 function mkRig(u){
  const [ax,ay]=unitPoint(u),slots=formOf(u),n=slots.length;
- const r={kind:solKindOf(u),n,ax,ay,pax:ax,pay:ay,spd:0,state:'idle',flash:0,kx:0,ky:0,alpha:1,deadT:u.dead?-1:0,big:false,dir:[0,0],atkT:0,ph:Math.random()*6,art:heroArt(u),sol:[]};
+ const r={kind:solKindOf(u),n,ax,ay,pax:ax,pay:ay,spd:0,state:'idle',flash:0,kx:0,ky:0,alpha:1,deadT:u.dead?-1:0,big:false,dir:[0,0],F:[32,16],face:1,atkT:0,ph:Math.random()*6,art:heroArt(u),sol:[]};
  for(let i=0;i<n;i++)r.sol.push({i,slot:i,x:ax,y:ay,ph:Math.random(),st:'idle',a:1,z:0,vz:0,vx:0,vy:0,rot:0,fd:1,face:1,mv:false,t:0,gone:u.dead,born:0,init:true});
  return r}
 const liveSol=r=>r.sol.filter(m=>!m.gone&&m.st!=='dead'&&m.st!=='fly');
@@ -69,7 +69,7 @@ function rigStep(u,r,s){
  if(L.length>want){let n=L.length-want;const pool=L.slice();while(n-->0&&pool.length){const m=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
    if(!fxOn()||!r.shown){m.gone=true}else if(r.big){m.st='fly';m.vx=r.dir[0]*rr(40,110)+rr(-20,20);m.vy=r.dir[1]*rr(20,55)+rr(-14,14);m.vz=rr(90,170);m.rv=rr(-9,9)}else{m.st='dead';m.t=0;m.fd=r.dir[0]<0?-1:1}}
   liveSol(r).sort((a,b)=>a.slot-b.slot).forEach((m,i)=>m.slot=i)}
- else if(L.length<want&&!u.dead){const used=new Set(L.map(m=>m.slot));for(const m of r.sol){if(liveSol(r).length>=want)break;if(!m.gone)continue;let sl=0;while(used.has(sl))sl++;used.add(sl);
+ else if(L.length<want&&!u.dead){const used=new Set(L.map(m=>m.slot));for(const m of r.sol){if(liveSol(r).length>=want)break;if(!m.gone&&m.st!=='dead'&&m.st!=='fly')continue;let sl=0;while(used.has(sl))sl++;used.add(sl);
    Object.assign(m,{gone:false,st:'idle',slot:sl,a:m.init?1:0,born:m.init?0:.35,z:0,rot:0,init:false,x:ax+slotX(sl),y:ay+slotY(sl)})}}
  function slotX(sl){const q=formOf(u)[sl]||[0,0];return q[0]*F[0]+q[1]*Rv[0]}
  function slotY(sl){const q=formOf(u)[sl]||[0,0];return q[0]*F[1]+q[1]*Rv[1]}
@@ -111,8 +111,10 @@ function drawHero(c,u,r,x,y,dim){
  const A=r.art,run=r.state==='run'||r.spd>20,atk=r.atkT>0,pose=run||atk?A.mv:A.st;
  const bob=run?Math.abs(Math.sin(r.ph))*(A.mounted?2.2:1.6):Math.sin(r.ph)*.5;
  const lean=atk?-.16*Math.sin(Math.min(1,r.atkT/.26)*Math.PI)*r.face:run?-.04*r.face:0;
+ const gone=u.dead?1-r.alpha:0,gx=u.routed?-r.F[0]*gone*1.1:r.dir[0]*gone*15,gy=u.routed?-r.F[1]*gone*1.1:r.dir[1]*gone*7;
+ x+=gx;y+=gy;
  c.fillStyle=`rgba(0,0,0,${.3*r.alpha*dim})`;c.beginPath();c.ellipse(x,y+1,A.h*.3,A.h*.1,0,0,7);c.fill();
- drawFigure(c,pose.img,pose.sx,pose.sy,pose.sw,x,y-bob,A.h,r.face>0,r.alpha*dim,lean,r.flash*.8)}
+ drawFigure(c,(u.routed?A.mv:pose).img,(u.routed?A.mv:pose).sx,(u.routed?A.mv:pose).sy,(u.routed?A.mv:pose).sw,x,y-bob,A.h,u.routed?r.face<0:r.face>0,r.alpha*dim,lean+(u.dead&&!u.routed?gone*.45*(r.dir[0]<0?-1:1):0),r.flash*.8)}
 // 군기의 깃대. 깃발(이름표)은 모든 부대 그림 위에 따로 그린다 (drawPlate)
 const BANNER_Y=52; // 발에서 깃발 아래쪽까지의 높이
 function drawFlag(c,u,r,x,y,dim){
@@ -124,6 +126,7 @@ function drawUnitBase(c,u,r,dim){
  c.save();c.translate(x,y);c.scale(1,.5);c.globalAlpha=r.alpha*dim;
  const g=c.createRadialGradient(0,0,3,0,0,31);g.addColorStop(0,`rgba(${col},.3)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,31,0,7);c.fill();
  c.strokeStyle=sel?'#ffe594':`rgba(${col},.72)`;c.lineWidth=sel?2.4+Math.sin(ST.t/150)*.8:1.3;c.beginPath();c.arc(0,0,sel?27+Math.sin(ST.t/150)*1.2:25,0,7);c.stroke();
+ if(r.F){const fa=Math.atan2(r.F[1]*2,r.F[0]);c.strokeStyle=sel?'#fff3c4':`rgba(${col},1)`;c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.arc(0,0,sel?27:25,fa-.42,fa+.42);c.stroke();c.lineCap='butt'}
  if(u.defend){c.strokeStyle='rgba(150,210,255,.85)';c.lineWidth=2.2;c.setLineDash([5,4]);c.beginPath();c.arc(0,0,29.5,0,7);c.stroke();c.setLineDash([])}
  c.restore()}
 // 기절: 머리 위를 도는 별

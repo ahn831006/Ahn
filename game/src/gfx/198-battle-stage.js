@@ -2,7 +2,7 @@
    연출 시계, 카메라 연출, 효과(먼지·불꽃·베기·화살·숫자·낙뢰·용), 화면 전체 효과(섬광·필살기 컷인·차례 띠).
    이 파일의 어떤 것도 전투 규칙이나 규칙용 난수(rnd)를 건드리지 않는다. 효과의 무작위는 Math.random 만 쓴다.
    좌표는 전장 좌표(iso() 가 돌려주는 값)다. 보이지 않는 칸에서는 효과를 만들지 않는다(안개 속 적 위치 보호). */
-const ST={t:0,last:0,hitstop:0,slow:0,skip:false,shake:0,punch:0,flash:0,flashC:'#fff',dark:0,dk:0,cut:null,banner:null,cutSeen:new Set(),
+const ST={t:0,last:0,hitstop:0,slow:0,skip:false,shake:0,punch:0,flash:0,flashC:'#fff',dark:0,dk:0,cut:null,banner:null,cutSeen:new Set(),focus:[],fk:0,
  parts:[],texts:[],rings:[],slashes:[],arrows:[],stamps:[],bolts:[],ribbons:[],cracks:[],waiters:[],frames:[]};
 const rr=(a,b)=>a+Math.random()*(b-a);
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -13,7 +13,7 @@ const backOut=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,
 // 연출을 실제로 보여 주는가. 연출 끔·움직임 줄이기·시뮬레이션·건너뛰기 중에는 보여 주지 않는다
 const fxOn=()=>!SIM.fast&&!ST.skip&&effectsOn();
 function stageReset(){for(const k of['parts','texts','rings','slashes','arrows','stamps','bolts','ribbons','cracks'])ST[k].length=0;
- ST.hitstop=ST.slow=ST.shake=ST.punch=ST.flash=ST.dark=ST.dk=0;ST.cut=null;ST.banner=null;ST.skip=false;ST.cutSeen=new Set();CAMFX.on=false;CAMFX.saved=null;
+ ST.hitstop=ST.slow=ST.shake=ST.punch=ST.flash=ST.dark=ST.dk=ST.fk=0;ST.focus=[];ST.cut=null;ST.banner=null;ST.skip=false;ST.cutSeen=new Set();CAMFX.on=false;CAMFX.saved=null;
  const w=ST.waiters.splice(0),f=ST.frames.splice(0);w.forEach(x=>x.r());f.forEach(r=>r())}
 /* ---- 연출 시계: 타격 멈춤(hitstop) 동안에는 시간이 흐르지 않아 움직임 전체가 잠깐 멎는다 ---- */
 // 연출 시간으로 ms 만큼 기다린다. 화면이 그려지지 않는 상황(탭이 가려짐)에서도 멈추지 않도록 실제 시간 상한을 둔다
@@ -51,6 +51,9 @@ function camStep(dt){
 function camFocus(x0,y0,x1,y1,zoom=1.12){
  const a=iso(x0,y0,T(x0,y0).h),b=iso(x1,y1,T(x1,y1).h);const z=clamp(Math.max(camB.z,camHome())*zoom,camB.z,2.3);
  const [cx,cy]=camAim((a[0]+b[0])/2,(a[1]+b[1])/2,z);camGo(cx,cy,z)}
+// 조명: 맞붙은 부대만 밝게 두고 나머지 전장을 살짝 어둡게 한다(빽빽한 전열에서도 누가 싸우는지 보이게)
+function focusOn(...us){if(fxOn())ST.focus=[...new Set([...ST.focus,...us.filter(Boolean)])]}
+function focusOff(){ST.focus=[]}
 /* ---- 보이는 칸인가 ---- */
 const seenTile=(x,y)=>inB(Math.round(x),Math.round(y))&&!!B.vis[Math.round(y)*B.N+Math.round(x)];
 /* ---- 효과 만들기 (전장 좌표) ---- */
@@ -89,7 +92,7 @@ function stageStep(){
  for(let i=ST.waiters.length-1;i>=0;i--){const w=ST.waiters[i];if(w.done||ST.t>=w.t||ST.skip){ST.waiters.splice(i,1);w.r()}}
  const fr=ST.frames.splice(0);for(const f of fr)f();
  camStep(dt||16);
- ST.shake=Math.max(0,ST.shake-s*2.4);ST.punch=Math.max(0,ST.punch-s*.6);ST.flash=Math.max(0,ST.flash-s*3.4);ST.dk=lerp(ST.dk,ST.dark,1-Math.pow(.002,s));
+ ST.shake=Math.max(0,ST.shake-s*2.4);ST.punch=Math.max(0,ST.punch-s*.6);ST.flash=Math.max(0,ST.flash-s*3.4);ST.dk=lerp(ST.dk,ST.dark,1-Math.pow(.002,s));ST.fk=lerp(ST.fk,ST.focus.length&&fxOn()?1:0,1-Math.pow(.0015,Math.max(s,.016)));
  const step=(arr,f)=>{for(let i=arr.length-1;i>=0;i--){const p=arr[i];p.t+=s;if(p.t<0)continue;if(f)f(p);if(p.t>=(p.life||p.dur))arr.splice(i,1)}};
  step(ST.parts,p=>{p.x+=p.vx*s;p.y+=p.vy*s;if(p.k==='dust'||p.k==='smoke'){p.vx*=.94;p.vy*=.96}else if(p.k==='spark'){p.vy+=300*s}else if(p.k==='deb'){p.vy+=p.g*s}else if(p.k==='ember'){p.vx+=rr(-40,40)*s}else if(p.k==='leaf'){p.vx+=Math.sin(ST.t/200+p.ph)*40*s}});
  step(ST.texts,p=>{p.y+=p.vy*s;p.vy*=.9});step(ST.rings);step(ST.slashes);step(ST.stamps);step(ST.bolts);step(ST.ribbons);step(ST.cracks);
@@ -171,4 +174,5 @@ function drawCut(c,q){
  const pop=t<.3?1:1+Math.max(0,.5-(t-.3)*5)*.22;c.save();c.translate(tx,y+bandH/2+fs*.16);c.scale(pop,pop);c.font=`900 ${Math.round(fs)}px "Noto Serif KR",serif`;c.lineWidth=fs*.13;c.strokeStyle='rgba(6,6,4,.9)';c.strokeText(q.title,0,0);const tg=c.createLinearGradient(0,-fs/2,0,fs/2);tg.addColorStop(0,'#fff6cf');tg.addColorStop(1,'#e2b54b');c.fillStyle=tg;c.fillText(q.title,0,0);c.restore();
  if(!q.short&&t>.25){c.font='600 11px "Noto Sans KR",sans-serif';c.fillStyle='rgba(244,236,217,.6)';c.fillText('화면을 누르면 건너뜁니다',VW/2,y+bandH+sk+16)}
  c.restore()}
-expose({get stage(){return{t:ST.t,skip:ST.skip,cut:!!ST.cut,banner:!!ST.banner,parts:ST.parts.length,texts:ST.texts.map(t=>t.txt),camAuto:CAMFX.on}}});
+// 시험용: 지금 연출 상태
+expose({get stage(){return{t:ST.t,on:fxOn(),cut:!!ST.cut,cutShort:!!(ST.cut&&ST.cut.short),banner:ST.banner?ST.banner.txt:'',parts:ST.parts.length,arrows:ST.arrows.length,texts:ST.texts.map(t=>({txt:t.txt,x:t.gx,y:t.gy,kind:t.kind})),camAuto:CAMFX.on,camSaved:!!CAMFX.saved,hitstop:ST.hitstop>0}}});

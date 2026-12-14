@@ -36,7 +36,7 @@ function centerAt(x,y){
 // 바로 옮긴다(배치·화면 회전·사람이 고른 부대)
 function centerOn(x,y){const [cx,cy]=centerAt(x,y);camB.x=cx;camB.y=cy;clampCam()}
 // 부드럽게 옮긴다(상대 차례의 움직임을 따라갈 때)
-function panTo(x,y){const [cx,cy]=centerAt(x,y);camGo(cx,cy,camB.z)}
+function panTo(x,y){const [px,py]=tileP(x,y),[cx,cy]=camAim(px,py-14,camB.z);camGo(cx,cy,camB.z)}
 const panWait=()=>fxOn()&&CAMFX.on?vwait(240):Promise.resolve();
 function onScreen(x,y){const s=iso(x,y,0);const px=(s[0]-camB.x)*camB.z+VW/2,py=(s[1]-camB.y)*camB.z+VH/2;if(portrait()){const f=fieldBox();return px>38&&px<VW-38&&py>f.top+98&&py<f.bot-22}
  return px>80&&px<VW-80&&py>90&&py<VH-120}
@@ -72,7 +72,7 @@ async function lunge(a,tx,ty,hit=0,look=null){
  const ra=rigOf(a),rt=target?rigOf(target):null,from=unitPoint(a),to=tileP(tx,ty);
  const ranged=['arc','str','heal'].includes(a.cls),mounted=a.cls==='cav',dx=tx-a.x,dy=ty-a.y;
  const ang=Math.atan2(to[1]-from[1],to[0]-from[0]),col=look?`rgb(${look.c1})`:'#fff1c9';
- camSave();camFocus(a.x,a.y,tx,ty,1.1);
+ camSave();camFocus(a.x,a.y,tx,ty,1.1);focusOn(a,target);
  if(ranged){
   ra.atkT=.5;await vwait(130);
   volley(a,ra,from,target&&target.ox?unitPoint(target):to);
@@ -111,7 +111,7 @@ async function settle(...us){
  if(back.length&&fxOn()){const s=back.map(u=>[u,u.ox,u.oy]);await vwait(150);
   await tween(240,k=>{for(const [u,ox,oy] of s){u.ox=ox*(1-k);u.oy=oy*(1-k)}},easeIO)}
  for(const u of us)if(u){u.ox=0;u.oy=0;const r=RIGS.get(u);if(r)r.lookAt=null}
- camRestore();
+ focusOff();camRestore();
 }
 // 피해를 입는 순간(규칙의 hurt 가 부른다): 번쩍임, 밀려남, 불꽃, 타격 멈춤, 화면 흔들림. 병사가 쓰러지는 것은 부대 그림이 병력에 맞춰 스스로 한다
 function hitFx(d,n,src,seen){
@@ -170,10 +170,10 @@ async function skillIntro(u){
  if(!shownUnit(u))return null;
  const look=skillLook(u),short=ST.cutSeen.has(u.id),[x,y]=unitPoint(u);ST.cutSeen.add(u.id);
  camSave();const z=clamp(Math.max(camB.z,camHome())*1.12,camB.z,2.3),[cx,cy]=camAim(x,y-20,z);camGo(cx,cy,z);
- ST.dark=.38;fxRing(x,y,36,`rgb(${look.c1})`,3,.55);fxRing(x,y,52,`rgb(${look.c1})`,2,.7,.12);fxGlow(x,y-20,46,look.c1,.6);rigOf(u).atkT=.5;
+ focusOn(u);fxRing(x,y,36,`rgb(${look.c1})`,3,.55);fxRing(x,y,52,`rgb(${look.c1})`,2,.7,.12);fxGlow(x,y-20,46,look.c1,.6);rigOf(u).atkT=.5;
  ST.cut={t:0,life:short?.66:1.28,short,name:u.name,title:u.sk.name,col:look.col,art:cutArt(u)};
  await vwait(short?560:1140,'cut');
- ST.dark=.2;return look}
+ return look}
 function skipCutNow(){if(!ST.cut)return false;ST.cut=null;ST.waiters.filter(w=>w.tag==='cut').forEach(w=>w.r());return true}
 async function skillOutro(u){
  if(fxOn()){await vwait(430);ST.dark=0;await settle(u)}else{ST.dark=0;await sleep(500);await settle(u)}}
@@ -181,7 +181,7 @@ async function skillOutro(u){
 async function castSelf(u,look,tiles){
  if(!look){await sleep(250);return}
  const [x,y]=unitPoint(u),rad=(u.sk.r+.55)*34,col=`rgb(${look.c1})`,r=rigOf(u);r.atkT=.7;
- const foes=tiles.filter(([a,b])=>{const o=unitAt(a,b);return o&&foe(o,u)&&unitVisible(o)});
+ const foes=tiles.filter(([a,b])=>{const o=unitAt(a,b);return o&&foe(o,u)&&unitVisible(o)});focusOn(...foes.map(([a,b])=>unitAt(a,b)));
  if(look.fx==='roar'){for(let i=0;i<3;i++)fxRing(x,y,rad*(1+i*.12),col,4-i,.5,i*.09);for(let i=0;i<9;i++)fxCrack(x,y,i/9*6.283+rr(-.2,.2),rad*.8);fxDust(x,y,12,2);shake(.5);punch(.03)}
  else if(look.fx==='whirl'){for(let i=0;i<8;i++){const a=i/8*6.283;fxSlash(x+Math.cos(a)*rad*.62,y-16+Math.sin(a)*rad*.31,a+1.57,54,col,.26,i*.028)}fxRing(x,y,rad,col,3,.4,.1);fxSparks(x,y-16,22,0,'#fff0c0',3.2);if(look.ember)for(const [a,b] of tiles){const [px,py]=tileP(a,b);fxFlame(px,py,4,1);fxEmber(px,py,3)}shake(.42)}
  else if(look.fx==='quake'){for(let i=0;i<13;i++)fxCrack(x,y,i/13*6.283+rr(-.2,.2),rad*.9);fxRing(x,y,rad,col,5,.55);fxRing(x,y,rad*.7,'#ffffff',2,.4,.1);for(const [a,b] of tiles){if(!seenTile(a,b))continue;const [px,py]=tileP(a,b);fxDebris(px,py,3);fxDust(px,py,2,1.3)}flash(.22,col);shake(.6);punch(.035)}
@@ -198,7 +198,7 @@ async function castLine(u,look,tiles){
  const at=k=>{let d=k*len;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const q=seg[i]?Math.min(1,d/seg[i]):1;return[lerp(pts[i][0],pts[i+1][0],q),lerp(pts[i][1],pts[i+1][1],q)]}d-=seg[i]}return pts[pts.length-1]};
  const rb={pts:[pts[0]],c1:look.c1,c2:look.c2||'255,255,255',t:0,hold:.5,life:.95,w:look.fx==='arrow'?.45:look.fx==='charge'?.8:1,wob:look.fx==='dragon'?3.6:0,head:look.fx==='dragon'};ST.ribbons.push(rb);
  const ang=Math.atan2(pts[pts.length-1][1]-pts[0][1],pts[pts.length-1][0]-pts[0][0]),last=seen[seen.length-1];let hitI=0;
- camFocus(u.x,u.y,last[0],last[1],1);
+ camFocus(u.x,u.y,last[0],last[1],1);focusOn(...seen.map(([a,b])=>unitAt(a,b)).filter(o=>o&&unitVisible(o)));
  if(look.fx==='charge')r.state='run';
  await tween(look.fx==='arrow'?210:look.fx==='charge'?300:400,k=>{const p=at(k);rb.pts.push(p);rb.t=Math.min(rb.t,.1);
   if(look.fx==='charge'){u.ox=(last[0]-u.x)*k;u.oy=(last[1]-u.y)*k;fxDust(p[0],p[1]+17,1,1.5)}
@@ -209,7 +209,7 @@ async function castLine(u,look,tiles){
 async function castArea(u,look,tiles,tx,ty){
  const seen=tiles.filter(([a,b])=>seenTile(a,b));
  if(!fxOn()||!seen.length){await sleep(300);return}
- const lk=look||skillLook(u),c=tileP(tx,ty);if(look)rigOf(u).atkT=.7;
+ const lk=look||skillLook(u),c=tileP(tx,ty);if(look)rigOf(u).atkT=.7;focusOn(...seen.map(([a,b])=>unitAt(a,b)).filter(o=>o&&unitVisible(o)));
  const [cx,cy]=camAim(c[0],c[1]-10,camB.z);camSave();camGo(cx,cy,camB.z);await vwait(150);
  if(lk.fx==='storm'){ST.dark=.45;seen.forEach(([a,b],i)=>{const p=tileP(a,b);setTimeout(()=>{if(fxOn()){fxBolt(p[0],p[1],lk.c1,170);fxRing(p[0],p[1],26,`rgb(${lk.c1})`,2,.3)}},i*38)});await vwait(210);flash(.4,'#e8dcff');shake(.55)}
  else{if(lk.wind)for(let i=0;i<10;i++)fxArrow(c[0]+140+rr(-30,30),c[1]-70+rr(-60,60),c[0]-60+rr(-40,40),c[1]+rr(-40,40),4,rr(.3,.45),i*.02,'orb','#ffd9a0');
@@ -221,5 +221,5 @@ async function castArea(u,look,tiles,tx,ty){
 // 낙뢰 (토벌전 장각)
 function boltFx(o){if(!fxOn()||!unitVisible(o))return;const p=unitPoint(o);fxBolt(p[0],p[1],'255,240,150',190);flash(.3,'#fff6c8');shake(.35)}
 // 시험·촬영용
-expose({centerOn,panTo,doSkill:(u,x,y)=>doSkill(u,x,y),settle,skillLook,
+expose({centerOn,panTo,doSkill:(u,x,y)=>doSkill(u,x,y),settle,skillLook,get labelBoxes(){return plates.map(p=>({id:p.u.id,x:p.x-p.w/2,y:p.top,w:p.w,h:p.h}))},
  rigInfo:u=>{const r=rigOf(u);return{n:r.n,live:liveSol(r).length,shown:!!r.shown,state:r.state,alpha:r.alpha,kind:r.kind}}});

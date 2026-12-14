@@ -315,8 +315,8 @@ function drawHL(c,x,y,k,get){
 let fogImg=null;
 function fogTile(){
  if(fogImg)return fogImg;const t=document.createElement('canvas');t.width=136;t.height=72;const c=t.getContext('2d');c.setTransform(2,0,0,2,68,36);
- diamond(c,0,0);c.fillStyle='#1b2729';c.fill();c.strokeStyle='#1b2729';c.lineWidth=.9;c.stroke();
- diamond(c,0,0);c.strokeStyle='rgba(150,190,185,.07)';c.lineWidth=.6;c.stroke();
+ diamond(c,0,0);const g=c.createLinearGradient(-20,-12,20,12);g.addColorStop(0,'#263a3c');g.addColorStop(1,'#1e3033');c.fillStyle=g;c.fill();c.strokeStyle='#22363a';c.lineWidth=.9;c.stroke();
+ diamond(c,0,0);c.strokeStyle='rgba(170,210,205,.09)';c.lineWidth=.6;c.stroke();
  return fogImg=t}
 let OCC=new Set();
 function drawBattle(){
@@ -376,6 +376,12 @@ function drawBattle(){
   while(fi<figs.length&&Math.round(figs[fi].d)<=d)figs[fi++].f();
  }
  while(fi<figs.length)figs[fi++].f();
+ // 맞붙은 부대에 조명: 전장을 살짝 어둡게 덮고 그 부대들만 다시 그린다
+ if(ST.fk>.02){
+  c.save();c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=`rgba(4,8,10,${.44*ST.fk})`;c.fillRect(0,0,VW,VH);c.restore();
+  const ff=[];for(const u of ST.focus){const r=RIGS.get(u);if(r&&r.shown&&B.units.includes(u)){drawUnitBase(c,u,r,1);unitFigures(c,u,r,ff)}}
+  ff.sort((a,b)=>a.y-b.y);for(const f of ff)f.f();
+ }
  // 4) 이름표, 공중 효과, 글자
  plates=[];const ps=clamp(1.5/camB.z,.86,1.14);
  for(const u of live.sort((a,b)=>unitPoint(a)[1]-unitPoint(b)[1])){const r=rigOf(u);drawPlate(c,u,r,ps);if(u.stun>0)drawStun(c,u,r)}

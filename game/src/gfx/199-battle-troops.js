@@ -1,4 +1,5 @@
-/* ---- 전투 부대 그리기 rev1 (전투 화면 전면 개선) ----
+/* ---- 전투 부대 그리기 rev2 (전투 화면 전면 개선) ----
+   rev2 (2차 개선): 진영 색 테두리, 좁힌 대열, 이웃 부대가 붙으면 대열을 더 모음, 방향별(4방향) 그림 연결 준비(HERO_SHEETS · SOLDIER_SHEETS)
    한 부대 = 장수 1명 + 병사 대열. 병사 수는 남은 병력 비율을 따르고, 장수가 움직이면 병사가 뒤따른다.
    그림 상태(RIGS)는 화면용이다. 부대 데이터에 넣지 않으므로 저장되지 않고 규칙에도 영향을 주지 않는다.
    병사 그림: battle-soldiers.webp (4×4, 160px, 오른쪽을 봄. 0행 보병 · 1행 붉은 보병 · 2행 기병 · 3행 궁병)
@@ -24,13 +25,50 @@ function tintSoldiers(side){
  return cv2}
 function solSheet(side){if(!solImg.naturalWidth)return null;return SOLSHEET[side]||(SOLSHEET[side]=tintSoldiers(side))}
 // 병사 종류: 그림 줄, 동작별 칸, 키(전장 좌표), 발 구르는 빠르기, 걷는 빠르기(px/초)
-const SOLK={inf:{row:0,idle:[0],run:[1,2],atk:[3],h:24,rate:9,sp:92},cav:{row:2,idle:[0],run:[1,2],atk:[3],h:32,rate:12,sp:150},arc:{row:3,idle:[0],run:[2,3],atk:[1],h:24,rate:9,sp:92}};
+const SOLK={inf:{row:0,idle:[0],run:[1,2],atk:[3],h:22,rate:9,sp:92},cav:{row:2,idle:[0],run:[1,2],atk:[3],h:29,rate:12,sp:150},arc:{row:3,idle:[0],run:[2,3],atk:[1],h:22,rate:9,sp:92}};
 // 대열: [앞뒤, 좌우] (한 칸을 1로 본 값. 앞이 +). 앞줄부터 채운다
+// rev2: 대열이 자기 칸 안에 들어오게 좁혔다(옆 칸 부대와 병사가 섞이지 않게)
 const FORM={
- inf:[[.33,-.29],[.37,0],[.33,.29],[-.31,-.29],[-.35,0],[-.31,.29]],
- cav:[[.32,-.25],[.32,.25],[-.33,-.25],[-.33,.25]],
- arc:[[.33,-.29],[.37,0],[.33,.29],[-.32,-.17],[-.32,.17]],
- gd:[[.31,-.27],[.31,.27],[-.33,0]]};
+ inf:[[.29,-.24],[.32,0],[.29,.24],[-.27,-.24],[-.3,0],[-.27,.24]],
+ cav:[[.28,-.21],[.28,.21],[-.29,-.21],[-.29,.21]],
+ arc:[[.29,-.24],[.32,0],[.29,.24],[-.28,-.15],[-.28,.15]],
+ gd:[[.27,-.23],[.27,.23],[-.29,0]]};
+// 그림 둘레에 진영 색 테두리를 두른 사본. 빽빽한 전열에서도 병사와 장수가 한 명씩 구분된다. rad: 원본 그림 기준 굵기(px)
+const OUTLINE={p:'rgba(52,196,154,.8)',e:'rgba(236,88,68,.8)',a:'rgba(120,146,240,.8)'};
+function outlineSheet(img,color,rad){
+ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w)return null;
+ try{const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');
+  for(let i=0;i<12;i++){const a=i/12*6.283;x.drawImage(img,Math.cos(a)*rad,Math.sin(a)*rad)}
+  x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,w,h);x.globalCompositeOperation='source-over';x.drawImage(img,0,0);return o}catch(e){return null}}
+const SIDE_ART=new Map();
+function sideArt(img,side,rad){if(!img||!(img.naturalWidth||img.width))return img;let m=SIDE_ART.get(img);if(!m)SIDE_ART.set(img,m={});return m[side]||(m[side]=outlineSheet(img,OUTLINE[side],rad)||img)}
+/* ---- 방향별 그림 (4방향 그림 연결 준비 · docs/그래픽_요청.md A·B 규격) ----
+   그림 파일이 오면 game/assets/ 에 넣고 아래 표에 한 줄씩 적으면 된다. 표에 없는 장수·병종은 지금의 임시 그림을 쓴다.
+   한 장 = 가로 6칸 × 세로 2칸. 장수: 서 있기 2 · 이동 4 / 공격 3 · 피격 1 · 필살기 2. 병사: 서 있기 2 · 이동 4 / 공격 3 · 쓰러짐 2.
+   그림은 오른쪽을 본다. se = 화면 아래쪽을 보는 앞모습, ne = 화면 위쪽을 보는 뒷모습. 왼쪽은 뒤집어 쓴다. */
+// 적는 법(파일 이름 앞에 그림 표기 "asset" 과 쌍점을 붙인다. 여기 주석에 그대로 쓰면 빌드가 없는 파일을 찾으므로 풀어서 적는다):
+//   HERO_SHEETS:    guanyu:{se:'<asset표기>hero-guanyu-se.webp', ne:'<asset표기>hero-guanyu-ne.webp'},
+//   SOLDIER_SHEETS: inf:{se:'<asset표기>soldier-inf-se.webp', ne:'<asset표기>soldier-inf-ne.webp'},   (inf · cav · arc · guard)
+const HERO_SHEETS={};
+const SOLDIER_SHEETS={};
+const DIR_ART={hero:{},sol:{}};
+for(const [kind,tbl] of [['hero',HERO_SHEETS],['sol',SOLDIER_SHEETS]])for(const k in tbl)for(const d in tbl[k]){const im=new Image();im.src=tbl[k][d];(DIR_ART[kind][k]=DIR_ART[kind][k]||{})[d]=im}
+function setDirSheet(kind,key,dir,img){(DIR_ART[kind][key]=DIR_ART[kind][key]||{})[dir]=img}
+const DIR_FR={hero:{idle:[0,1],move:[2,3,4,5],attack:[6,7,8],hit:[9],skill:[10,11]},sol:{idle:[0,1],move:[2,3,4,5],attack:[6,7,8],fall:[9,10]}};
+const DIR_CELL={hero:54,sol:33}; // 한 칸을 전장에 그리는 높이. 규격의 인물 크기(장수 180/256, 병사 86/128)가 지금 그림과 같은 크기로 나온다
+// 바라보는 칸 방향 → 그림 방향과 좌우 뒤집기
+const dirOf=(fx,fy)=>({d:fx+fy>0?'se':'ne',flip:fx-fy<0});
+// 방향별 그림에서 한 칸을 고른다. k: 되풀이 동작은 흐른 칸 수, 한 번 하는 동작은 진행도 0~1. 한 방향만 있으면 그것으로 대신한다. 없으면 null
+function dirFrame(kind,key,dir,anim,k){
+ const S=DIR_ART[kind][key];if(!S)return null;const img=S[dir]||S.se||S.ne,w=img&&(img.naturalWidth||img.width);if(!w)return null;
+ const fr=DIR_FR[kind][anim]||DIR_FR[kind].idle,loop=anim==='idle'||anim==='move',i=fr[loop?Math.floor(Math.max(0,k))%fr.length:Math.min(fr.length-1,Math.floor(clamp(k,0,.999)*fr.length))],cw=w/6;
+ return{img,sx:i%6*cw,sy:Math.floor(i/6)*cw,sw:cw,cell:i,dir:S[dir]?dir:S.se?'se':'ne'}}
+// 방향별 병사 그림의 녹색 천(색상 95~145도)을 진영 색으로 바꾼 사본
+const DIR_TINT=new Map();
+function tintDir(img,side){let m=DIR_TINT.get(img);if(!m)DIR_TINT.set(img,m={});if(m[side])return m[side];
+ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,cv2=document.createElement('canvas');cv2.width=w;cv2.height=h;const x=cv2.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
+ try{const d=x.getImageData(0,0,w,h),a=d.data,T2=SIDE_HUE[side];for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;const [hh,ss,ll]=rgb2hsl(a[i],a[i+1],a[i+2]);if(hh<95||hh>145||ss<.25)continue;const [r,g,b]=hsl2rgb(T2.h,Math.max(ss,T2.s),ll);a[i]=r;a[i+1]=g;a[i+2]=b}x.putImageData(d,0,0)}catch(e){}
+ return m[side]=cv2}
 const solKindOf=u=>u.cls==='cav'?'cav':u.cls==='arc'?'arc':'inf';
 const formOf=u=>u.cls==='cav'?FORM.cav:u.cls==='arc'?FORM.arc:u.cls==='inf'?FORM.inf:FORM.gd;
 // 장수 그림. 움직이는 그림이 있는 장수: 관우 장비 조운 제갈량 유비 여포 화타 장각. 없으면 병종별 무명 장수 그림
@@ -41,7 +79,7 @@ function heroArt(u){
  const st=HERO_CELL[k]!=null?S(HERO_CELL[k]):k==='zhangjiao'?S(7):MARCH_CELL[k]!=null?M(MARCH_CELL[k]):S(gen);
  const mv=MARCH_CELL[k]!=null?M(MARCH_CELL[k]):HERO_CELL[k]!=null?S(HERO_CELL[k]):M(gen);
  const mounted=!!MOUNTED[k]||(HERO_CELL[k]==null&&MARCH_CELL[k]==null&&u.cls==='cav');
- return{st,mv,mounted,h:u.boss?50:mounted?48:40}}
+ return{st,mv,mounted,h:u.boss?50:mounted?46:38}}
 /* ---- 부대 그림 상태 ---- */
 let RIGS=new WeakMap();
 function facingOf(u){const r=RIGS.get(u);if(r&&r.lookAt&&(r.lookAt[0]||r.lookAt[1]))return r.lookAt;const fx=u.fdx??(u.side==='e'?1:-1),fy=u.fdy??0;return[fx,fy]}
@@ -58,7 +96,8 @@ function rigStep(u,r,s){
  const [ax,ay]=unitPoint(u);
  const jump=!r.shown||Math.hypot(ax-r.ax,ay-r.ay)>70;          // 순간 이동(배치·되돌리기·시험)이나 보이지 않는 동안에는 그대로 따라 붙는다
  r.spd=s>0&&!jump?lerp(r.spd,Math.hypot(ax-r.ax,ay-r.ay)/s,.4):0;r.pax=r.ax;r.pay=r.ay;r.ax=ax;r.ay=ay;
- r.flash=Math.max(0,r.flash-s*5);r.atkT=Math.max(0,r.atkT-s);
+ if(r.atkT>(r.atkSeen||0)+.001)r.atkMax=r.atkT; // 방금 시작한 공격·필살기 동작의 길이
+ r.flash=Math.max(0,r.flash-s*5);r.atkT=Math.max(0,r.atkT-s);r.atkSeen=r.atkT;
  r.kx*=Math.pow(.002,s);r.ky*=Math.pow(.002,s);if(Math.abs(r.kx)+Math.abs(r.ky)<.2)r.kx=r.ky=0;
  // 격파·붕괴: 병사가 흩어지고 장수가 물러나며 사라진다. 되살아나면(회생) 대열을 다시 세운다
  if(u.dead){if(!r.deadT){r.deadT=ST.t||1;rigRout(u,r)}r.alpha=r.deadT<0?0:Math.max(0,1-(ST.t-r.deadT)/750)}
@@ -71,8 +110,9 @@ function rigStep(u,r,s){
   liveSol(r).sort((a,b)=>a.slot-b.slot).forEach((m,i)=>m.slot=i)}
  else if(L.length<want&&!u.dead){const used=new Set(L.map(m=>m.slot));for(const m of r.sol){if(liveSol(r).length>=want)break;if(!m.gone&&m.st!=='dead'&&m.st!=='fly')continue;let sl=0;while(used.has(sl))sl++;used.add(sl);
    Object.assign(m,{gone:false,st:'idle',slot:sl,a:m.init?1:0,born:m.init?0:.35,z:0,rot:0,init:false,x:ax+slotX(sl),y:ay+slotY(sl)})}}
- function slotX(sl){const q=formOf(u)[sl]||[0,0];return q[0]*F[0]+q[1]*Rv[0]}
- function slotY(sl){const q=formOf(u)[sl]||[0,0];return q[0]*F[1]+q[1]*Rv[1]}
+ r.sq=lerp(r.sq??1,(r.crowd||0)>=2?.8:r.crowd===1?.9:1,jump?1:1-Math.pow(.01,s)); // 이웃 부대가 붙어 있으면 대열을 가운데로 모은다
+ function slotX(sl){const q=formOf(u)[sl]||[0,0];return(q[0]*F[0]+q[1]*Rv[0])*r.sq}
+ function slotY(sl){const q=formOf(u)[sl]||[0,0];return(q[0]*F[1]+q[1]*Rv[1])*r.sq}
  const K=SOLK[r.kind],run=r.state==='run'||r.spd>20;
  for(const m of r.sol){
   if(m.gone)continue;
@@ -94,27 +134,43 @@ function rigRout(u,r){
   else{m.st='fly';m.vx=r.dir[0]*rr(30,100)+rr(-30,30);m.vy=r.dir[1]*rr(15,50)+rr(-18,18);m.vz=rr(80,160);m.rv=rr(-9,9)}}
  if(shown){fxRing(r.ax,r.ay,62,u.side==='e'?'#ffb38a':'#ffe9a8',4,.55);fxDust(r.ax,r.ay,10,1.6);ST.slow=Math.max(ST.slow,240)}}
 /* ---- 그리기 ---- */
-function drawFigure(c,img,sx,sy,sw,x,y,h,flip,alpha=1,rot=0,add=0){
+function drawFigure(c,img,sx,sy,sw,x,y,h,flip,alpha=1,rot=0,add=0,foot=.95){
  if(!img||!(img.naturalWidth||img.width))return;const w=h;
- c.save();c.translate(x,y);if(rot){c.translate(0,-h*.3);c.rotate(rot);c.translate(0,h*.3)}if(flip)c.scale(-1,1);c.globalAlpha*=alpha;c.drawImage(img,sx,sy,sw,sw,-w/2,-h*.95,w,h);
- if(add>0){c.globalCompositeOperation='lighter';c.globalAlpha*=add;c.drawImage(img,sx,sy,sw,sw,-w/2,-h*.95,w,h)}
+ c.save();c.translate(x,y);if(rot){c.translate(0,-h*.3);c.rotate(rot);c.translate(0,h*.3)}if(flip)c.scale(-1,1);c.globalAlpha*=alpha;c.drawImage(img,sx,sy,sw,sw,-w/2,-h*foot,w,h);
+ if(add>0){c.globalCompositeOperation='lighter';c.globalAlpha*=add;c.drawImage(img,sx,sy,sw,sw,-w/2,-h*foot,w,h)}
  c.restore()}
+// 병사 그림(진영 색 + 테두리)을 화면에 그리는 크기에 가깝게 미리 줄여 둔다. 매 화면 큰 그림을 줄여 그리는 비용이 없어진다(rev2 · 최적화)
+const SOLSMALL={};
+function solSmall(side){
+ if(SOLSMALL[side])return SOLSMALL[side];const t=solSheet(side);if(!t)return null;
+ const o=sideArt(t,side,3.4),w=o.width||o.naturalWidth,sm=document.createElement('canvas');sm.width=sm.height=w/2;const x=sm.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(o,0,0,w/2,w/2);
+ return SOLSMALL[side]=sm}
 function drawSoldier(c,u,r,m,dim){
- const K=SOLK[r.kind],sheet=solSheet(u.side);if(!sheet||m.gone)return;
- const down=m.st==='dead'||m.st==='fly';const seq=down?K.idle:(r.atkT>0&&!m.mv)?K.atk:m.mv?K.run:K.idle;const fr=seq[Math.floor(m.ph)%seq.length];
- const bob=down?0:(m.mv?Math.abs(Math.sin(m.ph*3.1))*1.3:Math.sin(ST.t/520+m.ph*6)*.4);
- const hop=r.atkT>0&&!down?Math.sin(Math.min(1,r.atkT/.22)*Math.PI)*2.2:0;
- const yy=m.y-bob-(m.z||0),xx=m.x+hop*m.face;
+ const K=SOLK[r.kind];if(m.gone)return;
+ const down=m.st==='dead'||m.st==='fly',atk=r.atkT>0&&!m.mv&&!down;
+ const bob=down?0:(m.mv?Math.abs(Math.sin(m.ph*3.1))*1.2:Math.sin(ST.t/520+m.ph*6)*.35);
+ const hop=atk?Math.sin(Math.min(1,r.atkT/.22)*Math.PI)*2:0,yy=m.y-bob-(m.z||0),xx=m.x+hop*m.face;
  if(m.st!=='dead'){c.fillStyle=`rgba(0,0,0,${.26*m.a*dim})`;c.beginPath();c.ellipse(m.x,m.y+.5,K.h*.27,K.h*.095,0,0,7);c.fill()}
- drawFigure(c,sheet,fr*160,K.row*160,160,xx,yy,K.h,m.face<0,m.a*dim*(m.st==='dead'?.85:1),m.rot||0,down?0:r.flash*.85)}
+ // 방향별 그림이 등록되어 있으면 그것을 쓴다
+ const [fx,fy]=facingOf(u),D=dirOf(fx,fy),df=dirFrame('sol',u.cls==='str'||u.cls==='heal'?'guard':r.kind,D.d,down?'fall':atk?'attack':m.mv?'move':'idle',down?Math.min(.99,(m.t||0)/.3+.5):atk?1-r.atkT/.36:m.mv?m.ph:ST.t/700+m.ph);
+ if(df){drawFigure(c,sideArt(tintDir(df.img,u.side),u.side,2.6),df.sx,df.sy,df.sw,xx,yy,DIR_CELL.sol,m.mv?m.face<0:D.flip,m.a*dim*(m.st==='dead'?.85:1),down?m.rot||0:0,down?0:r.flash*.85,.91);return}
+ const sheet=solSmall(u.side);if(!sheet)return;const q=sheet.width/4;
+ const seq=down?K.idle:atk?K.atk:m.mv?K.run:K.idle,fr=seq[Math.floor(m.ph)%seq.length];
+ drawFigure(c,sheet,fr*q,K.row*q,q,xx,yy,K.h*(r.sq<.86?.95:1),m.face<0,m.a*dim*(m.st==='dead'?.85:1),m.rot||0,down?0:r.flash*.85)}
 function drawHero(c,u,r,x,y,dim){
- const A=r.art,run=r.state==='run'||r.spd>20,atk=r.atkT>0,pose=run||atk?A.mv:A.st;
+ const A=r.art,run=r.state==='run'||r.spd>20,atk=r.atkT>0,pose=run||atk||u.routed?A.mv:A.st;
  const bob=run?Math.abs(Math.sin(r.ph))*(A.mounted?2.2:1.6):Math.sin(r.ph)*.5;
  const lean=atk?-.16*Math.sin(Math.min(1,r.atkT/.26)*Math.PI)*r.face:run?-.04*r.face:0;
- const gone=u.dead?1-r.alpha:0,gx=u.routed?-r.F[0]*gone*1.1:r.dir[0]*gone*15,gy=u.routed?-r.F[1]*gone*1.1:r.dir[1]*gone*7;
- x+=gx;y+=gy;
+ // 쓰러질 때는 맞은 쪽으로 밀려나고, 붕괴하면 등을 돌려 달아난다
+ const gone=u.dead?1-r.alpha:0;x+=u.routed?-r.F[0]*gone*1.1:r.dir[0]*gone*15;y+=u.routed?-r.F[1]*gone*1.1:r.dir[1]*gone*7;
  c.fillStyle=`rgba(0,0,0,${.3*r.alpha*dim})`;c.beginPath();c.ellipse(x,y+1,A.h*.3,A.h*.1,0,0,7);c.fill();
- drawFigure(c,(u.routed?A.mv:pose).img,(u.routed?A.mv:pose).sx,(u.routed?A.mv:pose).sy,(u.routed?A.mv:pose).sw,x,y-bob,A.h,u.routed?r.face<0:r.face>0,r.alpha*dim,lean+(u.dead&&!u.routed?gone*.45*(r.dir[0]<0?-1:1):0),r.flash*.8)}
+ const fall=u.dead&&!u.routed?gone*.45*(r.dir[0]<0?-1:1):0;
+ // 방향별 그림이 등록되어 있으면 그것을 쓴다(바라보는 쪽에 따라 앞모습·뒷모습, 동작별 칸)
+ const [fx,fy]=u.routed?[-facingOf(u)[0],-facingOf(u)[1]]:facingOf(u),D=dirOf(fx,fy),anim=atk?((r.atkMax||0)>=.6?'skill':'attack'):r.flash>.45?'hit':run||u.routed?'move':'idle';
+ const df=dirFrame('hero',typeof artKey==='function'?artKey(u):null,D.d,anim,anim==='attack'||anim==='skill'?1-r.atkT/Math.max(.36,r.atkMax||.36):anim==='move'?r.ph/1.6:ST.t/650);
+ r.shownArt=df?{dir:df.dir,flip:D.flip,anim,cell:df.cell}:{dir:'side',flip:r.face>0,anim:run||atk?'move':'idle'};
+ if(df){drawFigure(c,sideArt(df.img,u.side,3.6),df.sx,df.sy,df.sw,x,y-bob,DIR_CELL.hero,D.flip,r.alpha*dim,fall,r.flash*.8,.91);return}
+ drawFigure(c,sideArt(pose.img,u.side,2.5),pose.sx,pose.sy,pose.sw,x,y-bob,A.h,u.routed?r.face<0:r.face>0,r.alpha*dim,lean+fall,r.flash*.8)}
 // 군기의 깃대. 깃발(이름표)은 모든 부대 그림 위에 따로 그린다 (drawPlate)
 const BANNER_Y=52; // 발에서 깃발 아래쪽까지의 높이
 function drawFlag(c,u,r,x,y,dim){
@@ -124,7 +180,7 @@ function drawFlag(c,u,r,x,y,dim){
 function drawUnitBase(c,u,r,dim){
  const x=r.ax,y=r.ay,col=SIDE_HUE[u.side].ring,sel=B.selU===u;
  c.save();c.translate(x,y);c.scale(1,.5);c.globalAlpha=r.alpha*dim;
- const g=c.createRadialGradient(0,0,3,0,0,31);g.addColorStop(0,`rgba(${col},.3)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,31,0,7);c.fill();
+ const g=c.createRadialGradient(0,0,3,0,0,31);g.addColorStop(0,`rgba(${col},.34)`);g.addColorStop(.75,`rgba(${col},.2)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,31,0,7);c.fill();
  c.strokeStyle=sel?'#ffe594':`rgba(${col},.72)`;c.lineWidth=sel?2.4+Math.sin(ST.t/150)*.8:1.3;c.beginPath();c.arc(0,0,sel?27+Math.sin(ST.t/150)*1.2:25,0,7);c.stroke();
  if(r.F){const fa=Math.atan2(r.F[1]*2,r.F[0]);c.strokeStyle=sel?'#fff3c4':`rgba(${col},1)`;c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.arc(0,0,sel?27:25,fa-.42,fa+.42);c.stroke();c.lineCap='butt'}
  if(u.defend){c.strokeStyle='rgba(150,210,255,.85)';c.lineWidth=2.2;c.setLineDash([5,4]);c.beginPath();c.arc(0,0,29.5,0,7);c.stroke();c.setLineDash([])}

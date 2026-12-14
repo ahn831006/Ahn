@@ -57,6 +57,18 @@ function loseCity(c,o,troops,msg,survivors=0){
  if(o===BOSS&&W.boss)W.boss.city=c.id;
  const own=mine();
  if(own.length){const to=own.sort((a,b)=>gdist(c.id,a.id)-gdist(c.id,b.id))[0];to.troops+=survivors;if(W.capital===c.id){W.capital=own.sort((a,b)=>SIZE[b.size].mul-SIZE[a.size].mul)[0].id;log(`수도를 ${W.cities[W.capital].name}(으)로 옮겼습니다.`)}}
- else{W.wander={at:c.id,troops:survivors,food:600};
-  setTimeout(()=>modal('유랑군','<p>마지막 성을 잃었습니다. 하지만 전쟁은 끝나지 않았습니다.</p><p>남은 장수와 병력으로 <b>유랑군</b>을 이끌고 사냥과 의병 모집으로 힘을 모은 뒤, 이웃 성을 점령하면 영토 운영을 다시 시작합니다.</p>',['재기를 노린다']),50)}
+ else{W.wander={at:c.id,troops:survivors,food:600};W.notice='wander';setTimeout(flushNotice,50)}
 }
+// 유랑군 안내 rev2 (GPT 교차 검증): 예전에는 50ms 뒤에 무조건 창을 띄워, 같은 때 뜨는 시즌 정산·저장 실패 창이나 다른 사건 창을 덮었다.
+// 이제는 안내를 W.notice 에 걸어 두고, 다른 창이 없고 턴 처리가 끝났고 시즌이 끝나지 않았을 때만 띄운다.
+// 띄우는 때: 턴 종료 처리의 끝, 출진 처리의 끝, 이어하기 직후, 그리고 성을 잃은 직후(조용할 때만).
+function flushNotice(){
+ if(!W||!W.notice)return false;
+ if(W.over){W.notice=null;return false}                       // 시즌이 끝났으면 안내할 필요가 없다
+ if(busy||scene!=='world'||!$('#modal').hidden)return false;   // 다른 창이나 처리가 있으면 기다린다
+ const kind=W.notice;
+ checkpoint();   // 창이 떠 있는 동안에는 자동 저장이 되지 않으므로, 띄우기 전에 지금 상태(안내가 걸린 채)를 저장한다. 이때 닫으면 이어하기에서 다시 안내한다
+ W.notice=null;
+ if(kind==='wander')modal('유랑군','<p>마지막 성을 잃었습니다. 하지만 전쟁은 끝나지 않았습니다.</p><p>남은 장수와 병력으로 <b>유랑군</b>을 이끌고 사냥과 의병 모집으로 힘을 모은 뒤, 이웃 성을 점령하면 영토 운영을 다시 시작합니다.</p>',['재기를 노린다']).then(()=>checkpoint());
+ return true}
+expose({flushNotice});

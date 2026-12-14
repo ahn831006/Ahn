@@ -58,7 +58,7 @@ function _ivDecide(id,accept){const r=R[id];if(!r?.ivPend)return false;const p=r
  hev('hero:iv',{id,stat:p.stat,old:p.old,value:p.value,applied:!!accept});return true}
 const ivDecide=(...a)=>heroTx(()=>_ivDecide(...a));
 // 화면이 쓰는 창구 (docs/STEP0_장수개체_설계.md 7장). 화면은 내부 값을 직접 읽지 않고 이것만 쓴다.
-function heroView(id){const r=R[id],g=heroOf(id);if(!r||!g||!r.owned)return null;const sk=heroSkill(id),st=W?heroStatus(id):null,a=r.awk||0;
+function heroView(id){const r=R[id],g=heroOf(id);if(!r||!g||!r.owned||unconfirmedHero(id))return null;const sk=heroSkill(id),st=W?heroStatus(id):null,a=r.awk||0;
  const stats={};STAT_KEYS.forEach(s=>stats[s]={name:STAT_NAME[s],base:baseStats(id)[s]+awkBase(id),pts:r.pts[s],value:statRaw(id,s),eff:statEff(id,s),text:statText(id,s)});
  const tinfo=(t,n)=>({key:t,name:TRAITS[t].name,cat:TRAITS[t].cat,lv:n,max:TRAITS[t].v.length});
  return{id,key:r.key,name:g.name,variant:r.variant,variantName:r.variant?VARIANTS[r.variant].name:null,rare:!!g.rare,grade:gradeOf(id),cls:g.cls,clsName:CLS[g.cls].n,art:r.variant||r.key,
@@ -71,6 +71,6 @@ function heroView(id){const r=R[id],g=heroOf(id);if(!r||!g||!r.owned)return null
   offer:traitOffer(id).map(t=>({...tinfo(t,traitLv(id,t)),nextLv:traitLv(id,t)+1,desc:TRAITS[t].d(TRAITS[t].v[traitLv(id,t)])})),
   awk:a,awkReady:awkReady(id),awkNext:a<AWK.lv.length?{lv:AWK.lv[a]}:null,
   status:st?{code:st.code,label:st.label,fat:hs(id).fat||0}:null}}
-const heroList=()=>heroIds().map(heroView);
+const heroList=()=>heroIds().filter(id=>!unconfirmedHero(id)).map(heroView); // 저장 확인 중인 모집의 개체는 확정 뒤에 보인다(048-recruit.js)
 const items=()=>({resetTix:resetTix(),rerollTix:rerollTix(),awkItem:awkItems(),ivTix:ivTix()});
 expose({IV,VARIANTS,heroOf,pkOf,heroIds,gradeOf,addHero,ivRoll,ivDecide,heroView,heroList,items});

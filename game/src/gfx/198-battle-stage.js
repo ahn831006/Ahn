@@ -1,9 +1,10 @@
-/* ---- 전투 무대 rev2 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+/* ---- 전투 무대 rev3 (전투 화면 전면 개선 · docs/전투화면_개선.md) ----
+   rev3 (2차 개선): 떠오르는 글자가 서로 겹치지 않게 자리를 잡는다. 사기 변화는 군기 옆에 작게. 격자선 세기(ST.grid), 느린 기기용 품질 낮춤(ST.q)
    rev2: 필살기 효과 보강 — 충격파(fxWave), 방사선(fxStreaks), 빛기둥(fxPillar), 잔상(fxGhost), 솟는 바위(fxSpike), 바닥 문양(fxRune), 칼날의 호(fxArc)
    연출 시계, 카메라 연출, 효과(먼지·불꽃·베기·화살·숫자·낙뢰·용), 화면 전체 효과(섬광·필살기 컷인·차례 띠).
    이 파일의 어떤 것도 전투 규칙이나 규칙용 난수(rnd)를 건드리지 않는다. 효과의 무작위는 Math.random 만 쓴다.
    좌표는 전장 좌표(iso() 가 돌려주는 값)다. 보이지 않는 칸에서는 효과를 만들지 않는다(안개 속 적 위치 보호). */
-const ST={t:0,last:0,hitstop:0,slow:0,skip:false,shake:0,punch:0,flash:0,flashC:'#fff',dark:0,dk:0,cut:null,banner:null,cutSeen:new Set(),focus:[],fk:0,
+const ST={t:0,last:0,hitstop:0,slow:0,skip:false,shake:0,punch:0,flash:0,flashC:'#fff',dark:0,dk:0,cut:null,banner:null,cutSeen:new Set(),focus:[],fk:0,grid:.03,q:0,ft:16,slowT:0,fastT:0,bigAt:'',drawn:{tiles:0,figs:0,fog:0},
  parts:[],texts:[],rings:[],slashes:[],arrows:[],stamps:[],bolts:[],ribbons:[],cracks:[],waves:[],streaks:[],pillars:[],ghosts:[],spikes:[],runes:[],arcs:[],waiters:[],frames:[]};
 const FX_LISTS=['parts','texts','rings','slashes','arrows','stamps','bolts','ribbons','cracks','waves','streaks','pillars','ghosts','spikes','runes','arcs'];
 const rr=(a,b)=>a+Math.random()*(b-a);
@@ -59,7 +60,7 @@ function focusOff(){ST.focus=[]}
 /* ---- 보이는 칸인가 ---- */
 const seenTile=(x,y)=>inB(Math.round(x),Math.round(y))&&!!B.vis[Math.round(y)*B.N+Math.round(x)];
 /* ---- 효과 만들기 (전장 좌표) ---- */
-const ROOM=()=>ST.parts.length<460;
+const ROOM=()=>ST.parts.length<(ST.q?200:460);
 function fxDust(x,y,n=4,sp=1){if(!fxOn()||!ROOM())return;for(let i=0;i<n;i++)ST.parts.push({k:'dust',x:x+rr(-6,6),y:y+rr(-2,2),vx:rr(-18,18)*sp,vy:rr(-15,-3)*sp,r:rr(2.4,5.2),life:rr(.45,.85),t:0})}
 function fxSparks(x,y,n=10,dir=0,c='#ffe9a8',spread=1.25){if(!fxOn()||!ROOM())return;for(let i=0;i<n;i++){const a=dir+rr(-spread,spread),v=rr(80,230);ST.parts.push({k:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6-rr(20,80),life:rr(.16,.36),t:0,c})}}
 function fxDebris(x,y,n=6,cs=['#6f8a3a','#8a6b3e']){if(!fxOn()||!ROOM())return;for(let i=0;i<n;i++)ST.parts.push({k:'deb',x,y,vx:rr(-60,60),vy:rr(-120,-45),life:rr(.45,.85),t:0,r:rr(1,2.2),c:cs[i%cs.length],g:300})}
@@ -90,19 +91,31 @@ function fxRune(x,y,r,c='140,200,255',dur=1,delay=0){if(fxOn())ST.runes.push({x,
 function fxArc(x,y,r,a0,turns,c='255,240,200',dur=.42,delay=0){if(fxOn())ST.arcs.push({x,y,r,a0,turns,c,dur,t:-delay})}
 // 큰 글자 도장 (격파, 기습 같은 짧은 말)
 function fxStamp(x,y,txt,c='#ffd76a',sz=13){if(fxOn())ST.stamps.push({x,y,txt,c,sz,t:0,life:1.15})}
-/* ---- 떠오르는 글자: 피해·회복 숫자와 짧은 말. 같은 칸에 겹치면 위로 쌓는다 ---- */
+/* ---- 떠오르는 글자: 피해·회복 숫자와 짧은 말. 새 글자는 이미 떠 있는 글자(옆 칸 포함)와 겹치지 않는 자리로 올라간다 ---- */
+const textZoom=()=>clamp(1.5/camB.z,.8,1.5); // 화면을 물려도 읽을 수 있게 글자를 키운다
+const TEXT_PX={dmg:12.6,stamp:12.5,label:9.2,mor:7.8};
+function textBox(t){const px=TEXT_PX[t.kind]*(t.kind==='dmg'&&t.big?1.4:1)*textZoom(),w=Math.max(10,[...t.txt].length*px*.66+4),h=px*1.22;return{x:t.x-w/2,y:t.y-h*.8,w,h}}
 function fxText(gx,gy,txt,c,kind='label',big=false){
  if(SIM.fast||scene!=='battle'||!inB(gx,gy)||!B.vis[gy*B.N+gx])return;
  const o=B.units.find(u=>!u.dead&&u.x===gx&&u.y===gy);if(o&&!unitVisible(o))return;
- const [sx,sy]=iso(gx,gy,T(gx,gy).h);
- const mm=/^사기 ([+-]\d+)$/.exec(txt);
- if(mm){const old=ST.texts.find(t=>t.mor!=null&&t.gx===gx&&t.gy===gy&&t.t<.7);if(old){old.mor+=+mm[1];old.txt=`사기 ${old.mor>0?'+':''}${old.mor}`;old.c=old.mor>0?'#9fe0ff':'#ffb27a';return}}
- const near=ST.texts.filter(t=>t.gx===gx&&t.gy===gy&&t.t<.5).length;
- ST.texts.push({gx,gy,x:sx+(kind==='dmg'?rr(-4,4):0),y:sy-72-near*12,txt,c,kind,big,mor:mm?+mm[1]:null,t:-near*.13,vy:kind==='dmg'?-24:-13,life:kind==='dmg'?(big?1.3:1.05):kind==='stamp'?1.3:1.15});
- if(ST.texts.length>40)ST.texts.shift()}
+ const [sx,sy]=iso(gx,gy,T(gx,gy).h),mm=/^사기 ([+-]\d+)$/.exec(txt);
+ if(mm){ // 사기 변화: 같은 칸은 한 줄로 합치고, 군기 옆에 작게 띄운다(피해 숫자와 섞이지 않게)
+  const old=ST.texts.find(t=>t.mor!=null&&t.gx===gx&&t.gy===gy&&t.t<.7);
+  if(old){old.mor+=+mm[1];old.txt=`사기 ${old.mor>0?'+':''}${old.mor}`;old.c=old.mor>0?'#9fe0ff':'#ffb27a';return}
+  kind='mor'}
+ if(kind==='dmg'&&ST.bigAt===gx+','+gy){big=true;ST.bigAt=''}
+ if(txt==='대장 격파!')ST.texts=ST.texts.filter(t=>!(t.gx===gx&&t.gy===gy&&t.txt==='퇴각'&&t.t<.5)); // 대장이 쓰러지면 '퇴각' 대신 '대장 격파!' 하나만 띄운다
+ const live=ST.texts.filter(t=>t.t<.9),near=live.filter(t=>t.gx===gx&&t.gy===gy&&t.kind!=='mor').length;
+ const n={gx,gy,x:sx+(kind==='mor'?33*textZoom():0),y:kind==='mor'?sy-57:sy-74,txt,c,kind,big,mor:mm?+mm[1]:null,t:kind==='mor'?0:-near*.12,vy:kind==='dmg'?-20:kind==='mor'?-7:-11,life:kind==='dmg'?(big?1.3:1.05):kind==='stamp'?1.3:1.1};
+ for(let i=0;i<10;i++){const a=textBox(n);if(!live.some(t=>{const b=textBox(t);return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h+1&&b.y<a.y+a.h+1}))break;n.y-=a.h+1.5}
+ ST.texts.push(n);if(ST.texts.length>40)ST.texts.shift()}
 /* ---- 매 화면: 시계, 카메라, 효과 나이 먹이기 ---- */
 function stageStep(){
  const tn=performance.now();let dt=ST.last?Math.min(50,tn-ST.last):16;ST.last=tn;
+ ST.ft=lerp(ST.ft,dt,.06); // 느린 기기: 1.5초 넘게 화면이 초당 37장 아래면 효과 수를 줄이고, 4초 넘게 빠르면 되돌린다
+ if(ST.ft>27){ST.slowT+=dt;if(ST.slowT>1500)ST.q=1}else ST.slowT=0;
+ if(ST.q&&ST.ft<17.5){ST.fastT+=dt;if(ST.fastT>4000){ST.q=0;ST.fastT=0}}else ST.fastT=0;
+ ST.grid=lerp(ST.grid,B.selU||(B.state&&B.state!=='idle'&&B.state!=='info')?.26:.03,1-Math.pow(.004,dt/1000));
  if(ST.hitstop>0){ST.hitstop-=dt;dt=0}else if(ST.slow>0){ST.slow-=dt;dt*=.3}
  ST.t+=dt;const s=dt/1000;
  for(let i=ST.waiters.length-1;i>=0;i--){const w=ST.waiters[i];if(w.done||ST.t>=w.t||ST.skip){ST.waiters.splice(i,1);w.r()}}
@@ -168,10 +181,10 @@ function drawAirFx(c){
   c.beginPath();c.moveTo(x0,0);c.quadraticCurveTo((x0+x1)/2,-w,x1,0);c.quadraticCurveTo((x0+x1)/2,w*.35,x0,0);c.fill();c.restore()}
  for(const b of ST.bolts){const a=1-b.t/b.life;c.save();c.globalCompositeOperation='lighter';c.lineJoin='round';for(const [w,al] of [[5,.35],[2,.9]]){c.strokeStyle=`rgba(${b.c},${al*a})`;c.lineWidth=w;c.beginPath();b.pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}c.restore()}}
 function drawTextFx(c){
- const z=clamp(1.5/camB.z,.8,1.5);
+ const z=textZoom();
  for(const t of ST.texts){if(t.t<0||!seenTile(t.gx,t.gy))continue;const k=t.t/t.life,pop=t.kind==='dmg'?backOut(Math.min(1,t.t/.16)):easeOut(Math.min(1,t.t/.14)),sc=(t.kind==='dmg'?(t.big?1.4:1.05):1)*pop*z;c.save();c.translate(t.x,t.y);c.scale(sc,sc);c.globalAlpha=k>.72?1-(k-.72)/.28:1;
   if(t.kind==='stamp'){const q=lerp(2.1,1,easeOut(Math.min(1,t.t/.16)));c.rotate(-.06);c.scale(q,q)}
-  c.font=t.kind==='dmg'?'900 12px "Noto Sans KR",sans-serif':t.kind==='stamp'?'900 12.5px "Noto Serif KR",serif':'800 9px "Noto Sans KR",sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=t.kind==='label'?2.6:3.2;c.strokeStyle='rgba(20,8,0,.9)';c.strokeText(t.txt,0,0);
+  c.font=t.kind==='dmg'?'900 12px "Noto Sans KR",sans-serif':t.kind==='stamp'?'900 12.5px "Noto Serif KR",serif':t.kind==='mor'?'800 7.8px "Noto Sans KR",sans-serif':'800 9px "Noto Sans KR",sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=t.kind==='dmg'||t.kind==='stamp'?3.2:2.4;c.strokeStyle='rgba(20,8,0,.9)';c.strokeText(t.txt,0,0);
   if(t.big&&t.kind==='dmg'){const g=c.createLinearGradient(0,-10,0,2);g.addColorStop(0,'#fff8d8');g.addColorStop(1,t.c);c.fillStyle=g}else c.fillStyle=t.c;c.fillText(t.txt,0,0);c.restore()}
  for(const s of ST.stamps){const k=s.t/s.life,inn=Math.min(1,s.t/.14),sc=lerp(2.4,1,easeOut(inn))*z;c.save();c.translate(s.x,s.y);c.rotate(-.07);c.scale(sc,sc);c.globalAlpha=k>.75?1-(k-.75)/.25:inn;
   c.font=`900 ${s.sz}px "Noto Serif KR",serif`;c.textAlign='center';c.lineJoin='round';c.lineWidth=3.4;c.strokeStyle='rgba(24,10,0,.92)';c.strokeText(s.txt,0,0);c.fillStyle=s.c;c.fillText(s.txt,0,0);c.restore()}}
@@ -187,7 +200,7 @@ function drawBanner(c,b){const k=b.t/b.life,inn=easeOut(Math.min(1,b.t/.2)),out=
  c.font=`900 ${Math.round(h*.46)}px "Noto Serif KR",serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.8)';const tx=VW/2+(1-inn)*90-out*50;c.strokeText(b.txt,tx,y+1);c.fillStyle=b.c;c.fillText(b.txt,tx,y+1);
  if(b.sub){c.font=`700 ${Math.round(h*.24)}px "Noto Sans KR",sans-serif`;c.fillStyle='#e9dfc6';c.lineWidth=3;c.strokeText(b.sub,tx,y+h*.86);c.fillText(b.sub,tx,y+h*.86)}
  c.restore()}
-async function turnBanner(txt,c='#f3d98f',sub=''){if(!fxOn()||scene!=='battle')return;ST.banner={t:0,txt,c,sub,life:.95};await vwait(760)}
+async function turnBanner(txt,c='#f3d98f',sub=''){if(!fxOn()||scene!=='battle')return;sfx('banner',0,200);ST.banner={t:0,txt,c,sub,life:.95};await vwait(760)}
 // 필살기 컷인: 비스듬한 띠 안에 장수 원화와 필살기 이름. short 면 짧은 띠만 지나간다(같은 전투에서 다시 쓸 때)
 function drawCut(c,q){
  const t=q.t,L=q.life,inn=easeOut(Math.min(1,t/(q.short?.14:.24))),out=t>L-.2?easeOut(Math.min(1,(t-(L-.2))/.2)):0;
@@ -211,4 +224,4 @@ function drawCut(c,q){
  if(!q.short&&t>.25){c.font='600 11px "Noto Sans KR",sans-serif';c.fillStyle='rgba(244,236,217,.6)';c.fillText('화면을 누르면 건너뜁니다',VW/2,y+bandH+sk+16)}
  c.restore()}
 // 시험용: 지금 연출 상태
-expose({get stage(){return{t:ST.t,on:fxOn(),cut:!!ST.cut,cutShort:!!(ST.cut&&ST.cut.short),banner:ST.banner?ST.banner.txt:'',parts:ST.parts.length,arrows:ST.arrows.length,texts:ST.texts.map(t=>({txt:t.txt,x:t.gx,y:t.gy,kind:t.kind})),camAuto:CAMFX.on,camSaved:!!CAMFX.saved,hitstop:ST.hitstop>0}}});
+expose({get stage(){return{t:ST.t,on:fxOn(),cut:!!ST.cut,cutShort:!!(ST.cut&&ST.cut.short),banner:ST.banner?ST.banner.txt:'',parts:ST.parts.length,arrows:ST.arrows.length,texts:ST.texts.map(t=>({txt:t.txt,x:t.gx,y:t.gy,kind:t.kind})),textBoxes:ST.texts.filter(t=>t.t>=0).map(t=>({...textBox(t),txt:t.txt})),grid:ST.grid,q:ST.q,ft:ST.ft,drawn:{...ST.drawn},camAuto:CAMFX.on,camSaved:!!CAMFX.saved,hitstop:ST.hitstop>0}}});

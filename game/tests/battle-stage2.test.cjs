@@ -64,16 +64,20 @@ const frames = (p, n = 4) => p.evaluate(n => new Promise(r => { const f = () => 
     const dirs = await p.evaluate(async () => {
       const g = __game, u = g.B.units.find(u => u.key === 'guanyu'), raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const mk = col => { const c = document.createElement('canvas'); c.width = 6 * 64; c.height = 2 * 64; const x = c.getContext('2d'); for (let i = 0; i < 12; i++) { x.fillStyle = col; x.fillRect(i % 6 * 64 + 20, Math.floor(i / 6) * 64 + 8, 24, 50); } return c; };
-      await raf(); const before = g.rigInfo(u).art;
+      // 실제 시트와 두 방향을 먼저 확인한다. 앞모습이 없는 방향과 다른 장수는 기존 그림을 유지한다.
+      const check = async (fx,fy) => { u.fdx=fx; u.fdy=fy; await raf(); return g.rigInfo(u).art; };
+      const before = [await check(0,-1),await check(-1,0),await check(1,0),await check(0,1)];
+      const other = g.rigInfo(g.B.units.find(o=>o.key==='zhangfei')).art.dir;
       g.setDirSheet('hero', 'guanyu', 'se', mk('#f00')); g.setDirSheet('hero', 'guanyu', 'ne', mk('#00f')); g.setDirSheet('sol', 'cav', 'se', mk('#3fa34d'));
       const out = [];
       for (const [fx, fy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) { u.fdx = fx; u.fdy = fy; await raf(); const a = g.rigInfo(u).art; out.push([a.dir, a.flip, a.anim, a.cell <= 1]); }
       u.fdx = 0; u.fdy = -1; const d = g.B.units.filter(o => o.side === 'e')[1]; const anims = new Set(), cells = new Set();
       const watch = setInterval(() => { const a = g.rigInfo(u).art; if (a) { anims.add(a.anim); cells.add(a.cell); } }, 8);
       await g.doAttack(u, { u: d, x: d.x, y: d.y }); clearInterval(watch);
-      return { before: before.dir, out, anims: [...anims], atkCells: [...cells].filter(c => c >= 6 && c <= 8).length, dirOf: [g.dirOf(0, -1), g.dirOf(0, 1)] };
+      return { before: before.map(a=>[a.dir,a.flip]), other, out, anims: [...anims], atkCells: [...cells].filter(c => c >= 6 && c <= 8).length, dirOf: [g.dirOf(0, -1), g.dirOf(0, 1)] };
     });
-    assert.equal(dirs.before, 'side', '등록 전에는 임시 그림');
+    assert.deepEqual(dirs.before, [['ne',false],['ne',true],['side',true],['side',false]], '관우의 위쪽 두 방향과 앞모습 대체 그림');
+    assert.equal(dirs.other,'side','전용 시트가 없는 장수는 임시 그림');
     assert.deepEqual(dirs.out, [['ne', false, 'idle', true], ['ne', true, 'idle', true], ['se', false, 'idle', true], ['se', true, 'idle', true]], '바라보는 쪽 → 그림 방향과 뒤집기');
     assert.ok(dirs.anims.includes('attack') && dirs.atkCells >= 1 && dirs.anims.includes('idle'), '공격할 때 공격 칸을 쓴다: ' + dirs.anims.join(','));
     assert.deepEqual(dirs.dirOf, [{ d: 'ne', flip: false }, { d: 'se', flip: true }]);

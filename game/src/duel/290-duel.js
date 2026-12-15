@@ -416,7 +416,7 @@
 
  // ---- rev3: 본편 전투의 일기토 화면 ----
  // 판정·저장은 rules/215-duel-battle.js 의 duelStep 이 한다. 이 화면은 수를 받아 넘기고 결과를 보여 줄 뿐이라, 연출을 건너뛰어도 결과가 같다.
- const headLabel=root.querySelector('.duelHeader span'),cards=[...root.querySelectorAll('.fighter')],card0=cards.map(c=>c.innerHTML),head0=headLabel.textContent;
+ const headLabel=root.querySelector('.duelHeader span'),cards=[...root.querySelectorAll('.fighter')],card0=cards.map(c=>c.innerHTML),head0=headLabel.textContent,label0=root.getAttribute('aria-label');let bInert=[];
  function bSync(){const rec=battleMode.rec;scores=rec.scores.slice();charged=rec.charged.slice();round=Math.min(4,rec.picks.length+1);
   logbook=rec.picks.map((m,i)=>m===rec.foe[i]?'무':duelBeats(m,rec.foe[i])?'승':'패')}
  function stageBattle(rec,a,d){return new Promise(done=>{
@@ -427,6 +427,9 @@
   cards[0].innerHTML=(Number.isInteger(fi)?`<i class="med face${fi>=8?' extra':''}" style="--face:${faceStyle(fi)}"></i>`:`<i class="med">${a.h||a.name[0]}</i>`)+`<strong></strong><output id="dMe"></output>`;
   cards[1].innerHTML=`<i class="med">${d.h||d.name[0]}</i><strong></strong><output id="dFoe"></output>`;
   cards.forEach((c,i)=>c.querySelector('strong').textContent=names[i]);
+  // 본편 일기토 동안: 대화상자 이름을 바꾸고, 뒤쪽 전투 화면은 초점·입력을 받지 않게 한다(bClose 에서 되돌림)
+  root.setAttribute('aria-label',(B.cfg.title||'전투')+' 일기토');
+  bInert=[...document.body.children].filter(e=>e!==root&&!e.inert);bInert.forEach(e=>e.inert=true);
   root.classList.add('inBattle');root.hidden=false;watch=false;exchange=null;walk=null;focus=1;phase='battle';syncSound();bSync();
   screen('',rec.picks.length?`${names[0]} 대 ${names[1]} · 이어서 겨룬다`:`${names[0]}, ${names[1]}에게 일기토를 걸었다`,'3합 승부 · 동점이면 연장 1합 · 그래도 동점이면 무승부',
    `이기면 아군 사기가 오릅니다(${names[0]} +${DUEL_CFG.morSelf}, 그 밖의 아군 +${DUEL_CFG.morAll}). 지거나 비겨도 불이익은 없습니다.`);
@@ -441,6 +444,50 @@
  function bReveal(move){
   if(phase!=='choose'||!battleMode)return;phase='reveal';
   const r=duelStep(battleMode.rec,move);if(!r){bFinish();return} // 여기서 결과가 확정되고 저장된다. 아래는 보여 주기
+  if(r.pendingSave){bSaveFail(r,r.saveErr);return}
+  bPlayRound(r);
+ }
+ // 저장 확인 실패 화면. 같은 합을 다시 계산하지 않는다. 저장이 확인되기 전에는 결과와 다음 수를 열지 않는다.
+ // 쓰기 실패와 '썼지만 확인 못 함'이 같은 화면으로 온다. 이미 저장돼 있었으면 다시 시도할 때 쓰지 않고 넘어간다(duelPersist)
+ function bSaveFail(r,err,retried=false){
+  phase='save';
+  const current=battleMode,pt=savedPoint(); // 시안: 불러올 수 있는 저장이 있을 때만 '저장 불러오기'
+  screen('','일기토 저장을 확인하지 못했습니다',
+   err==='conflict'?'저장 내용이 달라 덮어쓰지 않았습니다. 다른 창에서 같은 게임을 하고 있다면 그쪽을 확인해 주세요.'
+   :err==='read'?'지금은 저장 기록을 확인할 수 없습니다. 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.'
+   :'선택한 수는 이 화면에 남아 있습니다. 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.',
+   (retried?'이번에도 저장을 확인하지 못했습니다. ':'')+
+   (pt.raw?'계속 막히면 마지막 저장을 불러올 수 있습니다.'
+   :pt.error?'지금은 저장 기록을 확인할 수 없어 불러오기를 할 수 없습니다.'
+   :'돌아갈 저장이 없습니다. 저장이 확인될 때까지 다시 시도해 주세요.'));
+  button('저장 다시 시도',()=>{
+   if(phase!=='save'||current!==battleMode)return;
+   if(!duelPersist()){bSaveFail(r,duelSaveErr,true);return}
+   phase='reveal';bPlayRound(r);
+  },true);
+  if(pt.raw)button('저장 불러오기',()=>{if(phase==='save'&&current===battleMode)bRestoreAsk(r,err)});
+  panel.firstElementChild.focus();
+ }
+ // 시안(저장소 주인 결정 전): 확인을 한 번 더 받고, 실패한 합을 저장하거나 무승부로 바꾸지 않은 채 화면을 다시 불러온다 → 타이틀에서 이어하기.
+ // 보여 준 저장과 누르는 순간의 저장이 다르면(다른 탭 등) 불러오지 않고 바뀐 시점으로 다시 묻는다
+ function bRestoreAsk(r,err,before){
+  const current=battleMode,pt=savedPoint();
+  if(!pt.raw){bSaveFail(r,err);return}   // 그사이 저장이 사라졌으면 불러올 곳이 있는 것처럼 안내하지 않는다
+  phase='restore';
+  screen('','마지막 저장을 불러올까요?',pt.t+'시간 · '+(pt.round!=null?'전투 '+pt.round+'라운드':'세계 지도'),
+   (before&&before!==pt.raw?'저장이 바뀌어 시점을 다시 확인했습니다. ':'')+
+   '저장되지 않은 진행은 사라집니다. 이번 합을 무승부로 바꾸지는 않습니다. 타이틀에서 \'이어하기\'를 눌러 주세요.');
+  button('타이틀로',()=>{
+   if(phase!=='restore'||current!==battleMode)return;
+   const now=savedPoint();
+   if(!now.raw){bSaveFail(r,err);return}
+   if(now.raw!==pt.raw){bRestoreAsk(r,err,pt.raw);return}
+   phase='closed';location.reload();
+  });
+  button('취소',()=>{if(phase==='restore'&&current===battleMode)bSaveFail(r,err)},true);
+  panel.lastElementChild.setAttribute('aria-describedby','dTip');panel.lastElementChild.focus();
+ }
+ function bPlayRound(r){
   const moves=r.moves,winner=r.winner,block=winner>=0&&moves[winner]===1,focusWin=winner>=0&&moves[winner]===2,special=winner>=0&&moves[winner]===3;
   round=r.i===3?4:r.i+1;
   screen('',block?'막고 반격':focusWin?'빈틈 포착':special?(winner?'적장의 필살':fxMine==='dragon'?'청룡 승천':'필살 일격'):winner<0?'맞대결':'돌격',
@@ -464,6 +511,7 @@
   button('전장으로',bClose,true);panel.firstElementChild.focus()}
  function bClose(){
   const m=battleMode;if(!m)return;battleMode=null;exchange=null;watch=false;token++;clearDuel();phase='closed';finale=null;focus=0;
+  bInert.forEach(e=>e.inert=false);bInert=[];root.setAttribute('aria-label',label0);
   root.hidden=true;root.classList.remove('inBattle');names=['관우','여포'];sheets=null;fxMine='dragon';headLabel.textContent=head0;cards.forEach((c,i)=>c.innerHTML=card0[i]);m.done()}
  duelStage=stageBattle;
  $('#duelBtn').onclick=()=>{

@@ -38,13 +38,55 @@ function duelStep(rec,move){
  rec.picks.push(move);rec.foe.push(foeM);if(winner>=0)rec.scores[winner]++;
  [move,foeM].forEach((m,s)=>{if(m===2)rec.charged[s]=true;if(m===3)rec.charged[s]=false});
  if(i===3||(i===2&&rec.scores[0]!==rec.scores[1])){rec.done=true;rec.win=Math.sign(rec.scores[0]-rec.scores[1])}
- duelPersist();return{i,moves:[move,foeM],winner}}
+ const result={i,moves:[move,foeM],winner};
+ if(!duelPersist()){result.pendingSave=true;result.saveErr=duelSaveErr}
+ return result}
 // 저장: 마지막 자동 저장(공격 전 상태)에 일기토 기록만 덧쓴다. 사기 반영 여부(applied)는 그 저장에 실제로 반영돼 있던 값을 지킨다
+// rev3 (GPT 재검토): 쓰기 전에 지금 디스크 원문을 읽는다. 이번에 쓸 값과 같으면 쓰지 않고 저장된 것으로 본다.
+// 이 탭이 마지막으로 확인한 원문(saveDisk, 280-checkpoint.js)과 같을 때만 덮어쓰고, 그 밖(다른 탭의 저장, 도중에 지워짐)은 멈춘다.
+// 보호 범위는 일기토 쓰기뿐이다(일반 자동 저장은 그대로 쓴다). 읽기와 쓰기 사이의 동시 변경까지 막지는 못한다
+const duelSnapshots=new WeakMap();
+let duelSaveErr=null; // 마지막 실패 이유: 'write' 쓰기·확인 실패 · 'read' 저장을 읽을 수 없음 · 'conflict' 디스크가 마지막으로 확인한 저장과 다름
 function duelPersist(){
- if(SIM.fast||scene!=='battle')return;
- try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!d.battle)return;const old=d.battle.duels||[];
+ duelSaveErr=null;
+ if(SIM.fast||scene!=='battle'||!B.cfg.resume)return true;
+ let cur;try{cur=localStorage.getItem(SAVE_KEY)}catch{duelSaveErr='read';return false}
+ try{const raw=duelSnapshots.get(B)||cur;if(!raw){duelSaveErr='write';return false}
+  const d=JSON.parse(raw);
+  if(!d.battle||d.W.season!==W.season||d.W.t!==W.t||
+     (d.battle.dz!=null&&d.battle.dz!==B.dz)||
+     JSON.stringify(d.battle.cfg.resume)!==JSON.stringify(B.cfg.resume)){duelSaveErr='write';return false}
+  const old=d.battle.duels||[];
   d.battle.duels=B.duels.map(r=>({...r,picks:[...r.picks],foe:[...r.foe],scores:[...r.scores],charged:[...r.charged],applied:!!old.find(o=>o.a===r.a&&o.d===r.d)?.applied}));
-  d.battle.dz=B.dz;localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch{}}
+  d.battle.dz=B.dz;
+  const value=JSON.stringify(d);
+  if(cur===value){saveDisk=value;return true}                      // 이미 저장돼 있다(앞서 쓰기 뒤 확인 읽기만 실패한 경우)
+  if(cur!==saveDisk&&!(cur===null&&saveDisk===undefined)){duelSaveErr='conflict';return false}
+  try{localStorage.setItem(SAVE_KEY,value)}catch{duelSaveErr='write';return false}
+  saveDisk=value;
+  let back;try{back=localStorage.getItem(SAVE_KEY)}catch{duelSaveErr='read';return false}
+  if(back!==value){duelSaveErr='write';return false}
+  return true;
+ }catch{duelSaveErr='write';return false}}
+// 저장에서 읽은 일기토 기록의 형태 검사(readCheckpoint·savedPoint 가 이어하기 전에 부른다). duelApply 가 사기를 바꾸기 전에 걸러야 한다
+const duelInt=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+function duelRecOk(r,units){
+ if(!r||typeof r!=='object')return false;
+ const a=units.find(u=>u.id===r.a),d=units.find(u=>u.id===r.d);
+ if(!a||!d||a.side!=='p'||d.side!=='e')return false;
+ if(!Array.isArray(r.picks)||!Array.isArray(r.foe)||r.picks.length!==r.foe.length||r.picks.length>4||![...r.picks,...r.foe].every(m=>duelInt(m,0,3)))return false;
+ if(!Array.isArray(r.scores)||r.scores.length!==2||!r.scores.every(s=>duelInt(s,0,4)))return false;
+ if(!Array.isArray(r.charged)||r.charged.length!==2||!r.charged.every(c=>typeof c==='boolean'))return false;
+ if(typeof r.done!=='boolean'||!duelInt(r.win,-1,1)||typeof r.applied!=='boolean')return false;
+ // 고른 수로 duelStep 과 같은 규칙을 다시 밟아 점수·필살기 준비·끝남·승패가 맞는지 본다(끝난 뒤의 합, 준비 없는 필살기도 거부)
+ const s=[0,0],ch=[false,false];let done=false;
+ for(let i=0;i<r.picks.length;i++){
+  if(done)return false;const m=[r.picks[i],r.foe[i]];
+  if(m.some((x,k)=>x===3&&!ch[k]))return false;
+  const w=m[0]===m[1]?-1:duelBeats(m[0],m[1])?0:1;if(w>=0)s[w]++;
+  m.forEach((x,k)=>{if(x===2)ch[k]=true;if(x===3)ch[k]=false});
+  if(i===3||(i===2&&s[0]!==s[1]))done=true}
+ return s[0]===r.scores[0]&&s[1]===r.scores[1]&&ch[0]===r.charged[0]&&ch[1]===r.charged[1]&&done===r.done&&r.win===(done?Math.sign(s[0]-s[1]):0)}
 // 결과 반영: 이겼을 때만 아군 사기를 올린다. 기록마다 한 번만
 function duelApply(rec){
  if(rec.applied||!rec.done)return false;rec.applied=true;

@@ -81,6 +81,7 @@ const attack = p => p.evaluate(() => { const g = __game, B = g.B, a = B.units.fi
     }
     for (const mode of ['noshow', 'fast', 'manual']) assert.deepEqual(results[mode], results.watch, `연출 방식(${mode})과 무관하게 결과·사기·병력이 같다`);
     // ---- 4. 저장과 재접속: 실제 출진으로 시작한 전투에서 한 합을 겨룬 뒤 껐다 켠다 ----
+    for (const blockSave of [false, true]) {
     ({ p, errors } = await open(browser));
     await p.evaluate(() => { const g = __game, w = g.W; for (const c of w.cities) { if (c.owner === 0) continue; g.sortie(c.id); if (!document.querySelector('#modal').hidden) break; } });
     await p.getByText('직접 지휘', { exact: true }).click(); await p.waitForFunction(() => __game.scene === 'battle');
@@ -96,7 +97,26 @@ const attack = p => p.evaluate(() => { const g = __game, B = g.B, a = B.units.fi
     const lose = () => p.evaluate(() => { const g = __game, f = g.duelFoeMove(g.duels[0]); return f === 0 ? 2 : f === 1 ? 0 : f === 2 ? 1 : 0; });
     const mor0 = await p.evaluate(() => Object.fromEntries(__game.B.units.filter(u => u.side !== 'e').map(u => [u.id, u.mor])));
     await atk2(); await btn(p, '승부 시작').click();
+    if (blockSave) await p.evaluate(() => {
+      const orig = Storage.prototype.setItem;
+      window.__unblock = () => { Storage.prototype.setItem = orig; };
+      Storage.prototype.setItem = function(k, v) {
+        if (k === 'cheonha.campaign.v1') throw Error('quota');
+        return orig.call(this, k, v);
+      };
+    });
     const first = await lose(); await btn(p, ['공격', '방어', '집중'][first]).click();                 // 첫 합을 일부러 진다
+    if (blockSave) {
+    for (let i = 0; i < 2; i++) {
+      await btn(p, '저장 다시 시도').click();
+      assert.deepEqual(await p.locator('#dActions button').allInnerTexts(), ['저장 다시 시도', '저장 불러오기']); // 결과·다음 수는 열지 않는다(불러오기 시안: duel-restore.test)
+      assert.deepEqual((await snap(p)).duels[0].picks, [first]);
+      assert.deepEqual((await stored()).duels[0].picks, []);
+      assert.equal(await p.evaluate(() => window.__done), false);
+    }
+    await p.evaluate(() => window.__unblock());
+    await btn(p, '저장 다시 시도').click();
+    }
     let st = await stored(); assert.deepEqual([st.duels.length, st.duels[0].picks, st.duels[0].scores, st.duels[0].applied], [1, [first], [0, 1], false], '고르는 즉시 저장에 적힌다');
     const plan = await p.evaluate(() => __game.duelFoeMove(__game.duels[0]));
     await resume();                                                                                  // 연출 도중에 끈다
@@ -117,6 +137,7 @@ const attack = p => p.evaluate(() => { const g = __game, B = g.B, a = B.units.fi
     await resume(); assert.deepEqual(await morOf(), up, '또 켜도 두 번 오르지 않는다');
     assert.equal(await p.evaluate(([aid, did]) => { const g = __game, B = g.B; return g.duelWanted(B.units.find(u => u.id === aid), B.units.find(u => u.id === did)); }, [aid, did]), false, '끝난 일기토는 다시 열리지 않는다');
     assert.deepEqual(errors, []); await p.close();
+    }
     console.log('duel-battle: ok');
   } finally { await browser.close(); }
 })().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exitCode = 1; });

@@ -451,18 +451,41 @@
  // 쓰기 실패와 '썼지만 확인 못 함'이 같은 화면으로 온다. 이미 저장돼 있었으면 다시 시도할 때 쓰지 않고 넘어간다(duelPersist)
  function bSaveFail(r,err,retried=false){
   phase='save';
-  const current=battleMode;
+  const current=battleMode,pt=savedPoint(); // 시안: 불러올 수 있는 저장이 있을 때만 '저장 불러오기'
   screen('','일기토 저장을 확인하지 못했습니다',
    err==='conflict'?'저장 내용이 달라 덮어쓰지 않았습니다. 다른 창에서 같은 게임을 하고 있다면 그쪽을 확인해 주세요.'
    :err==='read'?'지금은 저장 기록을 확인할 수 없습니다. 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.'
    :'선택한 수는 이 화면에 남아 있습니다. 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.',
-   (retried?'이번에도 저장을 확인하지 못했습니다. ':'')+'저장이 확인되기 전에 닫으면 이번 합이 남지 않을 수 있습니다.');
+   (retried?'이번에도 저장을 확인하지 못했습니다. ':'')+
+   (pt.raw?'계속 막히면 마지막 저장을 불러올 수 있습니다.'
+   :pt.error?'지금은 저장 기록을 확인할 수 없어 불러오기를 할 수 없습니다.'
+   :'돌아갈 저장이 없습니다. 저장이 확인될 때까지 다시 시도해 주세요.'));
   button('저장 다시 시도',()=>{
    if(phase!=='save'||current!==battleMode)return;
    if(!duelPersist()){bSaveFail(r,duelSaveErr,true);return}
    phase='reveal';bPlayRound(r);
   },true);
+  if(pt.raw)button('저장 불러오기',()=>{if(phase==='save'&&current===battleMode)bRestoreAsk(r,err)});
   panel.firstElementChild.focus();
+ }
+ // 시안(저장소 주인 결정 전): 확인을 한 번 더 받고, 실패한 합을 저장하거나 무승부로 바꾸지 않은 채 화면을 다시 불러온다 → 타이틀에서 이어하기.
+ // 보여 준 저장과 누르는 순간의 저장이 다르면(다른 탭 등) 불러오지 않고 바뀐 시점으로 다시 묻는다
+ function bRestoreAsk(r,err,before){
+  const current=battleMode,pt=savedPoint();
+  if(!pt.raw){bSaveFail(r,err);return}   // 그사이 저장이 사라졌으면 불러올 곳이 있는 것처럼 안내하지 않는다
+  phase='restore';
+  screen('','마지막 저장을 불러올까요?',pt.t+'시간 · '+(pt.round!=null?'전투 '+pt.round+'라운드':'세계 지도'),
+   (before&&before!==pt.raw?'저장이 바뀌어 시점을 다시 확인했습니다. ':'')+
+   '저장되지 않은 진행은 사라집니다. 이번 합을 무승부로 바꾸지는 않습니다. 타이틀에서 \'이어하기\'를 눌러 주세요.');
+  button('타이틀로',()=>{
+   if(phase!=='restore'||current!==battleMode)return;
+   const now=savedPoint();
+   if(!now.raw){bSaveFail(r,err);return}
+   if(now.raw!==pt.raw){bRestoreAsk(r,err,pt.raw);return}
+   phase='closed';location.reload();
+  });
+  button('취소',()=>{if(phase==='restore'&&current===battleMode)bSaveFail(r,err)},true);
+  panel.lastElementChild.setAttribute('aria-describedby','dTip');panel.lastElementChild.focus();
  }
  function bPlayRound(r){
   const moves=r.moves,winner=r.winner,block=winner>=0&&moves[winner]===1,focusWin=winner>=0&&moves[winner]===2,special=winner>=0&&moves[winner]===3;

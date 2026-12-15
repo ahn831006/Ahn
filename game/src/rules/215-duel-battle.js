@@ -68,6 +68,25 @@ function duelPersist(){
   if(back!==value){duelSaveErr='write';return false}
   return true;
  }catch{duelSaveErr='write';return false}}
+// 저장에서 읽은 일기토 기록의 형태 검사(readCheckpoint·savedPoint 가 이어하기 전에 부른다). duelApply 가 사기를 바꾸기 전에 걸러야 한다
+const duelInt=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+function duelRecOk(r,units){
+ if(!r||typeof r!=='object')return false;
+ const a=units.find(u=>u.id===r.a),d=units.find(u=>u.id===r.d);
+ if(!a||!d||a.side!=='p'||d.side!=='e')return false;
+ if(!Array.isArray(r.picks)||!Array.isArray(r.foe)||r.picks.length!==r.foe.length||r.picks.length>4||![...r.picks,...r.foe].every(m=>duelInt(m,0,3)))return false;
+ if(!Array.isArray(r.scores)||r.scores.length!==2||!r.scores.every(s=>duelInt(s,0,4)))return false;
+ if(!Array.isArray(r.charged)||r.charged.length!==2||!r.charged.every(c=>typeof c==='boolean'))return false;
+ if(typeof r.done!=='boolean'||!duelInt(r.win,-1,1)||typeof r.applied!=='boolean')return false;
+ // 고른 수로 duelStep 과 같은 규칙을 다시 밟아 점수·필살기 준비·끝남·승패가 맞는지 본다(끝난 뒤의 합, 준비 없는 필살기도 거부)
+ const s=[0,0],ch=[false,false];let done=false;
+ for(let i=0;i<r.picks.length;i++){
+  if(done)return false;const m=[r.picks[i],r.foe[i]];
+  if(m.some((x,k)=>x===3&&!ch[k]))return false;
+  const w=m[0]===m[1]?-1:duelBeats(m[0],m[1])?0:1;if(w>=0)s[w]++;
+  m.forEach((x,k)=>{if(x===2)ch[k]=true;if(x===3)ch[k]=false});
+  if(i===3||(i===2&&s[0]!==s[1]))done=true}
+ return s[0]===r.scores[0]&&s[1]===r.scores[1]&&ch[0]===r.charged[0]&&ch[1]===r.charged[1]&&done===r.done&&r.win===(done?Math.sign(s[0]-s[1]):0)}
 // 결과 반영: 이겼을 때만 아군 사기를 올린다. 기록마다 한 번만
 function duelApply(rec){
  if(rec.applied||!rec.done)return false;rec.applied=true;

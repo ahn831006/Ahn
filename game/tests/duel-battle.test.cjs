@@ -109,7 +109,7 @@ const attack = p => p.evaluate(() => { const g = __game, B = g.B, a = B.units.fi
     if (blockSave) {
     for (let i = 0; i < 2; i++) {
       await btn(p, '저장 다시 시도').click();
-      assert.equal(await p.locator('#dActions button').count(), 1);
+      assert.deepEqual(await p.locator('#dActions button').allInnerTexts(), ['저장 다시 시도', '저장 불러오기']); // 결과·다음 수는 열지 않는다(불러오기 시안: duel-restore.test)
       assert.deepEqual((await snap(p)).duels[0].picks, [first]);
       assert.deepEqual((await stored()).duels[0].picks, []);
       assert.equal(await p.evaluate(() => window.__done), false);

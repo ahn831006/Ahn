@@ -49,7 +49,7 @@ function sideArt(img,side,rad){if(!img||!(img.naturalWidth||img.width))return im
 // 적는 법(파일 이름 앞에 그림 표기 "asset" 과 쌍점을 붙인다. 여기 주석에 그대로 쓰면 빌드가 없는 파일을 찾으므로 풀어서 적는다):
 //   HERO_SHEETS:    guanyu:{se:'<asset표기>hero-guanyu-se.webp', ne:'<asset표기>hero-guanyu-ne.webp'},
 //   SOLDIER_SHEETS: inf:{se:'<asset표기>soldier-inf-se.webp', ne:'<asset표기>soldier-inf-ne.webp'},   (inf · cav · arc · guard)
-const HERO_SHEETS={};
+const HERO_SHEETS={guanyu:{ne:'asset:hero-guanyu-ne.webp'}};
 const SOLDIER_SHEETS={};
 const DIR_ART={hero:{},sol:{}};
 for(const [kind,tbl] of [['hero',HERO_SHEETS],['sol',SOLDIER_SHEETS]])for(const k in tbl)for(const d in tbl[k]){const im=new Image();im.src=tbl[k][d];(DIR_ART[kind][k]=DIR_ART[kind][k]||{})[d]=im}
@@ -167,9 +167,11 @@ function drawHero(c,u,r,x,y,dim){
  const fall=u.dead&&!u.routed?gone*.45*(r.dir[0]<0?-1:1):0;
  // 방향별 그림이 등록되어 있으면 그것을 쓴다(바라보는 쪽에 따라 앞모습·뒷모습, 동작별 칸)
  const [fx,fy]=u.routed?[-facingOf(u)[0],-facingOf(u)[1]]:facingOf(u),D=dirOf(fx,fy),anim=atk?((r.atkMax||0)>=.6?'skill':'attack'):r.flash>.45?'hit':run||u.routed?'move':'idle';
- const df=dirFrame('hero',typeof artKey==='function'?artKey(u):null,D.d,anim,anim==='attack'||anim==='skill'?1-r.atkT/Math.max(.36,r.atkMax||.36):anim==='move'?r.ph/1.6:ST.t/650);
+ // 앞모습이 도착하기 전에는 뒷모습을 아래 방향에 쓰지 않는다.
+ const key=typeof artKey==='function'?artKey(u):null;
+ const df=key==='guanyu'&&D.d==='se'&&!DIR_ART.hero[key]?.se?null:dirFrame('hero',key,D.d,anim,anim==='attack'||anim==='skill'?1-r.atkT/Math.max(.36,r.atkMax||.36):anim==='move'?r.ph/1.6:ST.t/650);
  r.shownArt=df?{dir:df.dir,flip:D.flip,anim,cell:df.cell}:{dir:'side',flip:r.face>0,anim:run||atk?'move':'idle'};
- if(df){drawFigure(c,sideArt(df.img,u.side,3.6),df.sx,df.sy,df.sw,x,y-bob,DIR_CELL.hero,D.flip,r.alpha*dim,fall,r.flash*.8,.91);return}
+ if(df){drawFigure(c,sideArt(df.img,u.side,3.6),df.sx,df.sy,df.sw,x,y-bob,DIR_CELL.hero,D.flip,r.alpha*dim,fall,r.flash*.8,key==='guanyu'?233/256:.91);return}
  drawFigure(c,sideArt(pose.img,u.side,2.5),pose.sx,pose.sy,pose.sw,x,y-bob,A.h,u.routed?r.face<0:r.face>0,r.alpha*dim,lean+fall,r.flash*.8)}
 // 군기의 깃대. 깃발(이름표)은 모든 부대 그림 위에 따로 그린다 (drawPlate)
 const BANNER_Y=52; // 발에서 깃발 아래쪽까지의 높이

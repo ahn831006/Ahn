@@ -40,7 +40,7 @@ async function seasonEnd(unifier){
  // rev3 (GPT 교차 검증 4): 종료 조건에 닿은 상태를 정산 전에 바로 기록한다. renderWorldUI 가 예약한 자동 저장은
  // W.over 가 켜진 뒤에 돌아서 아무것도 쓰지 않으므로, 여기서 직접 쓴다. 이 기록에서 이어하면 마지막 턴을 다시 하지 않고 바로 정산된다.
  const endSnap=JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle:null});
- const writeEnd=()=>{try{localStorage.setItem(SAVE_KEY,endSnap);return localStorage.getItem(SAVE_KEY)===endSnap}catch(e){return false}};
+ const writeEnd=()=>{try{localStorage.setItem(SAVE_KEY,endSnap);saveDisk=endSnap;return localStorage.getItem(SAVE_KEY)===endSnap}catch(e){return false}};
  let endSaved=writeEnd();
  W.over=true;   // rev2: 시즌 진행 저장은 영구 저장이 확인된 뒤에 지운다 (아래)
  const n=counts();const troopsOf=o=>W.cities.filter(c=>c.owner===o).reduce((a,c)=>a+c.troops,0)+(o===0&&W.wander?W.wander.troops:0);

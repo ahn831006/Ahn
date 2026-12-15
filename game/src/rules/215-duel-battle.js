@@ -38,13 +38,36 @@ function duelStep(rec,move){
  rec.picks.push(move);rec.foe.push(foeM);if(winner>=0)rec.scores[winner]++;
  [move,foeM].forEach((m,s)=>{if(m===2)rec.charged[s]=true;if(m===3)rec.charged[s]=false});
  if(i===3||(i===2&&rec.scores[0]!==rec.scores[1])){rec.done=true;rec.win=Math.sign(rec.scores[0]-rec.scores[1])}
- duelPersist();return{i,moves:[move,foeM],winner}}
+ const result={i,moves:[move,foeM],winner};
+ if(!duelPersist()){result.pendingSave=true;result.saveErr=duelSaveErr}
+ return result}
 // 저장: 마지막 자동 저장(공격 전 상태)에 일기토 기록만 덧쓴다. 사기 반영 여부(applied)는 그 저장에 실제로 반영돼 있던 값을 지킨다
+// rev3 (GPT 재검토): 쓰기 전에 지금 디스크 원문을 읽는다. 이번에 쓸 값과 같으면 쓰지 않고 저장된 것으로 본다.
+// 이 탭이 마지막으로 확인한 원문(saveDisk, 280-checkpoint.js)과 같을 때만 덮어쓰고, 그 밖(다른 탭의 저장, 도중에 지워짐)은 멈춘다.
+// 보호 범위는 일기토 쓰기뿐이다(일반 자동 저장은 그대로 쓴다). 읽기와 쓰기 사이의 동시 변경까지 막지는 못한다
+const duelSnapshots=new WeakMap();
+let duelSaveErr=null; // 마지막 실패 이유: 'write' 쓰기·확인 실패 · 'read' 저장을 읽을 수 없음 · 'conflict' 디스크가 마지막으로 확인한 저장과 다름
 function duelPersist(){
- if(SIM.fast||scene!=='battle')return;
- try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!d.battle)return;const old=d.battle.duels||[];
+ duelSaveErr=null;
+ if(SIM.fast||scene!=='battle'||!B.cfg.resume)return true;
+ let cur;try{cur=localStorage.getItem(SAVE_KEY)}catch{duelSaveErr='read';return false}
+ try{const raw=duelSnapshots.get(B)||cur;if(!raw){duelSaveErr='write';return false}
+  const d=JSON.parse(raw);
+  if(!d.battle||d.W.season!==W.season||d.W.t!==W.t||
+     (d.battle.dz!=null&&d.battle.dz!==B.dz)||
+     JSON.stringify(d.battle.cfg.resume)!==JSON.stringify(B.cfg.resume)){duelSaveErr='write';return false}
+  const old=d.battle.duels||[];
   d.battle.duels=B.duels.map(r=>({...r,picks:[...r.picks],foe:[...r.foe],scores:[...r.scores],charged:[...r.charged],applied:!!old.find(o=>o.a===r.a&&o.d===r.d)?.applied}));
-  d.battle.dz=B.dz;localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch{}}
+  d.battle.dz=B.dz;
+  const value=JSON.stringify(d);
+  if(cur===value){saveDisk=value;return true}                      // 이미 저장돼 있다(앞서 쓰기 뒤 확인 읽기만 실패한 경우)
+  if(cur!==saveDisk&&!(cur===null&&saveDisk===undefined)){duelSaveErr='conflict';return false}
+  try{localStorage.setItem(SAVE_KEY,value)}catch{duelSaveErr='write';return false}
+  saveDisk=value;
+  let back;try{back=localStorage.getItem(SAVE_KEY)}catch{duelSaveErr='read';return false}
+  if(back!==value){duelSaveErr='write';return false}
+  return true;
+ }catch{duelSaveErr='write';return false}}
 // 결과 반영: 이겼을 때만 아군 사기를 올린다. 기록마다 한 번만
 function duelApply(rec){
  if(rec.applied||!rec.done)return false;rec.applied=true;

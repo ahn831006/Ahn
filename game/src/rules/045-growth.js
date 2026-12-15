@@ -58,13 +58,13 @@ function restoreHeroState(snap){const o=JSON.parse(snap);Object.keys(R).forEach(
 function commitHeroSave(){
  let ck0=null,pm0=null,wroteC=false,wroteP=false;
  try{ck0=localStorage.getItem(SAVE_KEY);pm0=localStorage.getItem('cheonha.v1');
-  if(W&&!W.over&&scene==='world'){localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle:null}));wroteC=true}
+  if(W&&!W.over&&scene==='world'){const s=JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle:null});localStorage.setItem(SAVE_KEY,s);wroteC=true;saveDisk=s}
   localStorage.setItem('cheonha.v1',JSON.stringify({roster:R,stats:STATS}));wroteP=true;
   if(JSON.parse(localStorage.getItem('cheonha.v1')).stats.hv!==STATS.hv)throw Error('verify');
   return'ok';
  }catch(e){
   if(!wroteC&&!wroteP)return'fail';
-  try{if(wroteC){if(ck0==null)localStorage.removeItem(SAVE_KEY);else localStorage.setItem(SAVE_KEY,ck0)}
+  try{if(wroteC){if(ck0==null)localStorage.removeItem(SAVE_KEY);else localStorage.setItem(SAVE_KEY,ck0);saveDisk=ck0}
    if(wroteP){if(pm0==null)localStorage.removeItem('cheonha.v1');else localStorage.setItem('cheonha.v1',pm0)}return'fail'}
   catch(e2){return'hold'}}}
 /* 결과 불명(hold) 처리 rev2 (GPT 재검증): 일부만 기록된 변경은 '적용'으로 확정한다.

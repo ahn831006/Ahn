@@ -1,8 +1,11 @@
 // 확정된 행동만 기록한다. 이동 취소, 효과, 실행 중인 콜백은 저장하지 않는다.
 const SAVE_KEY='cheonha.campaign.v1';
 let pending=null,saveWarning=false;
+// 이 탭이 마지막으로 읽거나 쓰기에 성공한 진행 저장 원문(정규화 전). undefined: 아직 모름 · null: 저장이 없음을 확인함
+// 일기토 저장(duelPersist)은 디스크가 이 원문과 같을 때만 덮어쓴다. 진행 저장을 쓰는 곳은 성공하면 이 값을 갱신한다
+let saveDisk;
 function clearCheckpoint(){
- try{localStorage.removeItem(SAVE_KEY)}catch{}
+ try{localStorage.removeItem(SAVE_KEY);saveDisk=null}catch{}
 }
 function checkpoint(){
  if(!W||W.over)return;
@@ -15,7 +18,10 @@ function checkpoint(){
   battle={cfg,N,m,uid,units,round,gates,maxRound,office,skipCut,towers,bastion,leader,fled,duels,dz,fallen:B.fallen.map(u=>u.id)}; /* duels·dz: 본편 일기토 기록과 씨앗 */
  }else if(scene!=='world'||busy)return;
  try{
-  localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle}));
+  const snapshot=JSON.stringify({v:1,W,R,STATS,sel,seed,camW,camB,battle});
+  // 전투 첫 저장이 실패해도 유효한 공격 전 상태에서 같은 합을 다시 저장할 수 있게 한다.
+  if(battle)duelSnapshots.set(B,snapshot);
+  localStorage.setItem(SAVE_KEY,snapshot);saveDisk=snapshot;
   saveRoster();itemSync(); /* 연출 연결 rev2: 저장된 지급 기록을 알린다 */
  }catch{
   if(!saveWarning)log('저장 공간이 부족하거나 차단되어 자동 저장할 수 없습니다.','w');
@@ -30,7 +36,8 @@ function syncHeroState(d){const a=d.STATS.hv||0,b=STATS.hv||0;
  else if(a<b){d.R=R;d.STATS=STATS}}
 function readCheckpoint(){
  try{
-  const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+  const raw=localStorage.getItem(SAVE_KEY);saveDisk=raw;   // 정규화 전 원문을 기억한다
+  const d=JSON.parse(raw);
   if(d?.v!==1||d.W.over||d.W.season!==STATS.seasons+1||d.W.cities.length!==CITY_DEF.length||
      !d.R||d.STATS.seasons!==STATS.seasons)return null;
   normalizeSave(d);syncHeroState(d);
@@ -53,6 +60,7 @@ $('#resumeBtn').onclick=async()=>{
   B={...b,resolve,phase:'p',state:'idle',hl:new Map(),vis:new Uint8Array(b.N*b.N),
    fallen:b.fallen.map(id=>b.units.find(u=>u.id===id)).filter(Boolean),
    fx:[],done:false,selU:null,reach:null,undo:null,preview:null};
+  duelSnapshots.set(B,JSON.stringify(d));
   scene='battle';stageReset();computeVision();clampCam();showBattleUI();setHint(objText());duelResume();
  });
  const context=b.cfg.resume;

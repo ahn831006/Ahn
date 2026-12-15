@@ -49,10 +49,14 @@ function sideArt(img,side,rad){if(!img||!(img.naturalWidth||img.width))return im
 // 적는 법(파일 이름 앞에 그림 표기 "asset" 과 쌍점을 붙인다. 여기 주석에 그대로 쓰면 빌드가 없는 파일을 찾으므로 풀어서 적는다):
 //   HERO_SHEETS:    guanyu:{se:'<asset표기>hero-guanyu-se.webp', ne:'<asset표기>hero-guanyu-ne.webp'},
 //   SOLDIER_SHEETS: inf:{se:'<asset표기>soldier-inf-se.webp', ne:'<asset표기>soldier-inf-ne.webp'},   (inf · cav · arc · guard)
-const HERO_SHEETS={guanyu:{ne:'asset:hero-guanyu-ne.webp'}};
+// foot: 한 칸 높이에서 발이 닿는 위치(0~1, 위에서부터). 그림마다 발 높이가 다르면 적는다. 없으면 .91
+//   예: guanyu:{ne:..., foot:233/256}  (관우 NE 시트는 256칸의 233px 에 발이 있다)
+const HERO_SHEETS={guanyu:{ne:'asset:hero-guanyu-ne.webp',foot:233/256}};
 const SOLDIER_SHEETS={};
-const DIR_ART={hero:{},sol:{}};
-for(const [kind,tbl] of [['hero',HERO_SHEETS],['sol',SOLDIER_SHEETS]])for(const k in tbl)for(const d in tbl[k]){const im=new Image();im.src=tbl[k][d];(DIR_ART[kind][k]=DIR_ART[kind][k]||{})[d]=im}
+const DIR_ART={hero:{},sol:{}},DIR_FOOT={hero:{},sol:{}};
+for(const [kind,tbl] of [['hero',HERO_SHEETS],['sol',SOLDIER_SHEETS]])for(const k in tbl){
+ for(const d of ['se','ne'])if(tbl[k][d]){const im=new Image();im.src=tbl[k][d];(DIR_ART[kind][k]=DIR_ART[kind][k]||{})[d]=im}
+ if(tbl[k].foot)DIR_FOOT[kind][k]=tbl[k].foot}
 function setDirSheet(kind,key,dir,img){(DIR_ART[kind][key]=DIR_ART[kind][key]||{})[dir]=img}
 const DIR_FR={hero:{idle:[0,1],move:[2,3,4,5],attack:[6,7,8],hit:[9],skill:[10,11]},sol:{idle:[0,1],move:[2,3,4,5],attack:[6,7,8],fall:[9,10]}};
 const DIR_CELL={hero:54,sol:33}; // 한 칸을 전장에 그리는 높이. 규격의 인물 크기(장수 180/256, 병사 86/128)가 지금 그림과 같은 크기로 나온다
@@ -167,11 +171,11 @@ function drawHero(c,u,r,x,y,dim){
  const fall=u.dead&&!u.routed?gone*.45*(r.dir[0]<0?-1:1):0;
  // 방향별 그림이 등록되어 있으면 그것을 쓴다(바라보는 쪽에 따라 앞모습·뒷모습, 동작별 칸)
  const [fx,fy]=u.routed?[-facingOf(u)[0],-facingOf(u)[1]]:facingOf(u),D=dirOf(fx,fy),anim=atk?((r.atkMax||0)>=.6?'skill':'attack'):r.flash>.45?'hit':run||u.routed?'move':'idle';
- // 앞모습이 도착하기 전에는 뒷모습을 아래 방향에 쓰지 않는다.
+ // 장수는 앞모습(se)이 도착하기 전에는 뒷모습을 아래 방향에 쓰지 않고 임시 그림을 쓴다(모든 장수 공통).
  const key=typeof artKey==='function'?artKey(u):null;
- const df=key==='guanyu'&&D.d==='se'&&!DIR_ART.hero[key]?.se?null:dirFrame('hero',key,D.d,anim,anim==='attack'||anim==='skill'?1-r.atkT/Math.max(.36,r.atkMax||.36):anim==='move'?r.ph/1.6:ST.t/650);
+ const df=D.d==='se'&&!DIR_ART.hero[key]?.se?null:dirFrame('hero',key,D.d,anim,anim==='attack'||anim==='skill'?1-r.atkT/Math.max(.36,r.atkMax||.36):anim==='move'?r.ph/1.6:ST.t/650);
  r.shownArt=df?{dir:df.dir,flip:D.flip,anim,cell:df.cell}:{dir:'side',flip:r.face>0,anim:run||atk?'move':'idle'};
- if(df){drawFigure(c,sideArt(df.img,u.side,3.6),df.sx,df.sy,df.sw,x,y-bob,DIR_CELL.hero,D.flip,r.alpha*dim,fall,r.flash*.8,key==='guanyu'?233/256:.91);return}
+ if(df){drawFigure(c,sideArt(df.img,u.side,3.6),df.sx,df.sy,df.sw,x,y-bob,DIR_CELL.hero,D.flip,r.alpha*dim,fall,r.flash*.8,DIR_FOOT.hero[key]??.91);return}
  drawFigure(c,sideArt(pose.img,u.side,2.5),pose.sx,pose.sy,pose.sw,x,y-bob,A.h,u.routed?r.face<0:r.face>0,r.alpha*dim,lean+fall,r.flash*.8)}
 // 군기의 깃대. 깃발(이름표)은 모든 부대 그림 위에 따로 그린다 (drawPlate)
 const BANNER_Y=52; // 발에서 깃발 아래쪽까지의 높이
